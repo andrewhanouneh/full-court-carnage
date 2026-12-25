@@ -98,7 +98,7 @@ export class Net {
   fromClient(m, x) {
     const g = this.g, b = g.ball; if (!g.clowns) return;
     switch (m.t) {
-      case 'p': this.put(x, m.a); break;
+      case 'p': this.put(x, m.a); x.kills = num(m.a?.[10], 0, 1e5); break;
       case 'dmg': { const c = g.clowns.find((c) => c.id === m.i); if (c && !c.dead) { g.damage(c, num(m.d, 0, 1e5), { head: !!m.h, label: m.l ? clean(m.l, 24) : undefined, gun: !!m.g, gid: m.g ? clean(m.g, 12) : undefined, by: x.id, at: m.at ? vec(m.at) : undefined }); if (!c.dead && m.s) c.stun = Math.max(c.stun, num(m.s, 0, 3)); } break; }
       case 'wall': { const c = g.clowns.find((c) => c.id === m.i); if (c) c.wall -= num(m.q, 0, 1000); break; }
       case 'grab': if (b.state === 'free' && !b.holder && b.pos.distanceTo(x.pos) < 6) g.giveBall(x); break;
@@ -113,7 +113,7 @@ export class Net {
       case 'rel2': if (m.m && ['saved', 'pvp'].includes(m.m.t)) { m.m.from = x.id; this.relay(m.m); } break;
     }
   }
-  fragged(by, victim) { const g = this.g; if (by === 0) { g.pts += 2; g.track('pvpkill', {}); g.earn(20, 'DROPPED ' + victim.name); UI.hit('kill'); } else { const k = this.mates.get(by); if (k) { k.pts += 2; k.kills++; this.to(k, { t: 'frag', n: victim.name }); } } }
+  fragged(by, victim) { const g = this.g; if (by === 0) { g.pts += 2; g.track('pvpkill', {}); g.earn(20, 'DROPPED ' + victim.name); UI.hit('kill'); } else { const k = this.mates.get(by); if (k) { k.pts += 2; this.to(k, { t: 'frag', n: victim.name }); } } }
   /** Events that can arrive on any machine. */
   event(m) { const g = this.g; if (m.t === 'saved') { UI.banner('LIFE SAVER', `You patched up ${clean(m.n)}`, 'teal', 1.8); g.track('revive', {}); g.zCash?.(300, 'REVIVE'); } if (m.t === 'pvp') { const f = this.mates.get(num(m.from)); g.hurt(num(m.d, 0, 200), f ? f.pos : g.player.pos, f ? f.name : 'A RIVAL', null, num(m.from)); } }
   // ---------- client receives ----------
