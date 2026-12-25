@@ -5,7 +5,7 @@ Runs in any modern browser. One HTML file. No installs, no downloads, no asset f
 
 ## Play
 
-Open `dist/index.html` in a browser, or:
+Open `dist/full-court-carnage.html` in a browser, or:
 
 ```bash
 npm install && npm run build && npm start
@@ -36,6 +36,10 @@ Gamepads and touch screens work too.
 - 4 streak rewards, including a grandma on a Zamboni and a goose
 - A shop between quarters, 8 random chaos events, two unhelpful commentators, endless overtime
 - 12 cutscenes in the Absurdity vault, unlocked with lifetime tokens. First up is Morty, 84, singing Hava Nagila. Second is Santa hula hooping on the Grand Canyon
+
+## Platforms
+
+Web, Windows, macOS, Linux, Android, iOS and an Xbox Developer Mode wrapper all build from this repo. PlayStation needs Sony partner approval and an engine port. See [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Secrets
 

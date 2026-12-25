@@ -1,0 +1,13 @@
+{
+  "appId": "com.fullcourtcarnage.game",
+  "appName": "Full Court Carnage",
+  "webDir": "dist",
+  "backgroundColor": "#140a26",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false
+  }
+}

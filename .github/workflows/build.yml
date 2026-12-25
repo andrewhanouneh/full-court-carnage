@@ -1,0 +1,63 @@
+name: Build all platforms
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, script: 'dist:win', files: 'release/*.exe' }
+          - { os: macos-latest, script: 'dist:mac', files: 'release/*.dmg' }
+          - { os: ubuntu-latest, script: 'dist:linux', files: 'release/*.AppImage' }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run ${{ matrix.script }}
+      - uses: actions/upload-artifact@v4
+        with: { name: 'desktop-${{ matrix.os }}', path: '${{ matrix.files }}', if-no-files-found: error }
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm run build && npx cap sync android
+      - run: ./gradlew assembleDebug bundleRelease
+        working-directory: android
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: 'android/app/build/outputs/**/*.a??', if-no-files-found: error }
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build && npx cap sync ios
+      - run: xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+        working-directory: ios/App
+  xbox:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build
+        shell: bash
+      - uses: microsoft/setup-msbuild@v2
+      - run: msbuild FullCourtCarnage.csproj /restore /p:Configuration=Release /p:Platform=x64 /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxPackageDir=out\
+        working-directory: platforms/xbox
+      - uses: actions/upload-artifact@v4
+        with: { name: xbox-uwp, path: 'platforms/xbox/out/**', if-no-files-found: error }

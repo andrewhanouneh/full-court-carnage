@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Full Court Carnage</title>
 <meta name="claude:search" content="Full Court Carnage is a 3D first-person shooter mixed with arcade basketball. You shoot waves of killer clowns with silly guns, sink shots with a timing meter, dunk with shockwaves, and earn tokens that unlock absurd cutscenes such as a grandpa singing Hava Nagila and a hula hooping Santa. Four arenas, a shop, streak rewards and a boss, in a neon night-carnival style.">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Bowlby+One&display=swap">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<!--FONTS-->
 <style>
 :root{color-scheme:dark;--red:#ff2e63;--gold:#ffd23f;--teal:#2ee6d6;--ink:#fff6e6;--bg:#140a26;--disp:'Bowlby One',Impact,'Arial Black',sans-serif;--txt:'Barlow Condensed','Arial Narrow',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 19px/1.35 var(--txt);user-select:none;-webkit-user-select:none;touch-action:none}
@@ -54,8 +54,11 @@ label.set{display:grid;grid-template-columns:200px 1fr 60px;gap:16px;align-items
 /* cutscene */
 #cut{position:fixed;inset:0;z-index:30;pointer-events:none;display:none}#cut.on{display:block}#cut::before,#cut::after{content:'';position:absolute;left:0;right:0;height:10vh;background:#000;animation:lb .5s}#cut::before{top:0}#cut::after{bottom:0}@keyframes lb{from{height:0}}#cutT{position:absolute;left:4vw;top:12vh;z-index:1;font:400 clamp(24px,4vw,52px)/1 var(--disp);color:var(--gold);text-shadow:0 4px 0 #b3123f,0 0 24px #000;transition:opacity .6s}#cutC{position:absolute;left:0;right:0;bottom:11.5vh;z-index:1;text-align:center;padding:0 6vw;font-size:clamp(21px,2.7vw,33px);font-weight:700;text-shadow:0 2px 5px #000,0 0 14px #000}#skip{pointer-events:auto;position:absolute;right:3vw;bottom:1.4vh;z-index:2;background:#ffffff2b;padding:0 18px;border-radius:9px}
 #fade{position:fixed;inset:0;background:#0a0414;opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}#fade.on{opacity:1}
+/* controller: visible focus, TV-safe margins */
+.pad button:focus,.pad input:focus,.pad select:focus{outline:4px solid var(--gold);outline-offset:4px}.pad #hud{inset:3vh 3vw}
+#hud,#touch{padding:0}.touch #hud,#touch{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)!important}.screen{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 /* touch */
-#touch{position:fixed;inset:0;z-index:6;display:none;touch-action:none}.touch[data-screen=play] #touch{display:block}#touch [data-a]{position:absolute;width:62px;height:62px;border-radius:50%;background:#ffffff2e;border:2px solid #ffffff80;font-size:15px;padding:0}#touch .on{background:#ffd23f99}#stick{position:absolute;left:96px;top:calc(100% - 120px);width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid #fff6;background:#0003}#nub{position:absolute;inset:30px;border-radius:50%;background:#fff9}
+#touch{position:fixed;z-index:6;display:none;touch-action:none}.touch[data-screen=play] #touch{display:block}#touch [data-a]{position:absolute;width:62px;height:62px;border-radius:50%;background:#ffffff2e;border:2px solid #ffffff80;font-size:15px;padding:0}#touch .on{background:#ffd23f99}#stick{position:absolute;left:96px;top:calc(100% - 120px);width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid #fff6;background:#0003}#nub{position:absolute;inset:30px;border-radius:50%;background:#fff9}
 .touch .am{bottom:auto;top:62px;right:16px}.touch #gunNote,.touch #slots,.touch #eggNext{display:none}.touch .am #gunName{font-size:13px}.touch .am b{font-size:28px}.touch .am span{font-size:18px}.touch #feed{top:126px;font-size:16px}.touch .fd{font-size:16px}.touch .hpw{bottom:auto;top:108px;width:92px}.touch .hpw b{font-size:26px}.touch #lives{font-size:14px}.touch .mid{bottom:6px;width:26vw}.touch #streak{display:none}.touch #streak.ready{display:block;font-size:14px}.touch #cap{bottom:auto;top:66px;max-width:46vw;font-size:15px;line-height:1.2;padding:5px 10px}.touch #capWho{font-size:12px}.touch #banner{top:32%}
 @media(orientation:portrait){.touch #cap{top:200px;max-width:70vw}.touch .bug div{padding:4px 6px}.touch .bug .m{min-width:58px}.touch #radar{width:76px;height:76px;top:62px}.touch .hpw{top:142px}.touch .tk{top:62px}.touch .am{top:104px}.touch #feed{top:170px}.touch .mid{width:40vw;bottom:4px}}
 @media(max-width:760px),(max-height:430px){#radar{width:92px;height:92px}.bug div{padding:4px 8px;font-size:0}.bug b{font-size:21px}.tk{width:132px}.tk b{font-size:25px}.tk small{font-size:14px}.touch .hpw{top:108px}.am b{font-size:34px}.am #gunName{font-size:14px}.keys{font-size:15px}label.set{grid-template-columns:110px 1fr 44px}#boss{top:70px}}
@@ -90,7 +93,7 @@ label.set{display:grid;grid-template-columns:200px 1fr 60px;gap:16px;align-items
   <p>Shoot clowns. Shoot threes. Earn enough tokens and an 84 year old point guard sings to you.</p>
   <div class="row" style="margin-bottom:16px"><button class="big" id="bPlay">Tip off</button><button class="alt" id="bTheatre">Absurdity vault</button><button class="alt" id="bSettings">Settings</button></div>
   <div class="row" id="diffs" role="group" aria-label="Difficulty"></div>
-  <div class="keys"><span><b>WASD</b> move</span><span><b>Mouse</b> aim, fire</span><span><b>Shift</b> sprint</span><span><b>Space</b> jump</span><span><b>C</b> slide</span><span><b>1-5</b> guns</span><span><b>E</b> grab / drop ball</span><span><b>Hold click</b> jump shot</span><span><b>Jump + click</b> dunk</span><span><b>Right click</b> aim / bean</span><span><b>Q</b> whistle for ball</span><span><b>G</b> streak reward</span></div>
+  <div class="keys" id="keys"></div>
 </div></section>
 <section class="screen" id="load"><div><h2 id="loadT">Inflating clowns</h2><p id="loadS">One moment</p></div></section>
 <section class="screen" id="shop"><div class="panel"><h2 id="shopT">Halftime shop</h2><div class="stats" id="shopStats"></div><div class="grid" id="shopGrid"></div><div class="row"><button class="big" id="bNext">Next quarter</button><span id="shopTok" style="font-size:24px"></span></div></div></section>

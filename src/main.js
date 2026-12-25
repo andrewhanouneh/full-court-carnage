@@ -40,8 +40,8 @@ class Game {
     this.quality = this.save.quality === 'auto' ? (coarse || (navigator.hardwareConcurrency || 8) <= 4 ? 'med' : 'high') : this.save.quality;
     this.canvas = $('c');
     this.r = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
-    this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.08; this.r.shadowMap.enabled = this.quality !== 'low'; this.r.shadowMap.type = THREE.PCFShadowMap;
-    this.scene = new THREE.Scene(); const pm = new THREE.PMREMGenerator(this.r); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.28;
+    this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 0.98; this.r.shadowMap.enabled = this.quality !== 'low'; this.r.shadowMap.type = THREE.PCFShadowMap;
+    this.scene = new THREE.Scene(); const pm = new THREE.PMREMGenerator(this.r); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.14;
     this.cam = new THREE.PerspectiveCamera(this.save.fov, 1, 0.03, 900); this.cam.rotation.order = 'YXZ'; this.scene.add(this.cam);
     const rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: this.quality === 'high' ? 4 : this.quality === 'med' ? 2 : 0 });
     this.comp = new EffectComposer(this.r, rt); this.rp = new RenderPass(this.scene, this.cam); this.bloom = new UnrealBloomPass(new THREE.Vector2(8, 8), 0.42, 0.5, 1.0); this.grade = new ShaderPass(Grade);
@@ -71,7 +71,7 @@ class Game {
     const ck = (k, n) => `<label class="set"><span>${n}</span><input type="checkbox" id="s_${k}" data-k="${k}" ${this.save[k] ? 'checked' : ''} style="width:28px;height:28px"><span></span></label>`;
     $('setBody').innerHTML = sl('sens', 'Look speed', 0.2, 3, 0.05) + sl('vol', 'Volume', 0, 1, 0.05) + sl('music', 'Music', 0, 1, 0.05) + sl('fov', 'Field of view', 65, 105, 1) + ck('invert', 'Invert look') + ck('speech', 'Commentator voices') + ck('calm', 'Less shake and flashing') + `<label class="set"><span>Graphics</span><select id="s_quality" data-k="quality">${['auto', 'low', 'med', 'high'].map((q) => `<option ${q === this.save.quality ? 'selected' : ''}>${q}</option>`).join('')}</select><span></span></label><p>Graphics changes apply after a reload.</p>`;
     $('setBody').addEventListener('input', (e) => { const el = e.target, k = el.dataset.k; if (!k) return; this.save[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value; if (el.type === 'range') el.nextElementSibling.textContent = el.value; this.persist(); this.applySettings(); });
-    this.input.onLock = (l) => { if (!l && this.state === 'play' && !this.input.free && !this.input.touch) this.pause(); };
+    this.input.onLock = (l) => { if (!l && this.state === 'play' && !this.input.free && !this.input.touch && !this.input.pad) this.pause(); };
     this.input.onKey = (e) => {
       if (this.state === 'cut' && (e.code === 'Space' || e.code === 'Escape' || e.code === 'Enter') && this.egg.t > 0.6) { e.preventDefault(); return this.endEgg(); }
       if (this.state === 'pause' && e.code === 'KeyP') return this.resume();
@@ -80,7 +80,22 @@ class Game {
       if (this.keyLog.endsWith('honk')) { this.keyLog = ''; this.audio.init(); this.audio.sfx('honk'); for (const c of this.clowns) { c.yv = c.type === 'floaty' ? 0 : 7; this.audio.sfx('honk', { rate: rnd(0.7, 1.5), gain: 0.4 }); } }
       if (this.keyLog.endsWith('goose') && this.state === 'play') { this.keyLog = ''; this.goose(); }
     };
+    this.input.onPad = () => this.legend(); this.input.onPadLost = () => { if (this.input.pad) { this.input.setPad(false); this.pause(); } }; this.legend();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { this.pause(); this.audio.ctx?.suspend?.(); } else { this.audio.ctx?.resume?.(); this.last = performance.now(); } });
     UI.show('menu');
+  }
+  legend() {
+    const L = (a) => this.input.label(a), p = this.input.pad; $('keys').innerHTML = [[p ? 'Left stick' : 'WASD', 'move'], [p ? 'Right stick' : 'Mouse', 'aim'], [L('fire'), 'fire'], [L('sprint'), 'sprint'], [L('jump'), 'jump'], [L('slide'), 'slide'], [p ? L('swap') : '1-5', 'guns'], [L('reload'), 'reload'], [L('use'), 'grab / drop ball'], ['Hold ' + L('fire'), 'jump shot'], ['Jump + ' + L('fire'), 'dunk'], [L('alt'), 'aim / bean'], [L('whistle'), 'whistle for ball'], [L('streak'), 'streak reward']].map(([k, v]) => `<span><b>${k}</b> ${v}</span>`).join('');
+    $('skip').textContent = this.input.touch ? 'Skip' : `Skip (${p ? L('jump') : 'Space'})`;
+  }
+  /** Drive every menu with a controller: spatial focus, confirm, back. */
+  menuNav() {
+    const n = this.input.nav; if (!n) return; if (this.state === 'cut') { if ((n === 'ok' || n === 'back') && this.egg?.t > 0.6) this.endEgg(); return; } const scr = document.querySelector('.screen.on'); if (!scr) return;
+    if (n === 'back' || (n === 'start' && this.state === 'pause')) { const b = { theatre: 'bThBack', settings: 'bSetBack', pause: 'bResume' }[scr.id]; if (b) $(b).click(); return; }
+    const L = [...scr.querySelectorAll('button:not(:disabled),input,select')].filter((e) => e.offsetParent), a = document.activeElement; if (!L.length) return; if (!L.includes(a)) { (scr.querySelector('.big') || L[0]).focus(); if (n !== 'ok') this.audio.sfx('click', { gain: 0.4 }); return; }
+    if (n === 'ok') { if (a.tagName === 'SELECT') { a.selectedIndex = (a.selectedIndex + 1) % a.options.length; a.dispatchEvent(new Event('input', { bubbles: true })); } else a.click(); return; }
+    if (a.type === 'range' && (n === 'left' || n === 'right')) { n === 'left' ? a.stepDown(a.max > 10 ? 2 : 1) : a.stepUp(a.max > 10 ? 2 : 1); a.dispatchEvent(new Event('input', { bubbles: true })); return; }
+    const c = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [x, y] = c(a); let best = null, m = Infinity; for (const e of L) if (e !== a) { const [u, v] = c(e), dx = u - x, dy = v - y, f = { up: -dy, down: dy, left: -dx, right: dx }[n], s = n === 'up' || n === 'down' ? Math.abs(dx) : Math.abs(dy); if (f > 8 && f + s * 2.2 < m) { m = f + s * 2.2; best = e; } } if (best) { best.focus(); best.scrollIntoView({ block: 'nearest' }); this.audio.sfx('click', { gain: 0.4 }); }
   }
   applySettings() { this.cam.fov = this.save.fov; this.cam.updateProjectionMatrix(); this.audio.setVolumes({ master: this.save.vol, music: this.save.music, sfx: 1 }); }
   menuCast() { this.clearClowns(); this.cast = ['grunt', 'stilts', 'juggler', 'mime', 'wheelie', 'brute'].map((t, i) => { const c = makeClown(t, 9 + i * 13); c.root.position.set(2.2 + (i % 3) * 1.9 - (i > 2 ? 0.8 : 0), 0, -1 - (i > 2 ? 2.4 : 0)); this.scene.add(c.root); return c; }); this.ball.reset(3.4, 1, 1.2); this.vm.root.visible = false; }
@@ -138,7 +153,7 @@ class Game {
 
   // ---------- helpers ----------
   line(k, force) { if (!force && this.lineT > 0) return; this.lineT = 6.5; const l = pick(LINES[k]); UI.say(l); if (this.save.speech) this.audio.say(l.split(': ').slice(1).join(': '), { who: l.startsWith('Barb') ? 'barb' : 'announcer' }); }
-  shake(v) { if (!this.save.calm) this.shk = Math.min(1, this.shk + v); }
+  shake(v) { if (v > 0.05) this.input.rumble(v * 1.3, 90 + v * 260); if (!this.save.calm) this.shk = Math.min(1, this.shk + v); }
   sfxAt(n, pos, gain = 1, rate = 1) { const p = this.player, dx = pos.x - p.pos.x, dz = pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; this.audio.sfx(n, { gain: gain / (1 + d * 0.09), pan: clamp((dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw)) / d, -0.8, 0.8), rate }); }
   earn(n, why) {
     n = Math.round(n * (this.mod === 'double' ? 2 : 1)); this.tokens += n; this.stats.tokens = (this.stats.tokens || 0) + n; const was = this.save.life; this.save.life += n; if (why) UI.add(`+${n} ${why}`, 'g');
@@ -149,7 +164,7 @@ class Game {
     const p = this.player, g = GUNS[this.gun], c = Math.max(0, Math.ceil(this.clock)); const ck = this.boss ? 'BOSS' : `${(c / 60) | 0}:${String(c % 60).padStart(2, '0')}`; UI.score(this.score[0], this.score[1], QN[Math.min(this.quarter, 4)], ck); UI.hp(p.hp, p.max); UI.lives(this.lives);
     if (this.holding) UI.ammo('BASKETBALL', '1', 'swish', 'Hold and release in the green'); else UI.ammo(g.name, this.fire > 0 ? '∞' : this.ammo[this.gun], g.mag, this.rl > 0 ? 'Reloading' : '');
     UI.slots(this.owned, this.gun); const i = EGGS.findIndex((e) => e.threshold > this.save.life); UI.tokens(this.tokens, this.save.life, i < 0 ? null : { at: EGGS[i].threshold, prev: i ? EGGS[i - 1].threshold : 0 }); UI.heat(this.heat, this.fire > 0);
-    const nx = STREAKS.find((s) => s.n > this.kstreak); UI.streak(this.ready ? `${this.input.touch ? 'STREAK' : 'G'}: ${this.ready.name}` : nx ? `${nx.n - this.kstreak} more for ${nx.name}` : 'Goose tamer', this.ready);
+    const nx = STREAKS.find((s) => s.n > this.kstreak); UI.streak(this.ready ? `${this.input.touch ? 'STREAK' : this.input.label('streak')}: ${this.ready.name}` : nx ? `${nx.n - this.kstreak} more for ${nx.name}` : 'Goose tamer', this.ready);
     const a = this.arena.setScore; if (a && this._js !== ck + this.score) { this._js = ck + this.score; a.call(this.arena, this.score[0], this.score[1], ck, QN[Math.min(this.quarter, 4)]); }
   }
   selectGun(i, now) { if (i < 0 || i >= GUNS.length || !this.owned[i]) return; if (this.holding) this.dropBall(); if (i === this.gun && !now) return; this.gun = i; this.rl = 0; this.vm.show(GUNS[i].id); this.audio.sfx('swap'); }
@@ -178,7 +193,7 @@ class Game {
   assist(o, d) { let best = 0.995, r = d; const h = new V3(); for (const c of this.clowns) { h.set(c.pos.x, c.pos.y + 1.15 * c.c.scale, c.pos.z).sub(o).normalize(); const q = h.dot(d); if (q > best) { best = q; r = h.clone(); } } return r.clone().lerp(d, 0.25).normalize(); }
   shootable(o, d, max) {
     const L = this.arena.shootables; if (!L?.length) return 0; this.ray ||= new THREE.Raycaster(); this.ray.set(o, d); this.ray.camera = this.cam; this.ray.far = Math.min(max, 800); let b = null, s = null; for (const x of L) { const h = this.ray.intersectObject(x.mesh, true)[0]; if (h && (!b || h.distance < b.distance)) { b = h; s = x; } } if (!b) return 0;
-    this.fx.sparks(b.point, 12); UI.hit(''); try { s.onHit(this.ctx ||= { audio: this.audio, toast: (m) => UI.banner(m, '', 'teal', 2), tokens: (n) => this.earn(n, 'SECRET'), confetti: (p) => this.fx.burst(p || new V3(0, 6, 0), 90, { speed: 8, up: 6, life: 3 }), rain: (k) => this.rain(k) }); } catch (e) { console.warn(e); } return b.distance;
+    this.fx.sparks(b.point, 12); UI.hit(''); try { s.onHit(this.ctx ||= { audio: this.audio, toast: (m) => { const i = m.search(/[.!?:] /); i > 0 && i < 26 ? UI.banner(m.slice(0, i + 1), m.slice(i + 2), 'teal', 2.4) : m.length > 26 ? UI.banner('SECRET', m, 'teal', 2.4) : UI.banner(m, '', 'teal', 2); }, tokens: (n) => this.earn(n, 'SECRET'), confetti: (p) => this.fx.burst(p || new V3(0, 6, 0), 90, { speed: 8, up: 6, life: 3 }), rain: (k) => this.rain(k) }); } catch (e) { console.warn(e); } return b.distance;
   }
   reload() { const g = GUNS[this.gun]; if (this.rl > 0 || this.ammo[this.gun] >= g.mag || this.holding) return; this.rl = this.rlMax = g.reload * 0.75 ** (this.up.reload || 0); this.audio.sfx('reload'); }
   damage(c, d, o = {}) {
@@ -193,7 +208,7 @@ class Game {
     this.scene.remove(c.c.root); if (o.silent) return;
     this.stats.kills++; this.kstreak++; UI.hit('kill'); let t = c.d.tok; if (o.head) { t += 5; this.stats.heads++; if (Math.random() < 0.25) this.line('head'); } this.earn(t * (1 + this.heat * 0.1), o.label || (o.head ? 'HEADSHOT' : c.d.name.toUpperCase()));
     this.recent = (this.recentT > 0 ? this.recent : 0) + 1; this.recentT = 1.6; const mk = { 2: 'DOUBLE HONK', 3: 'TRIPLE HONK', 4: 'CLOWN CAR PILEUP', 5: 'CIRCUS CLOSED' }[this.recent]; if (mk) { UI.add(mk, 't'); this.earn(this.recent * 4); }
-    const s = STREAKS.find((x) => x.n === this.kstreak); if (s) { this.ready = s; UI.banner(s.name, s.sub + (this.input.touch ? '' : ' (press G)'), '', 1.8); this.audio.sfx('streak'); this.line('streak'); } if (this.kstreak >= 25 && this.kstreak % 25 === 0) { this.kstreak = 0; }
+    const s = STREAKS.find((x) => x.n === this.kstreak); if (s) { this.ready = s; UI.banner(s.name, s.sub + (this.input.touch ? '' : ` (${this.input.label('streak')})`), '', 1.8); this.audio.sfx('streak'); this.line('streak'); } if (this.kstreak >= 25 && this.kstreak % 25 === 0) { this.kstreak = 0; }
     if (c.type === 'boss') { this.boss = null; this.bossDone = true; UI.boss(null); this.score[0] += 10; this.slowmo(2.5); this.shake(1); this.fx.explosion(mid, 9); UI.banner('GIGGLES RETIRED', '+10 points, +400 tokens', 'teal', 3); this.audio.sfx('crowd'); this.clock = Math.min(this.clock, 4); }
   }
   boom(pos, r, dmg, self = 0) { this.fx.explosion(pos, r); this.sfxAt('explosion', pos); const d = pos.distanceTo(this.player.pos); this.shake(clamp(0.7 - d * 0.04, 0, 0.6)); for (const c of [...this.clowns]) { const q = Math.hypot(c.pos.x - pos.x, c.pos.z - pos.z) - c.r * 0.5; if (q < r) { if (c.wall > 0) c.wall = 0; this.damage(c, dmg * (1 - (q / r) * 0.6), { at: pos }); } } if (self && d < r + 0.5) this.hurt(self * (1 - (d / (r + 0.5)) * 0.6), pos, 'BOMB'); }
@@ -329,7 +344,7 @@ class Game {
     if (this.holding) {
       p.ads = damp(p.ads, 0, 12, dt); if (this.needUp && !I.down('fire') && !I.down('alt')) this.needUp = false; if (!this.needUp) { if (I.hit('alt')) return this.bean(); if (I.hit('fire') && this.charge < 0) { if (!this.tryDunk()) this.charge = 0; } } if (this.charge >= 0) { this.charge += dt * 1.12; if (!I.down('fire') || this.charge >= 1.15) return this.shoot(this.charge); }
     } else { p.ads = damp(p.ads, I.down('alt') && !sprint ? 1 : 0, 14, dt); if ((g.auto || this.input.touch ? I.down('fire') : I.hit('fire')) && this.fcd <= 0 && p.sprint < 0.75) this.fireGun(); else if (g.auto && I.hit('fire') && this.ammo[this.gun] <= 0) this.reload(); }
-    const near = !this.holding && this.ball.state === 'free' && this.ball.pos.distanceTo(p.pos) < 4.5; let pr = near && !I.touch ? 'E  grab ball' : ''; if (I.ever && !I.locked && !I.touch) pr = 'Click to take aim'; if (this.holding && !p.ground && !this.dunk) { const a = this.aimHoop(); if (a?.h.who === 'you' && a.d < (this.up.jump ? 6.8 : 5)) pr = 'CLICK TO DUNK'; } UI.prompt(pr);
+    const near = !this.holding && this.ball.state === 'free' && this.ball.pos.distanceTo(p.pos) < 4.5; let pr = near && !I.touch ? I.label('use') + '  grab ball' : ''; if (I.ever && !I.locked && !I.touch && !I.pad) pr = 'Click to take aim'; if (this.holding && !p.ground && !this.dunk) { const a = this.aimHoop(); if (a?.h.who === 'you' && a.d < (this.up.jump ? 6.8 : 5)) pr = I.touch ? 'SHOOT TO DUNK' : I.label('fire').toUpperCase() + ' TO DUNK'; } UI.prompt(pr);
     UI.meter(this.holding && this.charge >= 0, this.charge, 0.8, this.greenW()); UI.cross(g.spread * lerp(1, 0.35, p.ads) * (1 + p.moving) + this.vm.kick * 0.03, this.holding, p.ads > 0.6);
   }
 
@@ -349,7 +364,7 @@ class Game {
   }
   adapt(raw) { if (document.hidden || raw <= 0) return; this.ftAvg = lerp(this.ftAvg, raw * 1000, 0.05); this.adT = (this.adT || 0) + raw; if (this.adT > 1.5) { this.adT = 0; const o = this.pr; if (this.ftAvg > 23) this.pr = Math.max(0.55, this.pr * 0.85); else if (this.ftAvg < 14.5 && this.pr < this.prMax) this.pr = Math.min(this.prMax, this.pr * 1.08); if (Math.abs(o - this.pr) > 0.01) this.resize(); } }
   step(dt) {
-    this.t += dt; this.tick = (this.tick || 0) + 1; UI.tick(dt); this.lineT -= dt; const I = this.input; I.poll(dt);
+    this.t += dt; this.tick = (this.tick || 0) + 1; UI.tick(dt); this.lineT -= dt; const I = this.input; I.poll(dt); if (this.state !== 'play') this.menuNav();
     if (this.state === 'cut') { if (this.egg && !this.egg.end) { const g = this.egg; g.t += dt; g.o.update(g.t, dt); const c = g.o.captions?.find((x) => g.t >= x.t && g.t < x.t + x.dur); const tx = c ? c.text : ''; if ($('cutC').textContent !== tx) $('cutC').textContent = tx; if (g.t > 4) $('cutT').style.opacity = 0; if (g.t >= g.e.duration) this.endEgg(); } I.end(); return; }
     if (this.state === 'menu' || this.state === 'over' || this.state === 'shop' || this.state === 'load') { const a = this.t * 0.1; this.cam.position.set(-1.5 + Math.sin(a) * 1.8, 1.9 + Math.sin(a * 1.7) * 0.25, 5.6); this.cam.rotation.set(0.0, -0.32 + Math.sin(a) * 0.12, 0); this.cast?.forEach((c, i) => { c.root.rotation.y = -0.35 + Math.sin(this.t + i) * 0.25; poseClown(c, { mode: 'dance', t: this.t, beat: this.t * 6.5 + i * 0.5 }, dt); }); if (this.cast) this.ball.step(dt, 9.8, { bounce() {}, rim() {}, score() {} }), this.ball.pos.y < 0.2 && (this.ball.vel.y = 5); this.ball.halo.visible = false; this.vm.root.visible = false; this.arena.update(this.t, dt, { intensity: 0.6 }); this.fx.update(dt); I.end(); return; }
     if (this.state === 'pause') { I.end(); return; }

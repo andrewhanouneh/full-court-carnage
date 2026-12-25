@@ -4,12 +4,63 @@
   "description": "First-person shooter meets basketball, with killer clowns",
   "scripts": {
     "build": "node build.mjs",
-    "start": "node -e \"const h=require('http'),f=require('fs');h.createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(f.readFileSync('dist/index.html'))}).listen(8080,()=>console.log('http://localhost:8080'))\""
+    "start": "node -e \"const h=require('http'),f=require('fs');h.createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(f.readFileSync('dist/index.html'))}).listen(8080,()=>console.log('http://localhost:8080'))\"",
+    "desktop": "npm run build && electron . --windowed",
+    "dist:win": "npm run build && electron-builder --win --publish never",
+    "dist:mac": "npm run build && electron-builder --mac --publish never",
+    "dist:linux": "npm run build && electron-builder --linux --publish never",
+    "mobile:sync": "npm run build && cap sync"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/bowlby-one": "^5.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "three": "^0.188.0"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "main": "platforms/desktop/main.cjs",
+  "author": "Full Court Carnage",
+  "build": {
+    "appId": "com.fullcourtcarnage.game",
+    "productName": "Full Court Carnage",
+    "files": [
+      "dist/**",
+      "assets/icon.png",
+      "platforms/desktop/**",
+      "!node_modules/**"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "icon": "assets/icon.png",
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.action-games",
+      "identity": null
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Game"
+    }
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1"
+  }
 }
