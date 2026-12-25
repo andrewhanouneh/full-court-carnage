@@ -26,13 +26,14 @@ const CRASH = {
 };
 
 export const Tokens = {
+  killCrash(m) { this.scene.remove(m); m.traverse((o) => { o.geometry?.dispose(); for (const q of [].concat(o.material || [])) if (q !== this.propM) q.dispose(); }); },
   // ---------- coins ----------
   tokBegin() {
     this.propM ||= realize(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, color: new THREE.Color(1.5, 1.5, 1.5) }));
     if (!this.coinMesh) { this.coinMesh = new THREE.InstancedMesh(merge([P(C(0.15, 0.15, 0.035, 26), '#ffc21f', { r: [Math.PI / 2, 0, 0] }), P(T(0.142, 0.016, 8, 28), '#ffe27a', {}), P(S(0.05, 12, 8), '#fff0a8', { s: [1, 1, 0.5] })]), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.22, emissive: '#8a5200', emissiveIntensity: 0.75 }), N); this.coinMesh.frustumCulled = false; this.coinMesh.castShadow = true; this.scene.add(this.coinMesh); this.coins = Array.from({ length: N }, () => ({ t: 0 })); for (let i = 0; i < N; i++) this.coinMesh.setMatrixAt(i, ZERO); this.coinI = 0; }
     this.tokClear(); this.frenzyM = 0; this.frenzyN = 1; this.frenzy = 0; this.machPrice = 40; this.crashT = rnd(38, 55); this.lastCrash = ''; this.placeMachine();
   },
-  tokClear() { for (const c of this.coins || []) c.t = 0; if (this.coins) { for (let i = 0; i < N; i++) this.coinMesh.setMatrixAt(i, ZERO); this.coinMesh.instanceMatrix.needsUpdate = true; } if (this.crash) this.scene.remove(this.crash.m); this.crash = null; this.frenzy = 0; this.machine = null; this.frenzyGo?.(false); },
+  tokClear() { for (const c of this.coins || []) c.t = 0; if (this.coins) { for (let i = 0; i < N; i++) this.coinMesh.setMatrixAt(i, ZERO); this.coinMesh.instanceMatrix.needsUpdate = true; } if (this.crash) this.killCrash(this.crash.m); this.crash = null; this.frenzy = 0; this.machine = null; this.frenzyGo?.(false); },
   /** v is how many tokens each coin is worth when you scoop it up. */
   spill(at, n, v = 1, up = 5, spread = 3) { if (!this.coins || this.mode === 'school') return; for (let i = 0; i < n; i++) { const c = this.coins[this.coinI = (this.coinI + 1) % N]; c.x = at.x + rnd(-0.2, 0.2); c.y = at.y; c.z = at.z + rnd(-0.2, 0.2); c.vx = rnd(-spread, spread); c.vz = rnd(-spread, spread); c.vy = rnd(0.5, 1) * up; c.a = rnd(6.28); c.t = rnd(10, 13); c.age = 0; c.v = v; } },
   updateCoins(dt) {
@@ -71,13 +72,13 @@ export const Tokens = {
   updateMachine(dt) { const q = this.machine; if (!q) return; q.k = Math.max(0, q.k - dt); q.o.rotation.z = q.k > 0 ? Math.sin(this.t * 55) * 0.06 : Math.sin(this.t * 2) * 0.008; q.o.scale.y = 1 + (q.k > 0 ? Math.sin(this.t * 30) * 0.05 : 0); q.m.children[2].scale.setScalar(1 + Math.sin(this.t * 4) * 0.08); if (q.go && q.k <= 0) { const f = q.go; q.go = null; f(); } },
   feedMachine() {
     const q = this.machine; if (!q || q.go) return; if (this.tokens < this.machPrice) { this.audio.sfx('denied'); UI.add(`NEEDS ${this.machPrice} TOKENS`, 'r'); return; } this.tokens -= this.machPrice; this.machPrice += 15; q.k = 0.9; this.audio.sfx('buy'); this.audio.sfx('horn', { rate: 1.8, gain: 0.3 }); this.track('machine');
-    q.go = () => { const r = Math.random(), at = new V3(q.pos.x - 1.4, 1, q.pos.z); this.fx.burst(at, 50, { speed: 5, up: 5 }); if (r < 0.55) { UI.add('IT COUGHED SOMETHING UP', 't'); this.randomDrop(at.x - 1, at.z + rnd(-1, 1)); } else if (r < 0.78) { UI.banner('JACKPOT', 'Pick it all up', '', 1.8); this.audio.sfx('streak'); this.spill(at, 34, 3, 9, 4); } else this.startCrash(); };
+    q.go = () => { const r = Math.random(), at = new V3(q.pos.x - 1.4, 1, q.pos.z); this.fx.burst(at, 50, { speed: 5, up: 5 }); if (r < 0.55 && this.pus.length <= 3) { UI.add('IT COUGHED SOMETHING UP', 't'); this.randomDrop(at.x - 1, at.z + rnd(-1, 1)); } else if (r < 0.78 || this.crash) { UI.banner('JACKPOT', 'Pick it all up', '', 1.8); this.audio.sfx('streak'); this.spill(at, 34, 3, 9, 4); } else this.startCrash(); };
   },
 
   // ---------- court invasions ----------
-  startCrash(id) { if (this.crash || this.isClient() || this.arc?.floor || this.arc?.quiet) return; id ||= pick(Object.keys(CRASH).filter((k) => k !== this.lastCrash)); this.lastCrash = id; const d = CRASH[id], o = d.make(this); this.scene.add(o.m); this.crash = { ...o, id, t: 0 }; UI.banner(d.name, d.sub, 'teal', 2.4); this.audio.sfx('unlock'); this.sendAll({ t: 'feed', x: d.name, c: 't' }); this.track('crash', { id }); },
+  startCrash(id) { if (this.crash || this.isClient() || this.arc?.floor || this.arc?.quiet) return; id ||= pick(Object.keys(CRASH).filter((k) => k !== this.lastCrash && !(k === 'ufo' && this.mode === 'zombies'))); this.lastCrash = id; const d = CRASH[id], o = d.make(this); this.scene.add(o.m); this.crash = { ...o, id, t: 0 }; UI.banner(d.name, d.sub, 'teal', 2.4); this.audio.sfx('unlock'); this.sendAll({ t: 'feed', x: d.name, c: 't' }); this.track('crash', { id }); },
   updateCrash(dt) {
-    const c = this.crash; if (c) { c.t += dt; if (!c.up(dt, c.t)) { this.scene.remove(c.m); for (const o of this.clowns) o.lift = 0; this.crash = null; } return; }
+    const c = this.crash; if (c) { c.t += dt; if (!c.up(dt, c.t)) { this.killCrash(c.m); for (const o of this.clowns) o.lift = 0; this.crash = null; } return; }
     if (this.mode === 'versus' || this.boss || this.arc?.glass || this.mode === 'gun') return; if ((this.crashT -= dt) <= 0 && this.clowns.length > 1) { this.crashT = rnd(55, 80); this.startCrash(); }
   },
   /** Flatten clowns near a point. Never hurts players: it is meant to be a treat. */

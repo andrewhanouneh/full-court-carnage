@@ -13,7 +13,7 @@ import { HOOPS } from './ball.js';
 import { POWER } from './arcade.js';
 import { UI, $ } from './ui.js';
 import { clamp, damp, angDiff, raySphere } from './util.js';
-const V3 = THREE.Vector3, VER = 1, PRE = 'fcc-v1-', MAX = 4, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
+const V3 = THREE.Vector3, VER = 2, PRE = 'fcc-v2-', MAX = 4, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
 const r2 = (x) => Math.round(x * 100) / 100, num = (x, lo = -1e4, hi = 1e4) => clamp(Number.isFinite(+x) ? +x : 0, lo, hi), vec = (a) => new V3(num(a?.[0]), num(a?.[1]), num(a?.[2])), arr = (v) => [r2(v.x), r2(v.y), r2(v.z)];
 export const clean = (s, n = 14) => String(s ?? '').replace(/[^\p{L}\p{N} _.'!-]/gu, '').trim().slice(0, n) || 'Player';
 const card = (c) => ({ n: clean(c?.n), t: c?.t ? clean(c.t, 28) : '', l: num(c?.l, 1, 999) | 0, o: c?.o ? clean(c.o, 30) : '', h: c?.h ? clean(c.h, 30) : '', c: /^#[0-9a-f]{6}$/i.test(c?.c) ? c.c : '', b: c?.b ? clean(c.b, 30) : '', s: Number.isInteger(c?.s) ? clamp(c.s, 0, 99) : undefined });
@@ -160,5 +160,5 @@ export class Net {
     const b = g.ball; if (!g.holding) { (b.tp ||= new V3()).copy(vec(s.b)); if (!(b.localT > 0)) { b.state = BS[num(s.b[3], 0, 5) | 0] || 'free'; b.carrier = s.b[4] ? g.clowns.find((c) => c.id === s.b[4]) || null : null; } }
     if (g.mode !== 'versus') g.score = [num(s.sc[0]), num(s.sc[1])]; g.clock = num(s.ck, -1, 9999); const md = s.m || null; if (md !== g.mod) { g.mod = md; g.modFx(md); } if (s.z && g.z) { g.z.round = num(s.z[0]); g.z.left = num(s.z[1]); }
   }
-  gunFx(x, m) { const g = this.g, gun = GUNS[num(m.g, 0, 4) | 0], y = x.yaw, o = new V3(x.pos.x - Math.sin(y) * 0.8 + Math.cos(y) * 0.2, x.pos.y + 1.35, x.pos.z - Math.cos(y) * 0.8 - Math.sin(y) * 0.2); g.fx.tracer(o, vec(m.e), gun.color, 0.02); g.fx.flash(o, gun.color, 8); g.sfxAt(gun.sfx, x.pos, 0.55); }
+  gunFx(x, m) { const g = this.g, gun = GUNS[num(m.g, 0, GUNS.length - 1) | 0], y = x.yaw, o = new V3(x.pos.x - Math.sin(y) * 0.8 + Math.cos(y) * 0.2, x.pos.y + 1.35, x.pos.z - Math.cos(y) * 0.8 - Math.sin(y) * 0.2); g.fx.tracer(o, vec(m.e), gun.color, 0.02); g.fx.flash(o, gun.color, 8); g.sfxAt(gun.sfx, x.pos, 0.55); }
 }

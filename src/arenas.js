@@ -13,6 +13,7 @@ export const ARENAS = [
   { id: 'canyon', name: 'Rim Rattler Mesa', gravity: 1, music: 'canyon', blurb: 'Sunset on the edge of the Grand Canyon. Out of bounds is one mile down.' },
   { id: 'pier', name: 'Regret Pier', gravity: 1, music: 'pier', blurb: 'Neon, funnel cake and something with tentacles. All tickets are final.' },
   { id: 'moon', name: 'Crater Court', gravity: 0.38, music: 'moon', blurb: 'One sixth gravity, zero referees. Someone left the lawnmower running.' },
+  { id: 'market', name: 'Discount Doom', gravity: 1, music: 'pier', blurb: 'A 24-hour supermarket at 3am. Everything must go, starting with you.' },
 ];
 
 /* ------------------------------------------------------------------ noise */
@@ -813,8 +814,109 @@ function moon(k) {
   return { L, board, fog: new THREE.FogExp2('#151a44', 0.0024), background: new THREE.Color('#070922') };
 }
 
+/* =============================================================== MARKET */
+function market(k) {
+  const g = k.group, b = k.stat, R = k.R, GR = '#0f8a52', YE = '#ffd21f', RE = '#e3202f', CR = '#fff6e0';
+  k.makeEnv([[-1, '#4a5650', 0.4], [-0.05, '#7d8c84', 0.5], [0.3, '#a8b8b2', 0.6], [1, '#dcebf0', 0.7]], [{ d: [0.4, 1, -0.3], c: '#ffffff', i: 6, k: 40 }, { d: [-0.4, 1, 0.3], c: '#f0fbff', i: 6, k: 40 }, { d: [0, 0.3, -1], c: '#9fe8ff', i: 4, k: 30 }]);
+  k.sky({ top: '#0b1420', mid: '#14202c', hor: '#1c2c38', low: '#10181e' });
+  const L = lights(k, { hemi: ['#f4fbff', '#6b7a6e', 1.45], sun: { c: '#fffdf2', i: 1.35, p: [7, 28, 10] }, pts: [['#8fe6ff', 260, [0, 6, -20], 44], ['#fff2c8', 200, [-15, 10, 2], 46], ['#fff2c8', 200, [15, 10, 2], 46], ['#ffe2a8', 200, [0, 8, 22], 46]] });
+  buildFloor(k, { kind: 'panel', wood: ['#8fb3a6', '#86aa9d', '#98bbad', '#8baea4', '#93b5a2'], apron: '#0d7a48', arc: '#ffcf33', arcA: 0.5, key: '#e0263a', centre: '#0d7a48', rays: ['rgba(224,38,58,.9)', 'rgba(255,246,224,.9)'], line: '#fffdf0', trim: '#ffd21f', text: '#fff3c4', textO: '#063d24', side: ['UNEXPECTED CLOWN IN BAGGING AREA', 'PLEASE BLEED IN AISLE 3 ONLY'], skull: { eye: '#ffd21f' }, rough: 0.5, envI: 0.7, tone: 0.6,
+    apronArt: (q) => { for (let z = -18; z < 18; z += 1.2) for (const s of [-1, 1]) { q.fillStyle = 'rgba(255,210,31,.85)'; q.beginPath(); q.moveTo(s * 11.35, z); q.lineTo(s * 11.35, z + 0.6); q.lineTo(s * 10.85, z + 0.3); q.fill(); } } });
+  // shop floor beyond the court
+  { const [c, q] = canvas(256, 256); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { q.fillStyle = (i + j) % 2 ? '#a9b8a8' : '#8a9d90'; q.fillRect(i * 64, j * 64, 64, 64); q.fillStyle = 'rgba(40,50,40,.3)'; q.fillRect(i * 64, j * 64, 64, 2); q.fillRect(i * 64, j * 64, 2, 64); } const ge = new THREE.PlaneGeometry(60, 72); ge.rotateX(-PI / 2); const m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ map: k.texture(c, { repeat: [15, 18] }), roughness: 0.45, envMap: k.env, envMapIntensity: 0.6 })); m.position.y = -0.05; m.receiveShadow = true; g.add(m); }
+  ledRing(k, ['CLEANUP ON AISLE YOU', 'BUY ONE, GET ONE CONSEQUENCE', 'TODAY ONLY: YESTERDAY\'S FISH', 'LOYALTY CARD HOLDERS WILL BE SPARED LAST', 'OUR EGGS ARE FREE RANGE. WE CANNOT FIND THEM'], [...GAPS, FARGAP], { frame: GR, glow: YE, bg: '#06281a', cols: [YE, '#ffffff', '#ff6a72', '#8dffbe'], k: 1.35 });
+  portals(k, [...DOORS, { x: 0, z: -19.6, ry: 0, s: 1.35 }], GR, YE, RE, '#fff0a8');
+
+  // stock: every tin and box in the shop is two instanced meshes
+  const stock = { tin: [], box: [] }, PC = ['#ff3b4a', '#ffd21f', '#2f8bff', '#2fc46a', '#ff8a1f', '#b45cff', '#ff6fb5', '#fff4dc', '#23cfd0'];
+  const put = (x, y, z, w, h, ry, c) => { const t = R() < 0.5; stock[t ? 'tin' : 'box'].push([x, y + h / 2, z, t ? w * 0.92 : w, h, t ? w * 0.92 : w * 0.6, ry, c]); };
+  const gap = k.n(1.0, 0.66, 0.52);
+  const shelf = (ax, az, bx, bz, y, h, ry) => { const d = hypot(bx - ax, bz - az), n = floor(d / gap); let c = k.pick(PC), run = 0; for (let i = 0; i < n; i++) { if (run-- <= 0) { c = k.pick(PC); run = 3 + floor(R() * 4); } if (R() < 0.06) continue; const t = (i + 0.5) / n; put(lerp(ax, bx, t), y, lerp(az, bz, t), gap * 0.86, h * k.r(0.78, 1), ry, c); } };
+
+  // side stands: stepped shelving, stocked along the front lip, shoppers behind
+  const rows = 5, seats = [], gs = k.n(1.5, 1.15, 0.95);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < rows; i++) { const x0 = 13.9 + i * 1.5, y = 1.1 + i * 0.95;
+      b.box(1.5, y, 36, i % 2 ? '#b9c6bb' : '#d3dacd', [s * (x0 + 0.75), y / 2, 0], 0, { ao: 0.75 }); b.box(0.08, 0.24, 36, i % 2 ? RE : YE, [s * (x0 - 0.02), y - 0.12, 0], 0, { m: 'gloss' });
+      for (let z = -17; z <= 17; z += 1.7) b.box(0.05, 0.17, 0.5, '#fff', [s * (x0 - 0.06), y - 0.12, z + (i % 2) * 0.8], 0, { ao: 1 });
+      shelf(s * (x0 + 0.24), -17.7, s * (x0 + 0.24), 17.7, y, 0.42, s > 0 ? -PI / 2 : PI / 2);
+      for (let z = -17.2; z <= 17.2; z += gs) { if (R() < 0.08) continue; seats.push({ x: s * (x0 + 0.95), y, z: z + k.r(-0.15, 0.15), ry: -s * PI / 2 + k.r(-0.25, 0.25), s: k.r(1.12, 1.36) }); } }
+    // tall back gondola
+    b.box(0.5, 11, 38, '#93a598', [s * 22.7, 5.5, 0], 0, { ao: 0.8 });
+    for (let j = 0; j < 4; j++) { const y = 5.5 + j * 1.35; b.box(1.1, 0.12, 38, '#f6f7ee', [s * 22, y, 0]); b.box(0.06, 0.24, 38, j % 2 ? YE : RE, [s * 21.44, y, 0], 0, { m: 'gloss' }); shelf(s * 21.85, -18.6, s * 21.85, 18.6, y + 0.06, 0.95, s > 0 ? -PI / 2 : PI / 2); }
+    for (let z = -19; z <= 19; z += 4.75) b.box(1.2, 11, 0.14, '#e9eee6', [s * 22, 5.5, z]);
+    b.box(1.3, 0.9, 38.3, GR, [s * 22, 11.2, 0], 0, { m: 'gloss' });
+    // checkout belt running the length of the court
+    b.box(1.15, 0.72, 35.5, '#8f9c98', [s * 12.95, 0.36, 0], 0, { m: 'metal' }); b.box(0.1, 0.16, 35.5, YE, [s * 12.36, 0.78, 0], 0, { m: 'gloss' }); b.box(0.1, 0.16, 35.5, YE, [s * 13.54, 0.78, 0], 0, { m: 'gloss' });
+  }
+  crowd(k, seats, (q) => { clownSeat(q, k.qi); q.box(0.46, 0.2, 0.28, '#e3202f', [0, 0.34, 0.36]); q.box(0.14, 0.2, 0.14, '#ffd21f', [0.1, 0.5, 0.36]); }, ['#ff3b5c', '#ffd23e', '#2b7bff', '#3ddc84', '#b14dff', '#ff8a1f', '#ff6fb5'], ['#ff5a1f', '#ffe03e', '#32d0ff', '#6dff6a', '#ff52b0', '#a35bff', '#ff2f3d']);
+  // belts and their groceries
+  { const [c, q] = canvas(64, 64); q.fillStyle = '#23282c'; q.fillRect(0, 0, 64, 64); q.fillStyle = '#474f55'; q.fillRect(0, 0, 64, 9); const tx = k.texture(c, { repeat: [1, 50] }), m = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.7, envMap: k.env, envMapIntensity: 0.5 });
+    const P = []; for (const s of [-1, 1]) P.push(...[[-0.52, -17.7], [-0.52, 17.7], [0.52, 17.7], [0.52, -17.7]].map(([x, z]) => [s * 12.95 + x, 0.74, z])); const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); ge.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0], 2)); ge.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); ge.computeVertexNormals(); g.add(new THREE.Mesh(ge, m));
+    const n = 32, a = k.batch(); a.cyl(0.24, 0.24, 0.66, '#fff', [0, 0.33, 0], 0, { m: 'gloss', seg: 12 }); a.cyl(0.1, 0.22, 0.24, '#ddd', [0, 0.77, 0], 0, { m: 'gloss', seg: 12 }); const bot = a.inst(n)[0]; const a2 = k.batch(); a2.box(0.62, 0.72, 0.34, '#fff', [0, 0.36, 0], 0, { m: 'gloss' }); const bx = a2.inst(n)[0];
+    for (let i = 0; i < n; i++) { bot.setColorAt(i, _c.set(PC[i % PC.length])); bx.setColorAt(i, _c.set(PC[(i * 4 + 2) % PC.length])); }
+    k.upd.push((t) => { tx.offset.y = -(t * 1.6 / 35.4 * 50) % 1; for (const [im, o] of [[bot, 0], [bx, 1.1]]) { for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1, z = ((floor(i / 2) * 2.2 + o + t * 1.6) % 35.2) - 17.6; _m.makeRotationY(PI / 2 + sin(i * 7) * 0.5); _m.setPosition(s * 12.95 + sin(i * 3) * 0.12, 0.75, z); im.setMatrixAt(i, _m); } im.instanceMatrix.needsUpdate = true; } }); }
+
+  // far wall: giant freezers, lit from inside
+  const FZ = -25; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = s * (5.6 + i * 4.3);
+    b.box(4.3, 7.4, 0.3, '#bdf2ff', [x, 3.9, FZ - 1.2], 0, { m: 'glow', mul: 0.42, c2: '#3a9cc4' }); b.box(4.3, 0.7, 2.6, '#e8f4f6', [x, 0.35, FZ], 0, { m: 'gloss' }); b.box(4.3, 0.5, 2.6, '#e8f4f6', [x, 7.7, FZ], 0, { m: 'gloss' });
+    for (const q of [-2.08, 2.08]) b.box(0.22, 7, 2.6, '#dcebee', [x + q, 4, FZ], 0, { m: 'gloss' }); b.box(0.12, 1.8, 0.16, '#8d9aa0', [x + 1.6, 3.8, FZ + 1.42], 0, { m: 'metal' });
+    for (let j = 0; j < 4; j++) { const y = 0.75 + j * 1.72; if (j) b.box(4.0, 0.08, 1.4, '#eafcff', [x, y - 0.04, FZ - 0.2], 0, { ao: 1 }); shelf(x - 1.9, FZ + 0.25, x + 1.9, FZ + 0.25, y, 1.25, 0); }
+    b.box(4.0, 6.7, 0.05, '#d8f8ff', [x, 4.1, FZ + 1.3], 0, { m: 'glass' }); for (const q of [-1.9, 1.9]) for (let y = 1.2; y < 7.3; y += 0.75) k.glow(x + q, y, FZ + 1.36, '#9cecff', 0.3); }
+  b.box(44, 1.9, 1.2, GR, [0, 8.95, FZ + 0.8], 0, { m: 'gloss' }); b.box(44, 0.16, 1.3, YE, [0, 8.0, FZ + 0.8], 0, { m: 'glow', mul: 1.1 });
+  for (const [t, x] of [['FROZEN FEELINGS', -13.6], ['ICE. JUST ICE.', 13.6]]) k.sign(t, 11, 1.6, { bg: '#0f8a52', fg: YE, border: false, glow: '#063d24', k: 1.2, pos: [x, 8.97, FZ + 1.42] });
+  // stockroom arch behind the far door
+  b.box(6.6, 8, 1.6, '#f3f5ec', [0, 4, FZ + 2.6], 0, { ao: 0.7 }); b.box(6.9, 0.5, 1.8, RE, [0, 8, FZ + 2.6], 0, { m: 'gloss' }); k.sign('STAFF ONLY\nTHEY ARE NOT STAFF', 5.6, 1.7, { bg: RE, fg: ['#ffffff', YE], border: false, k: 0.95, pos: [0, 6.75, FZ + 3.42] });
+  // walls of tins
+  { const r = 0.52, h = 1.05; for (const s of [-1, 1]) for (let j = 0; j < 6; j++) { const n = 6 - j; for (let i = 0; i < n; i++) stock.tin.push([s * 6.6 + (i - (n - 1) / 2) * r * 2.04, h * (j + 0.5), -20.8, r * 2, h, r * 2, i + j, j % 2 ? '#ff3b4a' : '#ffd21f']); } }
+  for (const s of [-1, 1]) k.sign(s < 0 ? 'BEANS.\nPROBABLY.' : 'DO NOT TAKE\nTHE BOTTOM ONE', 2.4, 1.1, { bg: CR, fg: ['#e3202f', '#10264d'], glow: YE, k: 1, pos: [s * 6.6, 7.25, -20.5] }), b.rod([s * 6.6, 5.6, -20.8], [s * 6.6, 6.8, -20.6], 0.05, '#889', { m: 'metal' });
+
+  // giant wet floor sign
+  { const w = k.grp(13.4, 0, -20.6, -0.35), q = k.batch(w); for (const s of [-1, 1]) q.box(3.5, 6.8, 0.2, '#ffc400', [0, 3.3, s * 0.85], [-s * 0.24, 0, 0], { m: 'gloss', ao: 0.85 }); q.box(1.3, 0.4, 0.5, '#e0a800', [0, 6.7, 0], 0, { m: 'gloss' }); q.build();
+    k.sign('', 3.1, 6.0, { bg: '#ffc400', border: false, k: 1, parent: w, pos: [0, 3.3, 1.0], rx: -0.24, draw: (q2, W, H) => { q2.strokeStyle = '#1a1408'; q2.fillStyle = '#1a1408'; q2.lineWidth = 16; q2.beginPath(); q2.moveTo(W / 2, 40); q2.lineTo(W - 50, 470); q2.lineTo(50, 470); q2.closePath(); q2.stroke(); q2.lineCap = 'round'; q2.lineWidth = 30; q2.beginPath(); q2.moveTo(225, 270); q2.lineTo(290, 370); q2.lineTo(375, 320); q2.moveTo(290, 370); q2.lineTo(365, 410); q2.moveTo(240, 290); q2.lineTo(160, 340); q2.moveTo(240, 290); q2.lineTo(300, 250); q2.stroke(); q2.beginPath(); q2.arc(205, 235, 30, 0, TAU); q2.fill(); q2.fillStyle = RE; q2.beginPath(); q2.arc(178, 235, 13, 0, TAU); q2.fill(); q2.fillStyle = '#1a1408'; q2.textAlign = 'center'; for (const [t, y, f] of [['CAUTION', 610, 118], ['WET CLOWN', 740, 92], ['DO NOT MOP', 850, 76], ['HE LIKES IT', 935, 76]]) { q2.font = `${f}px ${FONT}`; q2.fillText(t, W / 2, y, W - 60); } } });
+    let sp = 0; k.upd.push((t, dt) => { sp = max(0, sp - dt); w.rotation.y = -0.35 + (sp > 0 ? sp * sp * 4 : 0); w.rotation.z = sin(t * 22) * 0.06 * sp; });
+    k.hit('wet-floor', w, [3.6, 7, 2.2], [0, 3.4, 0], (c) => { sp = 1.8; c.sfx('boing'); c.toast(['THE SIGN SLIPPED. IRONY LOGGED. +6 TOKENS', 'YOU WERE CAUTIONED. +6 TOKENS', 'FLOOR REMAINS WET. +6 TOKENS'][c.count % 3]); c.tokens(6); }, 2); }
+  // mascot: Baggy, a paper bag who has seen the stockroom
+  { const w = k.grp(-13.4, 0, -20.8, 0.35), q = k.batch(w); b.cyl(2.1, 2.3, 0.9, RE, [-13.4, 0.45, -20.8], 0, { m: 'gloss', seg: 24 }); b.cyl(2.15, 2.15, 0.14, YE, [-13.4, 0.9, -20.8], 0, { m: 'gloss', seg: 24 });
+    for (const s of [-1, 1]) { q.rod([s * 0.7, 1.0, 0], [s * 0.7, 2.4, 0], 0.24, '#fff', { seg: 8 }); q.sph(0.55, RE, [s * 0.75, 1.2, 0.4], [0.9, 0.55, 1.6], { m: 'gloss' }); q.sph(0.42, '#fff', [s * 2.35, 5.4 + s * 0.5, 0.4], undefined, { m: 'gloss' }); q.rod([s * 1.5, 4.3, 0], [s * 2.3, 5.2 + s * 0.5, 0.4], 0.2, '#c98f52', { seg: 8 }); }
+    q.box(3.1, 4.2, 2.0, '#d9a066', [0, 4.3, 0], 0, { ao: 0.7 }); for (let i = 0; i < 8; i++) q.box(0.39, 0.32, 2.02, '#e4b07a', [-1.36 + i * 0.39, 6.45, 0], [0, 0, PI / 4 * 0]); q.box(3.14, 0.5, 2.04, GR, [0, 2.75, 0]);
+    for (const [x, h, c] of [[-1.0, 2.0, '#e8b46a'], [-0.45, 1.5, '#e8b46a']]) q.sph(0.27, c, [x, 6.6 + h * 0.4, -0.2], [1, 4, 1]); for (let i = 0; i < 5; i++) q.cone(0.2, 1.5, '#3cc65a', [0.7 + (i - 2) * 0.16, 7.2, -0.2], [0, 0, -(i - 2) * 0.25]); q.sph(0.5, '#ff3b4a', [0.2, 6.75, 0.4], undefined, { m: 'gloss' });
+    for (const s of [-1, 1]) { q.sph(0.52, '#fff', [s * 0.66, 5.2, 1.0], [1, 1.2, 0.35], { m: 'gloss', ao: 1 }); q.sph(0.2, '#0a0a14', [s * 0.6, 5.1, 1.2], [1, 1.2, 0.4], { m: 'gloss' }); } q.sph(0.4, '#ff1530', [0, 4.45, 1.15], undefined, { m: 'gloss' }); q.tor(0.85, 0.12, '#7a1020', [0, 4.0, 1.02], [0, 0, PI], { arc: PI, m: 'gloss' }); q.build();
+    k.sign('HI. I AM A BAG.', 2.9, 0.44, { bg: '#0f8a52', border: false, k: 0.95, parent: w, pos: [0, 2.75, 1.04] });
+    let j = 0; k.upd.push((t, dt) => { j = max(0, j - dt); w.rotation.z = sin(t * 1.6) * 0.05; w.position.y = abs(sin(t * (j > 0 ? 9 : 1.6))) * (j > 0 ? 1.1 : 0.12); w.rotation.y = 0.35 + sin(t * 0.8) * 0.2; });
+    k.hit('baggy', w, [3.6, 6.4, 2.4], [0, 4.4, 0], (c) => { j = 1.6; c.sfx('squeak'); c.sfx('honk', { rate: 0.7 }); c.toast(['BAGGY FELT THAT. BAGGY FEELS EVERYTHING. +8 TOKENS', 'THAT WILL BE 10p. +8 TOKENS', 'NOT A BAG FOR LIFE ANY MORE. +8 TOKENS'][c.count % 3]); c.tokens(8); c.confetti(); }, 2); }
+  // runaway trolley with a customer in it
+  { const w = k.grp(0, 0, -19.95), q = k.batch(w), M = { m: 'metal', seg: 4 }; const C1 = [[-0.95, 0.8, -0.45], [0.95, 0.8, -0.45], [0.95, 0.8, 0.45], [-0.95, 0.8, 0.45]], C2 = [[-1.1, 1.75, -0.6], [1.15, 1.75, -0.6], [1.15, 1.75, 0.6], [-1.1, 1.75, 0.6]]; for (let i = 0; i < 4; i++) { const n = (i + 1) % 4; q.rod(C1[i], C1[n], 0.05, '#dfe8ee', M); q.rod(C2[i], C2[n], 0.06, '#dfe8ee', M); for (let u = 0; u < 1; u += i % 2 ? 0.34 : 0.17) q.rod(C1[i].map((v, a) => lerp(v, C1[n][a], u)), C2[i].map((v, a) => lerp(v, C2[n][a], u)), 0.025, '#c4d0d8', { m: 'metal', seg: 3 }); q.rod(C1[i], [C1[i][0], 0.2, C1[i][2]], 0.045, '#aab6be', M); q.cyl(0.16, 0.16, 0.1, '#222', [C1[i][0], 0.16, C1[i][2]], [PI / 2, 0, 0], { seg: 10 }); }
+    q.rod([-1.4, 2.0, -0.6], [-1.4, 2.0, 0.6], 0.08, RE, { m: 'gloss', seg: 8 }); for (const s of [-1, 1]) q.rod([-1.1, 1.75, s * 0.6], [-1.4, 2.0, s * 0.6], 0.05, '#dfe8ee', M); clownFig(q, { c1: '#2f8bff', c2: YE, hair: '#ff5a1f', s: 1.15, y: 0.75, arms: 'up', legs: 'sit' }); q.build(); let v = 0; let x = -9, d = 1; k.upd.push((t, dt) => { v = max(0, v - dt); x += d * dt * (v > 0 ? 15 : 4.2); if (abs(x) > 10) { x = 10 * d; d = -d; } w.position.x = x; w.rotation.y = lerp(w.rotation.y, d > 0 ? 0 : PI, 0.12); w.rotation.z = sin(t * 11) * 0.03; });
+    k.hit('trolley', w, [2.8, 3.6, 1.6], [0, 1.7, 0], (c) => { v = 2.5; c.sfx('squeak'); c.sfx('laugh'); c.toast(['ONE WHEEL WORKS. IT IS NOT THAT ONE. +10 TOKENS', 'EXPRESS LANE. +10 TOKENS', 'HE CAME IN FOR MILK IN 2009. +10 TOKENS'][c.count % 3]); c.tokens(10); c.confetti(); }, 2.5); }
+
+  // near end: the tills
+  for (let i = 0; i < 5; i++) { const x = -16 + i * 8, z = 24.5; b.box(1.6, 1.1, 5.6, '#e8ece4', [x, 0.55, z], 0, { m: 'gloss' }); b.box(1.1, 0.08, 3.4, '#23282c', [x, 1.13, z - 1]); b.box(1.7, 0.18, 5.7, i % 2 ? RE : GR, [x, 0.95, z], 0, { m: 'gloss' }); b.box(0.7, 0.7, 0.2, '#1c2430', [x + 0.4, 1.7, z + 1.5], 0, { m: 'gloss' }); b.rod([x + 0.7, 1, z + 2.3], [x + 0.7, 4.3, z + 2.3], 0.07, '#9aa', { m: 'metal' }); b.box(1.1, 0.8, 0.5, i === 3 ? '#3dff86' : '#ff4a4a', [x + 0.7, 4.6, z + 2.3], 0, { m: 'glow', mul: 1.3 }); shelf(x, z - 2.6, x, z + 0.5, 1.17, 0.5, 0); }
+  k.sign('TILLS 1 TO 40 CLOSED. TILL 41 IS A RUMOUR', 22, 1.6, { bg: '#0f8a52', border: false, k: 0.95, pos: [0, 6.6, 28.5], ry: PI });
+
+  // aisle signs, hung over the stands and readable from both ends
+  const AS = [['AISLE 9', 'REGRET'], ['AISLE 4', 'LOOSE TEETH'], ['AISLE 13', 'BREAD, DREAD'], ['AISLE 7', 'MEAT (OTHER)'], ['AISLE 2', 'YOUR EX'], ['AISLE 11', 'NEARLY CHEESE']];
+  AS.forEach(([a, t], i) => { const s = i % 2 ? 1 : -1, x = s * 15.6, z = -13 + floor(i / 2) * 11, y = 8.6; b.box(5.2, 2.3, 0.2, YE, [x, y, z], 0, { m: 'gloss' }); for (const q of [-2, 2]) b.rod([x + q, y + 1.1, z], [x + q, 14.2, z], 0.035, '#99a', { m: 'metal' }); for (const f of [1, -1]) k.sign(a + '\n' + t, 4.9, 2.05, { bg: '#0f8a52', fg: [YE, '#ffffff'], glow: '#063d24', border: false, k: 0.95, pos: [x, y, z + f * 0.12], ry: f > 0 ? 0 : PI }); });
+
+  // building shell
+  { const W = 27, D = 30, H = 14.6; for (const s of [-1, 1]) { b.box(0.4, H, D * 2, '#9fb3a4', [s * W, H / 2, 0], 0, { ao: 0.7 }); b.box(0.44, 1.2, D * 2, GR, [s * W, 12.4, 0]); b.box(0.45, 0.3, D * 2, YE, [s * W, 11.5, 0]); b.box(W * 2, H, 0.4, '#9fb3a4', [0, H / 2, s * D], 0, { ao: 0.7 }); b.box(W * 2, 1.2, 0.44, GR, [0, 12.4, s * D]); } b.box(W * 2, 0.3, D * 2, '#74857e', [0, H + 0.15, 0], 0, { ao: 1 });
+    for (let x = -24; x <= 24; x += 6) b.box(0.16, 0.2, D * 2, '#8a9892', [x, H - 0.1, 0]); for (let z = -28; z <= 28; z += 7) b.box(W * 2, 0.3, 0.2, '#8a9892', [0, H - 0.15, z]);
+    // fluorescent tubes; the last few are on their way out
+    const bad = []; for (let i = 0; i < 6; i++) for (let j = 0; j < 7; j++) { const x = -20 + i * 8, z = -24 + j * 8; b.box(0.9, 0.16, 5, '#e6ece8', [x, H - 0.62, z], 0, { ao: 1 }); if ((i * 7 + j * 3) % 11 === 4) bad.push([x, z]); else for (const q of [-0.22, 0.22]) b.box(0.14, 0.12, 4.7, '#f2fdff', [x + q, H - 0.76, z], 0, { m: 'glow', mul: 1.6 }); }
+    bad.forEach(([x, z], i) => { const f = k.grp(x, H - 0.76, z), q = k.batch(f); for (const o of [-0.22, 0.22]) q.box(0.14, 0.12, 4.7, '#f2fdff', [o, 0, 0], 0, { m: 'glow', mul: 1.8 }); q.build(); k.upd.push((t) => { const u = (t * 0.6 + i * 1.7) % 5; f.visible = u > 1.1 || h2(floor(t * 16), i) > 0.55; }); }); }
+
+  // tannoy screens
+  const board = makeBoard(k, 'DISCOUNT DOOM', { a: '#5dffb0', b: '#ff4a55', y: '#ffd21f', bg0: '#0c3a26', bg1: '#04140d' });
+  for (const [z, f, y] of [[-21.2, 1, 11.4], [20.6, -1, 11]]) { boardMesh(k, board, 9, 4.5, [0, y, z], f > 0 ? 0 : PI, g, 0.08); b.box(9.6, 5.1, 0.5, GR, [0, y, z - f * 0.36], [f * 0.08, 0, 0], { m: 'gloss' }); for (const q of [-1, 1]) { b.rod([q * 3.4, y + 2.4, z - f * 0.3], [q * 3.4, 14.6, z - f * 0.3], 0.06, '#889', { m: 'metal' }); b.cone(0.85, 1.3, '#f1f3ea', [q * 5.9, y, z + f * 0.1], [-f * PI / 2, 0, 0], { m: 'gloss', seg: 16 }); b.sph(0.3, RE, [q * 5.9, y, z + f * 0.62], undefined, { m: 'gloss' }); } }
+  // bake the stock
+  { const [c, q] = canvas(128, 128); q.fillStyle = '#fff'; q.fillRect(0, 0, 128, 128); q.fillStyle = '#8b8b8b'; q.fillRect(0, 0, 128, 10); q.fillRect(0, 118, 128, 10); q.fillStyle = '#6a6a6a'; q.fillRect(0, 22, 128, 5); q.fillRect(0, 101, 128, 5); for (const x of [32, 96]) { q.fillStyle = '#3c3c3c'; q.beginPath(); q.arc(x, 63, 25, 0, TAU); q.fill(); drawSkull(q, x, 64, 17, { back: false }); } const m = new THREE.MeshStandardMaterial({ map: k.texture(c), roughness: 0.42, envMap: k.env, envMapIntensity: 0.7 });
+    for (const [n, ge] of [['tin', new THREE.CylinderGeometry(0.5, 0.5, 1, k.n(8, 10, 12))], ['box', new THREE.BoxGeometry(1, 1, 1)]]) { const S = stock[n], im = new THREE.InstancedMesh(ge, m, S.length); im.frustumCulled = false; S.forEach(([x, y, z, sx, sy, sz, ry, col], i) => { _m.makeRotationY(ry); _m.scale(_s.set(sx, sy, sz)); _m.setPosition(x, y, z); im.setMatrixAt(i, _m); im.setColorAt(i, _c.set(col)); }); g.add(im); } }
+  k.upd.push((t, dt, I) => { k.uCheer.value = lerp(k.uCheer.value, 0.35 + I * 0.7, 0.05); L.pts[0].intensity = 38 + 3 * sin(t * 2.1); });
+  return { L, board, fog: new THREE.FogExp2('#5f7a72', 0.004), background: new THREE.Color('#14202c') };
+}
+
 /* ================================================================ entry */
-const BUILD = { bigtop, canyon, pier, moon };
+const BUILD = { bigtop, canyon, pier, moon, market };
 export function buildArena(id, { quality = 'high' } = {}) {
   const k = new Kit(BUILD[id] ? id : 'bigtop', quality), r = (BUILD[id] || bigtop)(k);
   k.finish();

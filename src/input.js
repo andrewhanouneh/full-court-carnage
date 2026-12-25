@@ -1,5 +1,5 @@
 /** Keyboard + mouse (pointer lock with graceful fallback), gamepad and touch, folded into named actions. */
-const KEYS = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'slide', ControlLeft: 'slide', KeyR: 'reload', KeyE: 'use', KeyG: 'streak', KeyQ: 'whistle', KeyF: 'dunk', KeyV: 'dunk', KeyP: 'pause', Escape: 'pause', Digit1: 'w0', Digit2: 'w1', Digit3: 'w2', Digit4: 'w3', Digit5: 'w4' };
+const KEYS = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'slide', ControlLeft: 'slide', KeyR: 'reload', KeyE: 'use', KeyG: 'streak', KeyQ: 'whistle', KeyF: 'dunk', KeyV: 'dunk', KeyP: 'pause', Escape: 'pause', Digit1: 'w0', Digit2: 'w1', Digit3: 'w2', Digit4: 'w3', Digit5: 'w4', Digit6: 'w5', Digit7: 'w6' };
 export class Input {
   constructor(el) {
     this.el = el; this.held = new Map(); this.edge = new Set(); this.dx = this.dy = 0; this.ax = this.ay = 0; this.active = false; this.locked = false; this.free = false; this.touch = false; this.pad = false; this.edgeTurn = [0, 0]; this.onLock = () => {}; this.onKey = () => {}; this.wheel = 0;

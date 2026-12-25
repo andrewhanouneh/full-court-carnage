@@ -2,3 +2,4 @@ node_modules/
 .shots/
 release/
 dist/site/
+prototypes/*/dist.html

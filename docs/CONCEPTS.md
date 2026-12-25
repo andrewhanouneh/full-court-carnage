@@ -1,6 +1,6 @@
 # What Whymania could make next
 
-Six concepts, none built. Scores are our own judgment, 1 to 5, higher is better.
+Six concepts, one prototyped. Scores are our own judgment, 1 to 5, higher is better.
 
 | Concept | Funny in a five second clip | Fun with friends | Cheap to build | Reuses Full Court Carnage | Total |
 | --- | --- | --- | --- | --- | --- |

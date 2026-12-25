@@ -29,6 +29,10 @@ It starts gentle and climbs all game: clowns get faster, tougher and more varied
 
 **All modes** has the solo extras: Hot Spots, Hand-Me-Downs, Boss Rush, The Floor Is Custard, Glass Jaw and Bounce House. They keep your best score.
 
+**The weekly challenge** sits at the top of All modes: one mode, one twist, the same for every player, three medals, new every Monday.
+
+**Clips:** press K, or use the button on the end screen, to save the last few seconds as a video.
+
 **Tokens** fly out of clowns and baskets as coins. Fill the meter for a Token Frenzy, feed the Odd Machine at courtside, and stand clear when something invades the court. Thirteen power-ups drop in every mode.
 
 **Gore** has four settings on the main menu, from Off (confetti) to Ridiculous.
@@ -40,7 +44,7 @@ It starts gentle and climbs all game: clowns get faster, tougher and more varied
 | C | Slide. In the air: belly flop. With the ball: crossover (sideways), step back (back), spin (forward) |
 | F | Dunk, from the floor or the air, when you are near the teal hoop. Keep holding to hang on the rim |
 | Mouse | Aim and fire. Right click aims down sights |
-| 1 to 5, wheel | Swap guns |
+| 1 to 7, wheel | Swap guns |
 | E | Grab or drop the ball |
 | Hold and release click with the ball | Jump shot. Release in the green |
 | Jump, then click near the rim | Dunk, with a shockwave |

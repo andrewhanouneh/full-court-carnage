@@ -15,6 +15,8 @@ export const LINES = {
   boss: ['Chip: Is that... oh no. That is GRANDMASTER GIGGLES! He has a permit for that hammer!', 'Barb: Baskets hurt him. Emotionally, and also with damage.'],
   own: ['Barb: Wrong basket. Bold. Stupid, but bold.'],
   trick: ['Chip: SHOT IT IN! With a GUN! Is that legal? It is now!', 'Barb: I am calling my old physics teacher to apologise.'],
+  barrel: ['Barb: There is a man in that barrel. He has made his choices.', 'Chip: Rolling clown! Step aside and shoot the end with the feet!', 'Barb: That barrel is rated for pickles. Not for this.'],
+  split: ['Chip: That was two clowns in one coat!', 'Barb: I knew it. Nobody that tall orders that much juice.', 'Chip: The coat has filed for separation!'],
   steal: ['Chip: Picked his pocket! Which was full of scarves!'],
   buzzer: ['Chip: That is the buzzer! Hydrate, reload, stretch the hamstrings!', 'Barb: Quarter over. Please return your trays and your limbs.'],
 };
@@ -32,6 +34,8 @@ export const SHOP = [
   { id: 'shotgun', gun: 2, name: 'Double Dribble', desc: 'Two barrels. Zero manners.', price: 110, icon: 'gun' },
   { id: 'rail', gun: 3, name: 'Full Court Press', desc: 'Rail gun. Goes through every clown in line.', price: 200, icon: 'gun' },
   { id: 'launcher', gun: 4, name: 'Just Desserts', desc: 'Launches explosive cream pies.', price: 280, icon: 'gun' },
+  { id: 'blower', gun: 5, name: 'Foul Wind', desc: 'Leaf blower. Moves clowns to somebody else\'s yard.', price: 150, icon: 'gun' },
+  { id: 'stapler', gun: 6, name: 'The Paperwork', desc: 'Staples clowns to the floor. In triplicate.', price: 240, icon: 'gun' },
   { id: 'green', name: 'Butter Fingers Cure', desc: 'Wider green window on every shot.', price: 60, max: 3 },
   { id: 'hp', name: 'Chewable Vitamins', desc: '+30 max health.', price: 70, max: 3 },
   { id: 'dmg', name: 'Spicy Bullets', desc: '+20% gun damage.', price: 90, max: 3 },
