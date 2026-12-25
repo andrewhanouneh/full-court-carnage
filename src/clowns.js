@@ -166,9 +166,9 @@ export class Clown {
   constructor(g, type, pos, seed = (Math.random() * 1e6) | 0) {
     this.id = ++uid; this.g = g; this.type = type; this.d = TYPES[type]; this.seed = seed; this.undead = g.mode === 'zombies'; this.c = makeClown(type, seed, this.undead); this.rise = this.undead ? 1.1 : 0;
     this.pos = this.c.root.position; this.pos.copy(pos); this.vel = new THREE.Vector3(); this.kick = new THREE.Vector3();
-    const dm = g.diff; this.hp = this.max = this.d.hp * (type === 'boss' ? dm.boss : dm.hp) * (this.undead ? 1 + (g.z.round - 1) * 0.15 : 1 + g.quarter * 0.08) * (type === 'boss' ? 0.4 + 0.6 * g.np() : 1);
-    this.speed = this.d.speed * rnd(0.88, 1.14) * dm.speed; this.cd = rnd(0.5, 1.5); this.atk = 0; this.stun = 0; this.flash = 0; this.wall = type === 'mime' ? 130 : 0; this.wob = rnd(6.28);
-    this.fly = type === 'floaty' ? 3.4 : 0; this.pos.y = this.fly; this.dead = false; this.patt = 0; this.hawk = !this.undead && Math.random() < 0.45; if (this.undead) { const bl = this.c.mat.userData.blood; if (bl && g.save.gore !== 'off') bl.value = 0.24; } this.yv = 0;
+    const dm = g.diff; this.hp = this.max = this.d.hp * (type === 'boss' ? dm.boss : dm.hp) * (type === 'boss' ? 0.8 : this.undead ? Math.min(1, 0.6 + g.z.round * 0.1) : g.ramp('hp')) * (this.undead ? 1 + (g.z.round - 1) * 0.15 : 1) * (type === 'boss' ? 0.4 + 0.6 * g.np() : 1);
+    this.speed = this.d.speed * rnd(0.88, 1.14) * dm.speed * (type === 'boss' ? 1 : g.ramp('speed')); this.cd = rnd(0.5, 1.5); this.atk = 0; this.stun = 0; this.flash = 0; this.wall = type === 'mime' ? 130 : 0; this.wob = rnd(6.28);
+    this.fly = type === 'floaty' ? 3.4 : 0; this.pos.y = this.fly; this.dead = false; this.patt = 0; this.hawk = !this.undead && !g.arc && g.rampT() > 0.5 && Math.random() < 0.45; if (this.undead) { const bl = this.c.mat.userData.blood; if (bl && g.save.gore !== 'off') bl.value = 0.24; } this.yv = 0;
     this.c.root.rotation.y = Math.atan2(-pos.x, -pos.z); this.big = 1; g.scene.add(this.c.root);
   }
   get r() { return 0.42 * this.c.scale; }
@@ -187,10 +187,13 @@ export class Clown {
     this.big = damp(this.big, g.mod === 'bighead' ? 2.4 : 1, 6, dt); c.p.head.scale.setScalar(this.big);
     const sc = damp(c.root.scale.x, c.scale * (g.mod === 'tiny' && this.type !== 'boss' ? 0.55 : 1), 6, dt); c.root.scale.setScalar(sc);
     if (this.rise > 0) { this.rise -= dt; this.pos.y = -1.9 * Math.max(0, this.rise) * c.scale; if (this.rise > 0.9) g.fx.burst(this.pos.clone().setY(0.05), 3, { colors: DIRT, speed: 2, up: 2.5, life: 0.7, size: 0.8 }); poseClown(c, { t, undead: true, speed: 0.3 }, dt); if (this.rise <= 0) this.pos.y = 0; return; }
-    if (g.z && g.mode === 'zombies' && g.z.freeze > 0 && this.type !== 'boss') { c.mat.emissive.setRGB(0.02, 0.16, 0.22); return; }
-    if (g.mod === 'dance' && this.type !== 'boss') { poseClown(c, { mode: 'dance', t }, dt); this.pos.addScaledVector(this.kick, dt); this.kick.multiplyScalar(Math.exp(-5 * dt)); this.bounds(); return; }
-    if (this.stun > 0) { this.stun -= dt; this.pos.addScaledVector(this.kick, dt); this.kick.multiplyScalar(Math.exp(-4 * dt)); this.bounds(); poseClown(c, { t, stun: true, undead: this.undead }, dt); return; }
+    if (g.pw.freeze > 0 && this.type !== 'boss') { c.mat.emissive.setRGB(0.02, 0.16, 0.22); return; }
+    if (this.dummy && !(this.stun > 0)) { poseClown(c, { mode: 'dance', t }, dt); this.pos.y = 0; return; }
+    if (this.gold && (this.gold -= dt) <= 0) { g.fx.burst(this.pos.clone().setY(1), 40); g.clowns.splice(g.clowns.indexOf(this), 1); this.dead = true; this.remove(); return; }
+    if ((g.mod === 'dance' || g.pw.party > 0) && this.type !== 'boss') { poseClown(c, { mode: 'dance', t }, dt); this.pos.addScaledVector(this.kick, dt); this.kick.multiplyScalar(Math.exp(-5 * dt)); this.bounds(); return; }
+    if (this.stun > 0) { this.stun -= dt; if (!this.lift && this.type !== 'floaty' && (this.yv || this.pos.y > 0)) { this.yv -= 22 * dt; this.pos.y = Math.max(0, this.pos.y + this.yv * dt); if (!this.pos.y) this.yv = 0; } this.pos.addScaledVector(this.kick, dt); this.kick.multiplyScalar(Math.exp(-4 * dt)); this.bounds(); poseClown(c, { t, stun: true, undead: this.undead }, dt); return; }
     const carrying = g.ball.carrier === this; let tx = pl.pos.x, tz = pl.pos.z, sp = this.speed, stop = this.d.range * 0.8;
+    if (this.gold) { const ax = this.pos.x - tx, az = this.pos.z - tz, l = Math.hypot(ax, az) || 1; tx = clamp(this.pos.x + (ax / l) * 5 + Math.sin(t * 1.3) * 4, -9, 9); tz = clamp(this.pos.z + (az / l) * 5 + Math.cos(t * 1.1) * 4, -14, 14); stop = 0.2; if (l < 2.6) sp *= 1.25; }
     if (carrying) { tx = 0; tz = 12.2; sp *= 0.92; stop = 0.9; }
     else if (this.hawk && g.ball.state === 'free' && this.type !== 'boss' && this.type !== 'floaty' && this.type !== 'mime') { tx = g.ball.pos.x; tz = g.ball.pos.z; stop = 0.1; if (Math.hypot(tx - this.pos.x, tz - this.pos.z) < 0.9 && g.ball.pos.y < 1.8 && g.ball.free > 1.1) g.clownGrab(this); }
     else if (this.type === 'stilts' && g.ball.state === 'held') { tx = lerp(pl.pos.x, 0, 0.45); tz = lerp(pl.pos.z, -12, 0.45); stop = 0.4; }
@@ -210,9 +213,9 @@ export class Clown {
     if (carrying && Math.hypot(this.pos.x, this.pos.z - 13.2) < 1.5) g.clownDunk(this);
     if (this.atk > 0) {
       const was = this.atk; this.atk += dt / (this.type === 'boss' ? 0.95 : this.type === 'brute' ? 0.85 : 0.55);
-      if (was < 0.78 && this.atk >= 0.78) this.strike(pd, pl); if (this.atk >= 1) { this.atk = 0; this.cd = (this.type === 'juggler' || this.type === 'floaty' ? rnd(1.8, 3) : rnd(0.7, 1.3)) / g.diff.speed; }
+      if (was < 0.78 && this.atk >= 0.78) this.strike(pd, pl); if (this.atk >= 1) { this.atk = 0; this.cd = (this.type === 'juggler' || this.type === 'floaty' ? rnd(1.8, 3) : rnd(0.7, 1.3)) / g.diff.speed / (this.type === 'boss' ? 1 : g.ramp('speed')); }
     } else if (this.cd <= 0 && !carrying && pl.hp > 0) {
-      if (this.type === 'boss') this.bossThink(pd); else if (pd < this.d.range && g.time > g.grace) { this.atk = 0.01; if (Math.random() < 0.3) g.sfxAt('laugh', this.pos, 0.5); }
+      if (this.type === 'boss') this.bossThink(pd); else if (!this.gold && pd < this.d.range && g.time > g.grace && g.maySwing()) { this.atk = 0.01; if (Math.random() < 0.3) g.sfxAt('laugh', this.pos, 0.5); }
     }
     poseClown(c, { t, speed: Math.hypot(this.vel.x, this.vel.z), atk: this.atk, carry: carrying, undead: this.undead }, dt);
     if (c.p.wall) { c.p.wall.visible = this.wall > 0; c.p.wall.rotation.y = Math.sin(t * 2) * 0.05; }

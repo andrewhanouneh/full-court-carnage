@@ -7,13 +7,13 @@ import { HOOPS } from './ball.js';
 import { UI, $ } from './ui.js';
 import { clean } from './net.js';
 const V3 = THREE.Vector3, arr = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)], vec = (a) => new V3(+a?.[0] || 0, +a?.[1] || 0, +a?.[2] || 0);
-const STUN = { 'DUNKED ON': 1.6, 'ANKLE BREAKER': 1.3 };
+const STUN = { 'DUNKED ON': 1.6, 'ANKLE BREAKER': 1.3, 'HEAD BONK': 1, 'BELLY FLOP': 1.1 };
 
 export const Modes = {
   np() { return 1 + this.net.mates.size; },
   isClient() { return this.net.on && !this.net.host; },
   sendAll(m, not) { this.net.cast(m, not); },
-  track(n, d) { this.prog?.event(n, d || {}); },
+  track(n, d = {}) { this.prog?.event(n, d); if (this.state === 'play') this.onEvent(n, d); },
   tell(a, b, c, d) { UI.banner(a, b, c, d); this.sendAll({ t: 'tell', a, b, c, d }); },
   // ---------- targets ----------
   target(c) { let b = this.player, m = this.player.hp > 0 ? Math.hypot(b.pos.x - c.pos.x, b.pos.z - c.pos.z) : 1e9; for (const p of this.net.mates.values()) if (p.hp > 0) { const d = Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z); if (d < m) { m = d; b = p; } } return b; },

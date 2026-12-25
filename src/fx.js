@@ -24,9 +24,9 @@ export class FX {
       c.fillStyle = '#fff'; c.beginPath(); c.arc(64, 64, 30, 0, 7); c.fill();
       for (let i = 0; i < 26; i++) { const a = rnd(6.28), d = rnd(24, 58), r = rnd(2, 11) * (1 - d / 90); c.beginPath(); c.arc(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, r, 0, 7); c.fill(); if (i % 3 === 0) { c.lineWidth = r; c.strokeStyle = '#fff'; c.beginPath(); c.moveTo(64, 64); c.lineTo(64 + Math.cos(a) * d, 64 + Math.sin(a) * d); c.stroke(); } }
     });
-    this.dec = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: splat, alphaTest: 0.02, transparent: true, opacity: 0.8, depthWrite: false, roughness: 0.25, polygonOffset: true, polygonOffsetFactor: -4 }), 110);
+    this.dec = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: splat, alphaTest: 0.02, transparent: true, opacity: 0.8, depthWrite: false, roughness: 0.25, polygonOffset: true, polygonOffsetFactor: -4 }), 320);
     this.dec.frustumCulled = false; this.dec.receiveShadow = true; this.di = 0;
-    for (let i = 0; i < 110; i++) { this.dec.setMatrixAt(i, ZERO); this.dec.setColorAt(i, PARTY[0]); }
+    for (let i = 0; i < 320; i++) { this.dec.setMatrixAt(i, ZERO); this.dec.setColorAt(i, PARTY[0]); }
     this.g.add(this.dec);
 
     this.rings = Array.from({ length: 8 }, () => {
@@ -55,8 +55,8 @@ export class FX {
     this.tr.setColorAt(i, new THREE.Color(color).multiplyScalar(3)); this.tr.instanceColor.needsUpdate = true;
   }
   splat(x, z, color, size = 1.2) {
-    const i = this.di = (this.di + 1) % 110;
-    M.compose(V.set(x, 0.012 + i * 0.00006, z), Q.setFromEuler(E.set(0, rnd(6.28), 0)), SC.set(size, 1, size));
+    const i = this.di = (this.di + 1) % 320;
+    M.compose(V.set(x, 0.012 + i * 0.00003, z), Q.setFromEuler(E.set(0, rnd(6.28), 0)), SC.set(size, 1, size));
     this.dec.setMatrixAt(i, M); this.dec.setColorAt(i, color); this.dec.instanceMatrix.needsUpdate = true; this.dec.instanceColor.needsUpdate = true;
   }
   ring(pos, r = 5, color = '#ffd23f', life = 0.5) {
@@ -74,7 +74,7 @@ export class FX {
   toss(mesh, vel, life = 1.6, bouncy = 0.45) {
     this.scene.attach(mesh);
     this.debris.push({ m: mesh, v: vel, w: new THREE.Vector3(rnd(-12, 12), rnd(-12, 12), rnd(-12, 12)), life, s: mesh.scale.clone(), bouncy });
-    while (this.debris.length > 90) this.scene.remove(this.debris.shift().m);
+    while (this.debris.length > 150) this.scene.remove(this.debris.shift().m);
   }
   update(dt, grav = 1) {
     let live = false;
@@ -104,5 +104,5 @@ export class FX {
       if (d.life <= 0) { this.scene.remove(d.m); this.debris.splice(i, 1); }
     }
   }
-  clear() { for (const d of this.debris) this.scene.remove(d.m); this.debris.length = 0; for (let i = 0; i < 110; i++) this.dec.setMatrixAt(i, ZERO); this.dec.instanceMatrix.needsUpdate = true; for (const q of this.p) q.life = Math.min(q.life, 0.01); }
+  clear() { for (const d of this.debris) this.scene.remove(d.m); this.debris.length = 0; for (let i = 0; i < 320; i++) this.dec.setMatrixAt(i, ZERO); this.dec.instanceMatrix.needsUpdate = true; for (const q of this.p) q.life = Math.min(q.life, 0.01); }
 }

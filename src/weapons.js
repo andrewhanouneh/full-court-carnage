@@ -43,7 +43,7 @@ export class ViewModel {
     }
     this.flash = new THREE.Mesh(merge([P(K(0.05, 0.22, 7), '#fff', { p: [0, 0, -0.1], r: [-Math.PI / 2, 0, 0] }), P(K(0.03, 0.26, 4), '#fff', { p: [0, 0, 0], r: [0, 0, Math.PI / 2] }), P(K(0.03, 0.26, 4), '#fff', { p: [0, 0, 0], r: [0, 0, -Math.PI / 2] }), P(K(0.03, 0.2, 4), '#fff')]), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc34d').multiplyScalar(5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.flash.visible = false; this.root.add(this.flash);
-    this.hands = new THREE.Group(); const hm = new THREE.Mesh(merge([...hand(0.17, -0.02, 0.0), ...hand(-0.17, -0.02, 0.0).map((g) => g.scale(1, 1, 1))]), mat); this.hands.add(hm); this.hands.visible = false; this.root.add(this.hands);
+    this.hands = new THREE.Group(); for (const x of [0.17, -0.17]) { const h = new THREE.Mesh(merge(hand(x, -0.02, 0.0)), mat); this.hands.add(h); } this.hands.visible = false; this.root.add(this.hands);
     this.root.traverse((o) => { o.frustumCulled = false; o.castShadow = false; });
     this.kick = 0; this.sx = 0; this.sy = 0; this.swap = 0; this.cur = 'pistol'; this.ft = 0;
   }
@@ -59,7 +59,7 @@ export class ViewModel {
     const rl = s.reload > 0 ? Math.sin(s.reload * Math.PI) : 0;
     this.root.rotation.set(this.kick * 0.13 - rl * 0.75 - this.swap * 0.6 - s.sprint * 0.25, s.sprint * 0.5 + this.sx * 2, rl * 0.6 + this.sx * 3);
     for (const k in this.models) this.models[k].visible = !s.ball && k === this.cur; this.hands.visible = s.ball;
-    if (s.ball) { this.root.position.set(this.sx * 1.5, -0.27 + this.sy + s.charge * 0.3 - Math.abs(Math.sin(b)) * 0.02 * s.move, -0.5 + s.charge * 0.05); this.root.rotation.set(s.charge * 0.5, 0, this.sx); }
+    if (s.ball) { this.root.position.set(this.sx * 1.5, -0.27 + this.sy + s.charge * 0.3 - Math.abs(Math.sin(b)) * 0.02 * s.move, -0.5 + s.charge * 0.05); this.root.rotation.set(s.charge * 0.5, 0, this.sx); const D = s.dr, o = D?.on || 0; this.hands.children.forEach((h, i) => { h.visible = o < 0.5 || (i ? -1 : 1) === D.side; }); if (o > 0) { this.root.position.x += o * (D.x * 0.33 - (D.x > 0 ? 0.17 : -0.17)); this.root.position.y += o * (-0.12 + Math.min(0.12, (D.h - 0.9) * 0.45)); this.root.rotation.x -= o * 0.45; } }
     this.flash.visible = this.ft > 0 && !s.ball; if (this.flash.visible) this.flash.position.copy(this.models[this.cur].muz.position);
   }
 }

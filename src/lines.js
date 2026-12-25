@@ -37,14 +37,14 @@ export const SHOP = [
   { id: 'dmg', name: 'Spicy Bullets', desc: '+20% gun damage.', price: 90, max: 3 },
   { id: 'reload', name: 'Tiny Quick Hands', desc: 'Reload 25% faster.', price: 60, max: 2 },
   { id: 'speed', name: 'Rocket Sneakers', desc: 'Move 10% faster, slide further.', price: 70, max: 2 },
-  { id: 'jump', name: 'Trampoline Socks', desc: 'Double jump. Dunk from further out.', price: 120, max: 1 },
+  { id: 'jump', name: 'Trampoline Socks', desc: 'A third jump. Dunk from further out.', price: 120, max: 1 },
   { id: 'magnet', name: 'Clingy Ball', desc: 'Ball flies to you after every basket.', price: 100, max: 1 },
   { id: 'bean', name: 'Pinball Wizardry', desc: 'Thrown ball bounces to 3 more clowns.', price: 90, max: 2 },
   { id: 'timeout', name: 'Extra Timeout', desc: '+1 life. Tastes like orange slices.', price: 130, max: 9 },
 ];
 export const DIFF = {
-  rookie: { name: 'Rookie', hp: 0.75, dmg: 0.55, speed: 0.88, count: 0.75, boss: 0.65, lives: 5 },
-  starter: { name: 'Starter', hp: 1, dmg: 0.9, speed: 1, count: 1, boss: 1, lives: 3 },
+  rookie: { name: 'Rookie', hp: 0.75, dmg: 0.5, speed: 0.86, count: 0.75, boss: 0.6, lives: 6 },
+  starter: { name: 'Starter', hp: 1, dmg: 0.9, speed: 1, count: 1, boss: 0.9, lives: 4 },
   legend: { name: 'Legend', hp: 1.3, dmg: 1.4, speed: 1.18, count: 1.4, boss: 1.5, lives: 2 },
 };
 export const STREAKS = [

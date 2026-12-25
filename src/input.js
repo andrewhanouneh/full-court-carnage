@@ -1,5 +1,5 @@
 /** Keyboard + mouse (pointer lock with graceful fallback), gamepad and touch, folded into named actions. */
-const KEYS = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'slide', ControlLeft: 'slide', KeyR: 'reload', KeyE: 'use', KeyG: 'streak', KeyQ: 'whistle', KeyV: 'melee', KeyP: 'pause', Escape: 'pause', Digit1: 'w0', Digit2: 'w1', Digit3: 'w2', Digit4: 'w3', Digit5: 'w4' };
+const KEYS = { KeyW: 'fwd', ArrowUp: 'fwd', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'slide', ControlLeft: 'slide', KeyR: 'reload', KeyE: 'use', KeyG: 'streak', KeyQ: 'whistle', KeyF: 'dunk', KeyV: 'dunk', KeyP: 'pause', Escape: 'pause', Digit1: 'w0', Digit2: 'w1', Digit3: 'w2', Digit4: 'w3', Digit5: 'w4' };
 export class Input {
   constructor(el) {
     this.el = el; this.held = new Map(); this.edge = new Set(); this.dx = this.dy = 0; this.ax = this.ay = 0; this.active = false; this.locked = false; this.free = false; this.touch = false; this.pad = false; this.edgeTurn = [0, 0]; this.onLock = () => {}; this.onKey = () => {}; this.wheel = 0;
@@ -34,7 +34,7 @@ export class Input {
     this.px = this.py = 0; this.nav = null; if (!g) { if (this.gp) { this.gp = null; this.onPadLost?.(); } this.padHeld = null; return; } this.gp = g;
     const z = (v) => (Math.abs(v) < 0.14 ? 0 : v); this.px = z(g.axes[0]); this.py = -z(g.axes[1]);
     const lx = z(g.axes[2]), ly = z(g.axes[3]); this.dx += lx * Math.abs(lx) * dt * 1500; this.dy += ly * Math.abs(ly) * dt * 1000;
-    this.navPoll(g, dt); const map = { 0: 'jump', 1: 'slide', 2: 'reload', 3: 'swap', 4: 'whistle', 5: 'use', 6: 'alt', 7: 'fire', 9: 'pause', 10: 'sprint', 11: 'melee', 12: 'streak' }, now = new Set();
+    this.navPoll(g, dt); const map = { 0: 'jump', 1: 'slide', 2: 'reload', 3: 'swap', 4: 'whistle', 5: 'use', 6: 'alt', 7: 'fire', 9: 'pause', 10: 'sprint', 11: 'dunk', 12: 'streak' }, now = new Set();
     g.buttons.forEach((b, i) => { if (map[i] && (b.pressed || b.value > 0.4)) now.add(map[i]); }); for (const a of now) if (!this.padHeld?.has(a)) this.edge.add(a);
     if (now.size || lx || ly || this.px || this.py) this.setPad(true, g.id); this.padHeld = now;
   }

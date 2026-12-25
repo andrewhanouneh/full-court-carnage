@@ -78,6 +78,9 @@ export class Progress {
     } return out;
   }
 
+  /** A small present each day you play. It grows for a week, then stays there. Missing a day costs nothing. */
+  gift() { const k = dayKey(), s = this.s; if (s.gift === k) return; s.gift = k; s.gifts = Math.min(999, fin(s.gifts) + 1); const h = 40 + Math.min(6, s.gifts - 1) * 20; s.honks += h; this.toast('star', 'Daily present', `${h} Honks. Come back whenever.`, '#2ee6d6'); this.touch(); this.menuChip(); }
+
   // ---------- events ----------
   add(k, n = 1) { this.s.st[k] = (this.s.st[k] || 0) + n; }
   one(k, best, n = 1) { const v = (this.c[k] = (this.c[k] || 0) + n); if (v > (this.s.st[best] || 0)) this.s.st[best] = v; }

@@ -1,0 +1,85 @@
+/** Tokens you can see: coins that fly out of clowns, a frenzy that turns the court gold, a courtside machine that eats them, and live court invasions. */
+import * as THREE from 'three';
+import { UI, $ } from './ui.js';
+import { realize } from './real.js';
+import { P, merge, C, S, B, T, K, clamp, damp, rnd, pick, canvasTex } from './util.js';
+const V3 = THREE.Vector3, N = 150, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), SC = new V3(), ZERO = new THREE.Matrix4().makeScale(0, 0, 0), GOLD = ['#ffd23f', '#fff1a8', '#ffb020'].map((x) => new THREE.Color(x));
+
+/** Live events that crash the court. Each returns { m, up(dt, t) -> keep going }. */
+const CRASH = {
+  slipper: { name: "BUBBE'S SLIPPER", sub: 'She has had enough of these clowns', make(g) {
+    const m = new THREE.Group(), o = new THREE.Mesh(merge([P(S(1, 36, 20), '#d9508c', { s: [1.15, 0.22, 2.5], p: [0, 0.22, 0], m: 1 }), P(S(1, 36, 20), '#f07db0', { s: [1.12, 0.75, 1.35], p: [0, 0.5, 1.05], m: 1 }), P(S(0.9, 30, 16), '#ffe3ef', { s: [0.95, 0.3, 1.2], p: [0, 0.36, -0.8], m: 1 }), ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => P(S(0.26, 14, 10), '#fff6fa', { p: [Math.cos(i * 0.785) * 0.42, 1.28, 1.1 + Math.sin(i * 0.785) * 0.42], m: 1 }))]), g.propM); o.castShadow = true; o.scale.setScalar(1.5); m.add(o); let n = 0, ph = 0, tx = 0, tz = 0;
+    return { m, up(dt) { ph += dt / 1.15; if (ph >= 1 || !n) { if (n >= 6) return false; n++; ph = 0; const c = pick(g.clowns) || { pos: new V3(rnd(-6, 6), 0, rnd(-9, 6)) }; tx = c.pos.x; tz = c.pos.z; m.rotation.y = rnd(6.28); this.hit = false; } m.position.x = damp(m.position.x, tx, 9, dt); m.position.z = damp(m.position.z, tz, 9, dt); m.position.y = ph < 0.55 ? 7 - ph * 2 : ph < 0.68 ? Math.max(0, 5.9 * (1 - (ph - 0.55) / 0.12)) : (ph - 0.68) * 22; o.rotation.x = ph < 0.55 ? -0.5 : 0; if (ph >= 0.67 && !this.hit) { this.hit = true; g.squash(m.position, 3.4, 400, 'SLIPPERED'); g.audio.sfx('dunk', { rate: 0.6 }); g.shake(0.7); g.fx.ring(m.position, 6, '#f07db0', 0.5); } return true; } };
+  } },
+  duck: { name: 'THE BIG DUCK', sub: 'It is not stopping', make(g) {
+    const m = new THREE.Group(), o = new THREE.Mesh(merge([P(S(1.5, 40, 28), '#ffd42e', { s: [1, 0.82, 1.2], p: [0, 1.25, 0] }), P(S(0.95, 36, 24), '#ffd42e', { p: [0, 2.85, 0.75] }), P(S(0.42, 24, 14), '#ff7a1a', { s: [1.2, 0.4, 1.3], p: [0, 2.75, 1.7] }), ...[-1, 1].flatMap((x) => [P(S(0.17, 18, 12), '#fff', { p: [x * 0.4, 3.12, 1.48] }), P(S(0.095, 14, 10), '#140a12', { p: [x * 0.42, 3.13, 1.61] }), P(S(0.8, 24, 14), '#f5bd17', { s: [0.3, 0.6, 1.1], p: [x * 1.42, 1.4, -0.2] })]), P(K(0.5, 1, 18), '#ffd42e', { p: [0, 1.9, -1.6], r: [-0.9, 0, 0] })]), g.propM); o.castShadow = true; m.add(o); let run = 0, x = rnd(-5, 5), dir = 1; m.position.set(x, 0, -17); g.audio.sfx('duck', { rate: 0.4 });
+    return { m, up(dt, t) { m.position.z += dir * 11 * dt; m.position.x = damp(m.position.x, x, 2, dt); m.rotation.y = damp(m.rotation.y, dir > 0 ? 0 : Math.PI, 7, dt); const h = Math.abs(Math.sin(t * 7)); o.position.y = h * 0.8; o.rotation.z = Math.sin(t * 7) * 0.14; if (h < 0.15 && !this.th) { this.th = 1; g.shake(0.25); g.sfxAt('dunk', m.position, 0.5); g.fx.ring(m.position, 3, '#ffd42e', 0.3); } if (h > 0.5) this.th = 0; g.squash(m.position, 2.2, 300, 'DUCKED', true); if (Math.abs(m.position.z) > 17.5 && Math.sign(m.position.z) === dir) { dir = -dir; const c = pick(g.clowns); x = c ? c.pos.x : rnd(-6, 6); run++; g.audio.sfx('duck', { rate: rnd(0.4, 0.6) }); } return run < 5; } };
+  } },
+  ufo: { name: 'REPO NIGHT', sub: 'The clowns were behind on payments', make(g) {
+    const m = new THREE.Group(), o = new THREE.Mesh(merge([P(S(1, 48, 20), '#aeb7c9', { s: [2.6, 0.42, 2.6], m: 2 }), P(S(1, 32, 18), '#7dfcff', { s: [1.1, 0.85, 1.1], p: [0, 0.35, 0], m: 4 }), P(T(2.35, 0.13, 12, 60), '#ff2e63', { r: [Math.PI / 2, 0, 0], p: [0, -0.05, 0] }), ...Array.from({ length: 12 }, (_, i) => P(S(0.14, 12, 8), i % 2 ? '#ffd23f' : '#2ee6d6', { p: [Math.cos(i * 0.5236) * 2, -0.26, Math.sin(i * 0.5236) * 2] }))]), g.propM), beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.9, 7.4, 40, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color('#8dffd8').multiplyScalar(1.6), transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); beam.position.y = -3.8; m.add(o, beam); m.position.set(0, 16, 0); let v = null, n = 0;
+    return { m, up(dt, t) { o.rotation.y += dt * 2.5; beam.material.opacity = v ? 0.3 + Math.sin(t * 24) * 0.09 : 0.07; m.position.y = damp(m.position.y, t > 12 || n > 7 ? 30 : 7.4 + Math.sin(t * 2) * 0.2, 2.2, dt); if (t > 12 || n > 7) return m.position.y < 25; if (!v || v.dead) { v = g.clowns.filter((c) => c.type !== 'boss' && !c.undead).sort((a, b) => a.pos.distanceTo(m.position) - b.pos.distanceTo(m.position))[0]; return true; } const d = Math.hypot(v.pos.x - m.position.x, v.pos.z - m.position.z); if (!v.lift) { m.position.x += (v.pos.x - m.position.x) * Math.min(1, dt * 4); m.position.z += (v.pos.z - m.position.z) * Math.min(1, dt * 4); if (d < 0.5) { v.lift = 1; g.sfxAt('laugh', v.pos, 0.8, 1.7); } } else { v.stun = 0.5; v.yv = 0; v.pos.y += dt * 5.5; v.c.root.rotation.y += dt * 9; if (v.pos.y > 5.6) { n++; g.damage(v, 1e5, { at: v.pos.clone(), label: 'REPOSSESSED', quiet: true }); v = null; } } return true; } };
+  } },
+  tubes: { name: 'EVERYTHING MUST GO', sub: 'Dance break. Nobody gets to say no.', make(g) {
+    const m = new THREE.Group(), L = []; [[-6.5, -8, '#ff2e63'], [6.5, -8, '#2ee6d6'], [-7.5, 3, '#ffd23f'], [7.5, 3, '#9be022']].forEach(([x, z, col], i) => { const parts = [], r = new THREE.Group(); let p = r; for (let k = 0; k < 6; k++) { const s = new THREE.Mesh(merge([P(C(0.42 - k * 0.02, 0.44 - k * 0.02, 0.95, 24), col, { p: [0, 0.47, 0], m: 1 }), ...(k === 4 ? [-1, 1].map((a) => P(C(0.13, 0.17, 1.7, 14), col, { p: [a * 0.95, 0.75, 0], r: [0, 0, -a * 1.0], m: 1 })) : []), ...(k === 5 ? [P(S(0.42, 24, 14), col, { p: [0, 0.95, 0], m: 1 }), P(S(0.11), '#140a12', { p: [-0.16, 0.72, 0.36] }), P(S(0.11), '#140a12', { p: [0.16, 0.72, 0.36] }), P(T(0.17, 0.045, 8, 20, Math.PI), '#140a12', { p: [0, 0.5, 0.38], r: [0, 0, Math.PI] })] : [])]), g.propM); s.castShadow = true; s.position.y = k ? 0.9 : 0; p.add(s); parts.push(s); p = s; } r.position.set(x, 0, z); r.scale.y = 0.01; m.add(r); L.push({ r, parts, o: i * 1.7 }); });
+    return { m, up(dt, t) { for (const q of L) { q.r.scale.y = damp(q.r.scale.y, t > 7 ? 0.01 : 1, 5, dt); q.parts.forEach((s, k) => { s.rotation.z = Math.sin(t * 6 + q.o - k * 0.75) * 0.3; s.rotation.x = Math.cos(t * 4.6 + q.o - k * 0.6) * 0.2; }); } for (const c of g.clowns) if (c.type !== 'boss') g.pw.party = Math.max(g.pw.party || 0, 0.3); return t < 8; } };
+  } },
+};
+
+export const Tokens = {
+  // ---------- coins ----------
+  tokBegin() {
+    this.propM ||= realize(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, color: new THREE.Color(1.5, 1.5, 1.5) }));
+    if (!this.coinMesh) { this.coinMesh = new THREE.InstancedMesh(merge([P(C(0.15, 0.15, 0.035, 26), '#ffc21f', { r: [Math.PI / 2, 0, 0] }), P(T(0.142, 0.016, 8, 28), '#ffe27a', {}), P(S(0.05, 12, 8), '#fff0a8', { s: [1, 1, 0.5] })]), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.75, roughness: 0.22, emissive: '#8a5200', emissiveIntensity: 0.75 }), N); this.coinMesh.frustumCulled = false; this.coinMesh.castShadow = true; this.scene.add(this.coinMesh); this.coins = Array.from({ length: N }, () => ({ t: 0 })); for (let i = 0; i < N; i++) this.coinMesh.setMatrixAt(i, ZERO); this.coinI = 0; }
+    this.tokClear(); this.frenzyM = 0; this.frenzyN = 1; this.frenzy = 0; this.machPrice = 40; this.crashT = rnd(38, 55); this.lastCrash = ''; this.placeMachine();
+  },
+  tokClear() { for (const c of this.coins || []) c.t = 0; if (this.coins) { for (let i = 0; i < N; i++) this.coinMesh.setMatrixAt(i, ZERO); this.coinMesh.instanceMatrix.needsUpdate = true; } if (this.crash) this.scene.remove(this.crash.m); this.crash = null; this.frenzy = 0; this.machine = null; this.frenzyGo?.(false); },
+  /** v is how many tokens each coin is worth when you scoop it up. */
+  spill(at, n, v = 1, up = 5, spread = 3) { if (!this.coins || this.mode === 'school') return; for (let i = 0; i < n; i++) { const c = this.coins[this.coinI = (this.coinI + 1) % N]; c.x = at.x + rnd(-0.2, 0.2); c.y = at.y; c.z = at.z + rnd(-0.2, 0.2); c.vx = rnd(-spread, spread); c.vz = rnd(-spread, spread); c.vy = rnd(0.5, 1) * up; c.a = rnd(6.28); c.t = rnd(10, 13); c.age = 0; c.v = v; } },
+  updateCoins(dt) {
+    if (!this.coins) return; const p = this.player, reach = 3.3 + (this.frenzy > 0 ? 6 : 0); let any = false, got = 0; for (let i = 0; i < N; i++) {
+      const c = this.coins[i]; if (c.t <= 0) continue; any = true; c.t -= dt; c.age += dt; const dx = p.pos.x - c.x, dy = p.pos.y + 0.9 - c.y, dz = p.pos.z - c.z, d = Math.hypot(dx, dy, dz) || 1;
+      if (c.age > 0.55 && d < reach && p.hp > 0) { const s = 11 + c.age * 5; c.x += (dx / d) * s * dt; c.y += (dy / d) * s * dt; c.z += (dz / d) * s * dt; if (d < 0.75) { c.t = 0; got += c.v; } } else { c.vy -= 15 * this.gk ** 0.5 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; if (c.y < 0.17) { c.y = 0.17; c.vy = Math.abs(c.vy) * 0.45; c.vx *= 0.6; c.vz *= 0.6; if (c.vy < 0.7) c.vy = 0; } }
+      c.a += dt * 5; if (c.t <= 0) { this.coinMesh.setMatrixAt(i, ZERO); continue; } const k = Math.min(1, c.t * 2) * 1.15 * clamp((d - 0.25) / 1.7, 0.12, 1); M.compose(SC.set(c.x, c.y, c.z).clone(), Q.setFromEuler(E.set(0, c.a, c.vy ? c.a : 0)), new V3(k, k, k)); this.coinMesh.setMatrixAt(i, M);
+    }
+    if (any) this.coinMesh.instanceMatrix.needsUpdate = true; if (got) { this.coinRun = this.t - (this.coinAt || 0) < 0.7 ? Math.min(14, (this.coinRun || 0) + 1) : 0; this.coinAt = this.t; this.audio.sfx('pickup', { rate: 1.3 + this.coinRun * 0.07, gain: 0.4 }); this.earn(got); this.tokPop(); }
+  },
+  tokPop() { const e = $('tok'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); },
+
+  // ---------- frenzy ----------
+  frenzyNeed() { return 180 + this.frenzyN * 90; },
+  frenzyAdd(n) { if (!this.coins || this.state !== 'play' || this.frenzy > 0 || this.mode === 'school') return; this.frenzyM += n; if (this.frenzyM >= this.frenzyNeed()) { this.frenzyM = 0; this.frenzyN++; this.frenzy = 12; this.frenzyGo(true); } },
+  frenzyGo(on) {
+    if (on) { UI.banner('TOKEN FRENZY', 'Double tokens. Grab everything.', '', 2.4); this.audio.sfx('streak'); this.audio.sfx('horn', { rate: 1.4 }); this.fx.ring(this.player.pos, 10, '#ffd23f', 0.9); this.shake(0.4); this.track('frenzy'); }
+    if (on && !this.beams) { this.beams = new THREE.Group(); const mt = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd76a').multiplyScalar(1.4), transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }); for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.ConeGeometry(2.2, 15, 32, 1, true).translate(0, -7.5, 0), mt); b.position.set(i % 2 ? 7 : -7, 14, -11 + (i >> 1) * 11); this.beams.add(b); } }
+    if (this.beams) { if (on) this.scene.add(this.beams); else this.scene.remove(this.beams); }
+  },
+  updateTokens(dt) {
+    this.updateCoins(dt); this.goldV = damp(this.goldV || 0, this.frenzy > 0 ? 1 : 0, 4, dt);
+    if (this.frenzy > 0) { this.frenzy -= dt; this.rainC = (this.rainC || 0) - dt; if (this.rainC <= 0) { this.rainC = 0.11; const p = this.player.pos; this.spill(new V3(clamp(p.x + rnd(-6, 6), -9, 9), 9, clamp(p.z + rnd(-7, 7), -15, 15)), 1, 2, 0, 0.4); } this.beams.children.forEach((b, i) => { b.rotation.set(Math.sin(this.t * 1.7 + i) * 0.4, 0, Math.cos(this.t * 1.3 + i * 2) * 0.4); }); if (this.frenzy <= 0) { this.frenzyGo(false); UI.add('FRENZY OVER'); } }
+    const w = this.frenzy > 0 ? this.frenzy / 12 : this.frenzyM / this.frenzyNeed(), pc = Math.round(clamp(w) * 100); if (pc !== this._fz) { this._fz = pc; $('fzFill').style.width = pc + '%'; $('fzL').textContent = this.frenzy > 0 ? 'FRENZY' : 'Token frenzy'; $('fz').classList.toggle('on', this.frenzy > 0); }
+    this.updateMachine(dt); this.updateCrash(dt);
+    const b = this.ball; if ((b.state === 'shot' || b.state === 'bean') && this.trailP) { if (b.pos.distanceTo(this.trailP) > 0.12) { this.fx.tracer(this.trailP, b.pos, this.fire > 0 || this.player.hot > 0 ? '#ff6a1f' : b.ghost ? '#3ee06a' : '#ffd23f', 0.12, 0.42); this.trailP.copy(b.pos); } } else (this.trailP ||= new V3()).copy(b.pos);
+  },
+
+  // ---------- the odd machine ----------
+  placeMachine() {
+    if (this.mode === 'zombies' || this.mode === 'versus' || this.isClient() || (this.arc && (this.arc.floor || this.arc.quiet || this.arc.glass))) return; let z = 0, best = -1; for (let q = -9; q <= 9; q += 0.5) { let d = 9; for (const s of this.arena.spawns) if (s.x > 8) d = Math.min(d, Math.abs(s.z - q)); if (d > best) { best = d; z = q; } }
+    this.machG ||= merge([P(C(0.62, 0.75, 0.3, 30), '#7c0f18', { p: [0, 0.15, 0], m: 2 }), P(C(0.5, 0.6, 1, 30), '#ff2e63', { p: [0, 0.78, 0] }), P(B(0.5, 0.34, 0.14), '#ffd23f', { p: [0, 0.95, 0.52], m: 2 }), P(C(0.1, 0.1, 0.12, 18), '#e8e8ee', { p: [0, 0.97, 0.63], r: [Math.PI / 2, 0, 0], m: 2 }), P(B(0.3, 0.05, 0.05), '#e8e8ee', { p: [0, 0.97, 0.7], m: 2 }), P(B(0.36, 0.2, 0.1), '#140a12', { p: [0, 0.45, 0.6] }), P(C(0.56, 0.56, 0.12, 30), '#ffd23f', { p: [0, 1.32, 0], m: 2 }), P(S(0.24, 20, 12), '#ff2e63', { p: [0, 2.76, 0] }), P(C(0.4, 0.5, 0.16, 28), '#7c0f18', { p: [0, 2.6, 0] }), ...Array.from({ length: 40 }, (_, i) => { const a = i * 2.4, r = 0.55 * Math.sqrt(((i * 7) % 40) / 40), y = 1.52 + ((i * 13) % 40) / 40 * 0.55; return P(S(0.12, 12, 8), ['#ff2e63', '#2ee6d6', '#ffd23f', '#9be022', '#c9b6ff', '#ff7a1a'][i % 6], { p: [Math.cos(a) * r, y, Math.sin(a) * r] }); })]);
+    const m = new THREE.Group(), o = new THREE.Mesh(this.machG, this.propM), gl = new THREE.Mesh(this.machGl ||= new THREE.SphereGeometry(0.76, 36, 24), this.machM ||= new THREE.MeshPhysicalMaterial({ color: '#dff6ff', transparent: true, opacity: 0.2, roughness: 0.03, metalness: 0, clearcoat: 1, depthWrite: false })), h = new THREE.Mesh(this.machH ||= new THREE.TorusGeometry(1, 0.03, 8, 60), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd23f').multiplyScalar(2) })); o.castShadow = true; gl.position.y = 1.95; h.rotation.x = Math.PI / 2; h.position.y = 0.04; m.add(o, gl, h); m.position.set(9.9, 0, z); m.rotation.y = -Math.PI / 2; this.prop(m); this.machine = { m, o, pos: new V3(9.4, 0, z), k: 0 };
+  },
+  machineNear() { const q = this.machine; return q && !this.holding && Math.hypot(this.player.pos.x - q.pos.x, this.player.pos.z - q.pos.z) < 2.4 ? q : null; },
+  updateMachine(dt) { const q = this.machine; if (!q) return; q.k = Math.max(0, q.k - dt); q.o.rotation.z = q.k > 0 ? Math.sin(this.t * 55) * 0.06 : Math.sin(this.t * 2) * 0.008; q.o.scale.y = 1 + (q.k > 0 ? Math.sin(this.t * 30) * 0.05 : 0); q.m.children[2].scale.setScalar(1 + Math.sin(this.t * 4) * 0.08); if (q.go && q.k <= 0) { const f = q.go; q.go = null; f(); } },
+  feedMachine() {
+    const q = this.machine; if (!q || q.go) return; if (this.tokens < this.machPrice) { this.audio.sfx('denied'); UI.add(`NEEDS ${this.machPrice} TOKENS`, 'r'); return; } this.tokens -= this.machPrice; this.machPrice += 15; q.k = 0.9; this.audio.sfx('buy'); this.audio.sfx('horn', { rate: 1.8, gain: 0.3 }); this.track('machine');
+    q.go = () => { const r = Math.random(), at = new V3(q.pos.x - 1.4, 1, q.pos.z); this.fx.burst(at, 50, { speed: 5, up: 5 }); if (r < 0.55) { UI.add('IT COUGHED SOMETHING UP', 't'); this.randomDrop(at.x - 1, at.z + rnd(-1, 1)); } else if (r < 0.78) { UI.banner('JACKPOT', 'Pick it all up', '', 1.8); this.audio.sfx('streak'); this.spill(at, 34, 3, 9, 4); } else this.startCrash(); };
+  },
+
+  // ---------- court invasions ----------
+  startCrash(id) { if (this.crash || this.isClient() || this.arc?.floor || this.arc?.quiet) return; id ||= pick(Object.keys(CRASH).filter((k) => k !== this.lastCrash)); this.lastCrash = id; const d = CRASH[id], o = d.make(this); this.scene.add(o.m); this.crash = { ...o, id, t: 0 }; UI.banner(d.name, d.sub, 'teal', 2.4); this.audio.sfx('unlock'); this.sendAll({ t: 'feed', x: d.name, c: 't' }); this.track('crash', { id }); },
+  updateCrash(dt) {
+    const c = this.crash; if (c) { c.t += dt; if (!c.up(dt, c.t)) { this.scene.remove(c.m); for (const o of this.clowns) o.lift = 0; this.crash = null; } return; }
+    if (this.mode === 'versus' || this.boss || this.arc?.glass || this.mode === 'gun') return; if ((this.crashT -= dt) <= 0 && this.clowns.length > 1) { this.crashT = rnd(55, 80); this.startCrash(); }
+  },
+  /** Flatten clowns near a point. Never hurts players: it is meant to be a treat. */
+  squash(at, r, dmg, label, once) { for (const c of [...this.clowns]) { if (once && c.sq > this.time) continue; if (Math.hypot(c.pos.x - at.x, c.pos.z - at.z) < r && c.pos.y < 4) { c.sq = this.time + 0.8; c.c.root.scale.y *= 0.3; this.damage(c, c.type === 'boss' ? dmg * 0.6 : dmg, { at: at.clone().setY(0.5), label }); } } },
+};

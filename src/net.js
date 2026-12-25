@@ -10,6 +10,7 @@ import { GUNS } from './weapons.js';
 import { Clown, TYPES, poseClown, pieGeo } from './clowns.js';
 import { makeBaller } from './cosmetics.js';
 import { HOOPS } from './ball.js';
+import { POWER } from './arcade.js';
 import { UI, $ } from './ui.js';
 import { clamp, damp, angDiff, raySphere } from './util.js';
 const V3 = THREE.Vector3, VER = 1, PRE = 'fcc-v1-', MAX = 4, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
@@ -107,7 +108,7 @@ export class Net {
       case 'scored': g.addPts(x, num(m.pts, 0, 4), clean(m.n, 30)); break;
       case 'died': UI.add(`${x.name} ${g.mode === 'zombies' ? 'IS DOWN' : 'GOT BENCHED'}`, 'r'); this.cast({ t: 'feed', x: `${x.name} ${g.mode === 'zombies' ? 'IS DOWN' : 'GOT BENCHED'}`, c: 'r' }, x); if (g.mode === 'match') g.score[1] += 3; if (g.mode === 'versus' && m.by !== undefined) this.fragged(num(m.by), x); if (g.ball.holder === x) { g.ball.holder = null; g.ball.state = 'free'; g.ball.pos.copy(x.pos).y += 1; g.ball.free = 0; } break;
       case 'streak': g.runStreak(m.s, x); break;
-      case 'puget': g.zTake(num(m.i)); break;
+      case 'puget': g.zTake(num(m.i), x.id); break;
       case 'f': this.gunFx(x, m); this.cast({ ...m, id: x.id }, x); break;
       case 'ps': g.ghostShot(m); this.cast(m, x); break;
       case 'rel2': if (m.m && ['saved', 'pvp'].includes(m.m.t)) { m.m.from = x.id; this.relay(m.m); } break;
@@ -144,8 +145,8 @@ export class Net {
       case 'frag': UI.hit('kill'); g.track('pvpkill', {}); g.earn(20, 'DROPPED ' + clean(m.n)); break;
       case 'zround': if (g.z) g.zRoundFx(num(m.n) | 0); break;
       case 'zend': if (g.z) { g.track('round', { n: num(m.n) }); g.zCash(100 + num(m.n) * 25, 'ROUND SURVIVED'); UI.banner(`ROUND ${num(m.n)} SURVIVED`, 'Go shopping', 'teal', 2.4); g.audio.sfx('crowd'); } break;
-      case 'pu': if (g.z && ['insta', 'double', 'nuke', 'freeze'].includes(m.k)) g.zDrop(m.k, num(m.x), num(m.z), num(m.i)); break;
-      case 'puon': if (g.z && ['insta', 'double', 'nuke', 'freeze'].includes(m.k)) g.zPower(num(m.i), m.k); break;
+      case 'pu': if (Object.hasOwn(POWER, m.k)) g.zDrop(m.k, num(m.x), num(m.z), num(m.i)); break;
+      case 'puon': if (Object.hasOwn(POWER, m.k)) g.zPower(num(m.i), m.k, num(m.by)); break;
       case 'saved': case 'pvp': this.event(m); break;
     }
   }
