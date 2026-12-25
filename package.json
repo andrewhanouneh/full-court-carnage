@@ -11,7 +11,7 @@
     "dist:linux": "npm run build && electron-builder --linux --publish never",
     "mobile:sync": "npm run build && cap sync",
     "server": "node server/index.mjs",
-    "site": "node -e \"const f=require('fs');f.rmSync('dist/site',{recursive:true,force:true});f.cpSync('site','dist/site',{recursive:true});f.mkdirSync('dist/site/play');for(const n of ['index.html','sw.js','manifest.webmanifest','icon-192.png','icon-512.png'])f.copyFileSync('dist/'+n,'dist/site/play/'+n)\""
+    "site": "node prototypes/big-top-repo/build.mjs && node -e \"const f=require('fs');f.rmSync('dist/site',{recursive:true,force:true});f.cpSync('site','dist/site',{recursive:true});f.mkdirSync('dist/site/play');for(const n of ['index.html','sw.js','manifest.webmanifest','icon-192.png','icon-512.png'])f.copyFileSync('dist/'+n,'dist/site/play/'+n);f.mkdirSync('dist/site/bigtop');f.copyFileSync('prototypes/big-top-repo/dist.html','dist/site/bigtop/index.html')\""
   },
   "devDependencies": {
     "@capacitor/cli": "^8.7.2",
