@@ -19,6 +19,10 @@ export const TYPES = {
   mime: { name: 'Mime With A Wall', hp: 80, speed: 2.4, dmg: 16, range: 1.8, tok: 18, h: 1.9 },
   floaty: { name: 'Balloon Clown', hp: 36, speed: 2.6, dmg: 12, range: 11, tok: 14, h: 1.9 },
   brute: { name: 'Strongclown', hp: 330, speed: 2.5, dmg: 30, range: 2.6, tok: 40, h: 2.9 },
+  walker: { name: 'Shambler', hp: 78, speed: 1.75, dmg: 20, range: 1.55, tok: 4, h: 1.9 },
+  runner: { name: 'Sprinter', hp: 62, speed: 5.4, dmg: 16, range: 1.5, tok: 5, h: 1.9 },
+  crawler: { name: 'Crawler', hp: 48, speed: 2.5, dmg: 14, range: 1.5, tok: 5, h: 0.9 },
+  bloater: { name: 'Bloater', hp: 420, speed: 1.5, dmg: 34, range: 2.4, tok: 18, h: 2.7 },
   boss: { name: 'GRANDMASTER GIGGLES', hp: 3200, speed: 2.9, dmg: 34, range: 4.6, tok: 400, h: 5.4 },
 };
 
@@ -80,11 +84,11 @@ const wallMat = () => memo('wallmat', () => {
 });
 
 /** Build a rigged clown. Faces +Z. Returns { root, parts, ... } */
-export function makeClown(type = 'grunt', seed = (Math.random() * 1e6) | 0) {
-  const pi = seed % PALS.length, pal = type === 'mime' ? MIME : type === 'boss' ? BOSS : PALS[pi];
-  const key = type === 'mime' ? 'm' : type === 'boss' ? 'B' : pi;
+export function makeClown(type = 'grunt', seed = (Math.random() * 1e6) | 0, undead = false) {
+  const pi = seed % PALS.length, pal0 = type === 'mime' ? MIME : type === 'boss' ? BOSS : PALS[pi], pal = undead ? { ...pal0, undead: true, eye: '#d6ff4a' } : pal0;
+  const key = (type === 'mime' ? 'm' : type === 'boss' ? 'B' : pi) + (undead ? 'z' : '');
   const hat = type === 'mime' ? 4 : type === 'boss' ? 2 : (seed >> 3) % 4;
-  const stilt = type === 'stilts', fat = type === 'brute' || type === 'boss' ? 1.5 : 1;
+  const stilt = type === 'stilts', fat = type === 'bloater' ? 1.75 : type === 'brute' || type === 'boss' ? 1.5 : 1;
   const lu = 0.44, ll = stilt ? 1.6 : 0.46;
   const R = LOOK.real, mat = bodyMat(), mk = (g, par, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(g, mat); m.castShadow = true; const o = new THREE.Group(); o.position.set(x, y, z); o.add(m); par.add(o); o.mesh = m; return o; };
   const root = new THREE.Group(), hips = new THREE.Group(); root.add(hips);
@@ -93,7 +97,7 @@ export function makeClown(type = 'grunt', seed = (Math.random() * 1e6) | 0) {
   p.torso = mk(memo('t' + key + fat, () => (R ? realTorso : torsoGeo)(pal, fat)), hips);
   p.head = mk(memo('h' + key + hat, () => (R ? realHead : headGeo)(pal, hat)), hips, 0, 0.82, 0.02);
   const eyes = new THREE.Mesh(memo('eyes', () => merge(R ? [-1, 1].map((s) => P(T(0.0165, 0.0035, 5, 16), '#fff', { p: [s * 0.0772, 0.032, 0.2005] })) : [P(S(0.034, 8, 6), '#fff', { p: [-0.105, 0.06, 0.252] }), P(S(0.034, 8, 6), '#fff', { p: [0.105, 0.06, 0.252] })])), new THREE.MeshBasicMaterial({ color: new THREE.Color(pal.eye).multiplyScalar(R ? 1.5 : 2.6) }));
-  p.head.add(eyes);
+  p.head.add(eyes); if (undead) { eyes.material.color.set('#c8ff3a').multiplyScalar(3); eyes.scale.set(1.04, 1, 1.012); }
   const sx = 0.31 * (fat > 1 ? 1.3 : 1);
   for (const [n, x] of [['L', 1], ['R', -1]]) {
     p['arm' + n] = mk(memo('ua' + key, () => (R ? realUpArm : upArm)(pal)), hips, x * sx, 0.48, 0);
@@ -111,7 +115,8 @@ export function makeClown(type = 'grunt', seed = (Math.random() * 1e6) | 0) {
     const bm = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.15, clearcoat: 1 })); bm.castShadow = true; p.balloons.add(bm);
   }
   if (type === 'mime') { p.wall = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.1), wallMat()); p.wall.position.set(0, 1.1, 0.75); root.add(p.wall); }
-  const scale = type === 'brute' ? 1.5 : type === 'boss' ? 2.75 : 1; root.scale.setScalar(scale);
+  if (undead) { mat.color.set(R ? '#c3cfa6' : '#9dbd84').multiplyScalar(R ? 2.3 : 1.5); const lost = type !== 'boss' && !stilt && seed % 5; if (lost === 1) p.foreL.visible = false; if (lost === 2) p.head.rotation.order = 'ZXY'; }
+  const scale = type === 'bloater' ? 1.32 : type === 'brute' ? 1.5 : type === 'boss' ? 2.75 : 1; root.scale.setScalar(scale);
   return { type, root, p, mat, eyes, scale, hipY, stilt, pal, phase: rnd(6.28), color: new THREE.Color(pal.a) };
 }
 
@@ -132,6 +137,11 @@ export function poseClown(c, s, dt) {
     hy = 1.34; R(p.legL, -1.0 + sw * 0.32); R(p.legR, -1.0 - sw * 0.32); R(p.shinL, 1.1 - sw * 0.3); R(p.shinR, 1.1 + sw * 0.3);
     const f = Math.sin(t * 9) * 0.35; R(p.armL, 0, 0, 1.5 + f); R(p.armR, 0, 0, -1.5 + f); bend = 0.25;
     p.wheel.rotation.x += sp * dt * 2.5; R(p.head, -0.1, 0, Math.sin(t * 5) * 0.12);
+  } else if (s.undead) {
+    const lurch = Math.sin(g * 0.5) * 0.5 + 0.5; R(p.legL, sw * 0.55 * run + 0.05); R(p.legR, -sw * 0.34 * run - 0.05); if (!c.stilt) { R(p.shinL, Math.max(0, -Math.cos(g)) * 0.9 * run + 0.12); R(p.shinR, 0.08); } hy += -0.05 + lurch * 0.05;
+    const fast = c.type === 'runner', w = Math.sin(t * 2.6) * 0.16; R(p.armL, -1.35 + w + (fast ? sw * 0.5 : 0), 0.1, 0.16); R(p.armR, -1.2 - w - (fast ? sw * 0.5 : 0), -0.1, -0.1); R(p.foreL, -0.35 - lurch * 0.3); R(p.foreR, -0.2 - w);
+    R(p.head, 0.12 + Math.sin(t * 1.3) * 0.12, Math.sin(t * 0.9) * 0.2, 0.42 + Math.sin(t * 1.9) * 0.14); bend = fast ? 0.42 : 0.24 + lurch * 0.1;
+    if (c.type === 'crawler') { hy = 0.3; p.hips.rotation.x = 1.28; R(p.head, -1.1, Math.sin(t) * 0.3, 0.3); R(p.legL, 0.25 + sw * 0.1); R(p.legR, 0.3 - sw * 0.1); R(p.armL, -2.5 + sw * 0.6, 0, 0.3); R(p.armR, -2.5 - sw * 0.6, 0, -0.3); bend = 0; }
   } else if (c.type === 'floaty') {
     R(p.legL, Math.sin(t * 2) * 0.4); R(p.legR, Math.sin(t * 2 + 2) * 0.4); R(p.shinL, 0.5); R(p.shinR, 0.6);
     R(p.armL, 0, 0, 2.7); R(p.armR, s.atk > 0 ? -2 : 0.2, 0, -0.3); R(p.head, 0.35); p.balloons.rotation.z = Math.sin(t * 1.3) * 0.12;
@@ -153,12 +163,12 @@ export function poseClown(c, s, dt) {
 let uid = 0;
 /** Living clown with AI. `g` is the Game. */
 export class Clown {
-  constructor(g, type, pos) {
-    this.id = ++uid; this.g = g; this.type = type; this.d = TYPES[type]; this.c = makeClown(type);
+  constructor(g, type, pos, seed = (Math.random() * 1e6) | 0) {
+    this.id = ++uid; this.g = g; this.type = type; this.d = TYPES[type]; this.seed = seed; this.undead = g.mode === 'zombies'; this.c = makeClown(type, seed, this.undead); this.rise = this.undead ? 1.1 : 0;
     this.pos = this.c.root.position; this.pos.copy(pos); this.vel = new THREE.Vector3(); this.kick = new THREE.Vector3();
-    const dm = g.diff; this.hp = this.max = this.d.hp * (type === 'boss' ? dm.boss : dm.hp) * (1 + g.quarter * 0.08);
+    const dm = g.diff; this.hp = this.max = this.d.hp * (type === 'boss' ? dm.boss : dm.hp) * (this.undead ? 1 + (g.z.round - 1) * 0.15 : 1 + g.quarter * 0.08) * (type === 'boss' ? 0.4 + 0.6 * g.np() : 1);
     this.speed = this.d.speed * rnd(0.88, 1.14) * dm.speed; this.cd = rnd(0.5, 1.5); this.atk = 0; this.stun = 0; this.flash = 0; this.wall = type === 'mime' ? 130 : 0; this.wob = rnd(6.28);
-    this.fly = type === 'floaty' ? 3.4 : 0; this.pos.y = this.fly; this.dead = false; this.patt = 0; this.hawk = Math.random() < 0.45; this.yv = 0;
+    this.fly = type === 'floaty' ? 3.4 : 0; this.pos.y = this.fly; this.dead = false; this.patt = 0; this.hawk = !this.undead && Math.random() < 0.45; if (this.undead) { const bl = this.c.mat.userData.blood; if (bl && g.save.gore !== 'off') bl.value = 0.24; } this.yv = 0;
     this.c.root.rotation.y = Math.atan2(-pos.x, -pos.z); this.big = 1; g.scene.add(this.c.root);
   }
   get r() { return 0.42 * this.c.scale; }
@@ -173,11 +183,13 @@ export class Clown {
     return part ? { t: best, part, clown: this } : null;
   }
   update(dt, t) {
-    const g = this.g, pl = g.player, c = this.c; this.flash = Math.max(0, this.flash - dt * 7); c.mat.emissive.setRGB(this.flash, this.flash * 0.9, this.flash * 0.8);
+    const g = this.g, c = this.c; if (this.net) return this.puppet(dt, t); const pl = g.target(this); this.flash = Math.max(0, this.flash - dt * 7); c.mat.emissive.setRGB(this.flash, this.flash * 0.9, this.flash * 0.8);
     this.big = damp(this.big, g.mod === 'bighead' ? 2.4 : 1, 6, dt); c.p.head.scale.setScalar(this.big);
     const sc = damp(c.root.scale.x, c.scale * (g.mod === 'tiny' && this.type !== 'boss' ? 0.55 : 1), 6, dt); c.root.scale.setScalar(sc);
+    if (this.rise > 0) { this.rise -= dt; this.pos.y = -1.9 * Math.max(0, this.rise) * c.scale; if (this.rise > 0.9) g.fx.burst(this.pos.clone().setY(0.05), 3, { colors: DIRT, speed: 2, up: 2.5, life: 0.7, size: 0.8 }); poseClown(c, { t, undead: true, speed: 0.3 }, dt); if (this.rise <= 0) this.pos.y = 0; return; }
+    if (g.z && g.mode === 'zombies' && g.z.freeze > 0 && this.type !== 'boss') { c.mat.emissive.setRGB(0.02, 0.16, 0.22); return; }
     if (g.mod === 'dance' && this.type !== 'boss') { poseClown(c, { mode: 'dance', t }, dt); this.pos.addScaledVector(this.kick, dt); this.kick.multiplyScalar(Math.exp(-5 * dt)); this.bounds(); return; }
-    if (this.stun > 0) { this.stun -= dt; this.pos.addScaledVector(this.kick, dt); this.kick.multiplyScalar(Math.exp(-4 * dt)); this.bounds(); poseClown(c, { t, stun: true }, dt); return; }
+    if (this.stun > 0) { this.stun -= dt; this.pos.addScaledVector(this.kick, dt); this.kick.multiplyScalar(Math.exp(-4 * dt)); this.bounds(); poseClown(c, { t, stun: true, undead: this.undead }, dt); return; }
     const carrying = g.ball.carrier === this; let tx = pl.pos.x, tz = pl.pos.z, sp = this.speed, stop = this.d.range * 0.8;
     if (carrying) { tx = 0; tz = 12.2; sp *= 0.92; stop = 0.9; }
     else if (this.hawk && g.ball.state === 'free' && this.type !== 'boss' && this.type !== 'floaty' && this.type !== 'mime') { tx = g.ball.pos.x; tz = g.ball.pos.z; stop = 0.1; if (Math.hypot(tx - this.pos.x, tz - this.pos.z) < 0.9 && g.ball.pos.y < 1.8 && g.ball.free > 1.1) g.clownGrab(this); }
@@ -194,32 +206,40 @@ export class Clown {
     else if (this.yv || this.pos.y > 0) { this.yv -= 22 * dt; this.pos.y += this.yv * dt; if (this.pos.y <= 0) { this.pos.y = 0; this.yv = 0; if (this.type === 'boss') g.bossSlam(this); } }
     const face = carrying ? Math.atan2(this.vel.x, this.vel.z) : Math.atan2(pl.pos.x - this.pos.x, pl.pos.z - this.pos.z); c.root.rotation.y += angDiff(c.root.rotation.y, face) * (1 - Math.exp(-(this.type === 'mime' ? 2.6 : 8) * dt));
     this.cd -= dt;
+    if (this.undead && Math.random() < dt * 0.05) g.sfxAt('laugh', this.pos, 0.35, 0.45);
     if (carrying && Math.hypot(this.pos.x, this.pos.z - 13.2) < 1.5) g.clownDunk(this);
     if (this.atk > 0) {
       const was = this.atk; this.atk += dt / (this.type === 'boss' ? 0.95 : this.type === 'brute' ? 0.85 : 0.55);
-      if (was < 0.78 && this.atk >= 0.78) this.strike(pd); if (this.atk >= 1) { this.atk = 0; this.cd = (this.type === 'juggler' || this.type === 'floaty' ? rnd(1.8, 3) : rnd(0.7, 1.3)) / g.diff.speed; }
+      if (was < 0.78 && this.atk >= 0.78) this.strike(pd, pl); if (this.atk >= 1) { this.atk = 0; this.cd = (this.type === 'juggler' || this.type === 'floaty' ? rnd(1.8, 3) : rnd(0.7, 1.3)) / g.diff.speed; }
     } else if (this.cd <= 0 && !carrying && pl.hp > 0) {
       if (this.type === 'boss') this.bossThink(pd); else if (pd < this.d.range && g.time > g.grace) { this.atk = 0.01; if (Math.random() < 0.3) g.sfxAt('laugh', this.pos, 0.5); }
     }
-    poseClown(c, { t, speed: Math.hypot(this.vel.x, this.vel.z), atk: this.atk, carry: carrying }, dt);
+    poseClown(c, { t, speed: Math.hypot(this.vel.x, this.vel.z), atk: this.atk, carry: carrying, undead: this.undead }, dt);
     if (c.p.wall) { c.p.wall.visible = this.wall > 0; c.p.wall.rotation.y = Math.sin(t * 2) * 0.05; }
   }
   bounds() { this.pos.x = clamp(this.pos.x, -13, 13); this.pos.z = clamp(this.pos.z, -17.4, 17.4); }
-  strike(pd) {
+  /** Copy of a clown that another machine is simulating. */
+  puppet(dt, t) {
+    const g = this.g, c = this.c, n = this.net, k = 1 - Math.exp(-14 * dt); this.big = damp(this.big, g.mod === 'bighead' ? 2.4 : 1, 6, dt); c.p.head.scale.setScalar(this.big); const sc = damp(c.root.scale.x, c.scale * (g.mod === 'tiny' && this.type !== 'boss' ? 0.55 : 1), 6, dt); c.root.scale.setScalar(sc);
+    if (this.pos.distanceTo(n.p) > 5) this.pos.copy(n.p); else this.pos.lerp(n.p, k); if (n.ry !== undefined) c.root.rotation.y += angDiff(c.root.rotation.y, n.ry) * k; this.atk = n.atk || 0;
+    poseClown(c, g.mod === 'dance' && this.type !== 'boss' ? { mode: 'dance', t } : { t, speed: n.sp || 0, atk: this.atk, stun: this.stun > 0, undead: this.undead, carry: g.ball.carrier === this }, dt); if (c.p.wall) c.p.wall.visible = this.wall > 0;
+  }
+  strike(pd, pl) {
     const g = this.g;
     if (this.type === 'juggler') return g.enemyThrow(this, Math.random() < 0.55 ? 'bomb' : 'pie');
     if (this.type === 'floaty') return g.enemyThrow(this, 'pie');
     if (this.type === 'boss' && this.patt === 1) { for (let i = -3; i <= 3; i++) g.enemyThrow(this, i % 2 ? 'pie' : 'bomb', i * 0.17); return; }
     if (this.type === 'brute' || this.type === 'boss') { const f = FW.set(this.pos.x + Math.sin(this.c.root.rotation.y) * 1.7, 0, this.pos.z + Math.cos(this.c.root.rotation.y) * 1.7); g.fx.ring(f, 3.5, '#ff5a1f'); g.shake(0.35); g.sfxAt('dunk', this.pos, 0.8); }
-    if (pd < this.d.range * 1.25 && g.player.pos.y < this.pos.y + 2.4) g.hurt(this.d.dmg, this.pos, this.d.name, this);
+    if (pd < this.d.range * 1.25 && pl.pos.y < this.pos.y + 2.4) g.hurtPlayer(pl, this.d.dmg, this.pos, this.d.name, this);
   }
   bossThink(pd) {
-    const g = this.g; if (pd < this.d.range) { this.patt = 0; this.atk = 0.01; return; }
+    const g = this.g, pl = g.target(this); if (pd < this.d.range) { this.patt = 0; this.atk = 0.01; return; }
     const r = Math.random(); if (r < 0.42) { this.patt = 1; this.atk = 0.01; g.audio.sfx('laugh', { rate: 0.6 }); }
-    else if (r < 0.75) { this.yv = 12; const dx = g.player.pos.x - this.pos.x, dz = g.player.pos.z - this.pos.z; this.kick.set(dx * 2.6, 0, dz * 2.6).clampLength(0, 26); this.cd = 2.6; g.audio.sfx('boing', { rate: 0.6 }); }
-    else { g.bossSummon(this); this.cd = 2.8; }
+    else if (r < 0.75) { this.yv = 12; const dx = pl.pos.x - this.pos.x, dz = pl.pos.z - this.pos.z; this.kick.set(dx * 2.6, 0, dz * 2.6).clampLength(0, 26); this.cd = 2.6; g.audio.sfx('boing', { rate: 0.6 }); }
+    else if (this.undead) { this.patt = 1; this.atk = 0.01; } else { g.bossSummon(this); this.cd = 2.8; }
   }
   remove() { this.g.scene.remove(this.c.root); this.c.mat.dispose(); this.c.eyes.material.dispose(); }
 }
+const DIRT = ['#3b2a1c', '#5a4330', '#241a12'].map((x) => new THREE.Color(x));
 const HP = new THREE.Vector3(), FW = new THREE.Vector3();
 function raySph(o, d, cx, cy, cz, r) { const x = o.x - cx, y = o.y - cy, z = o.z - cz, b = x * d.x + y * d.y + z * d.z, c = x * x + y * y + z * z - r * r, h = b * b - c; if (h < 0) return Infinity; const t = -b - Math.sqrt(h); return t > 0 ? t : c < 0 ? 0 : Infinity; }

@@ -37,3 +37,23 @@ Doing the engine port once also covers a native Xbox build and Nintendo Switch.
 - Privacy: the game collects nothing and makes no network requests. Progress is saved on the device only.
 - Back up the Android signing key.
 - Test on a real low-end phone. Graphics scale down automatically, or choose Low in settings.
+
+## Gore and age ratings
+
+Raters judge the most violent setting in the game, not the default one. The gore option (blood, or limbs coming off) will likely raise the rating compared with cartoon violence. If you want the lowest rating, remove the option from that store's build: delete the `gore` row in `src/index.html` and force `save.gore = 'off'` in `src/main.js`.
+
+## Selling cosmetics
+
+Nothing in the game costs real money today. Every cosmetic is bought with Honks, which are earned by playing. The code has a slot for a store (`Billing` in `src/progress.js`). To switch it on you need:
+
+1. A seller account with each store, and the cosmetic packs set up as products there.
+2. A small server that checks each receipt with the store. Save files live on the player's machine and can be edited, so the game never trusts them for paid items.
+3. A provider object with `products`, `purchase` and `restore`, plugged into `Billing.provider`.
+
+Apple and Google generally require their own billing for digital items sold inside phone apps, and they take a cut. Check each store's current rules before you submit.
+
+The game has no random boxes and no paid advantages. Keep it that way: paid random boxes raise age ratings and are restricted in some countries.
+
+## Online play
+
+See [ONLINE.md](ONLINE.md). Run your own matchmaking server before a real launch.

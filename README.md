@@ -8,6 +8,8 @@ Runs in any modern browser. One HTML file. No installs, no downloads, no asset f
 | Morty takes centre court | Santa's off-season |
 | --- | --- |
 | ![Morty singing](docs/img/morty.jpg) | ![Santa hula hooping](docs/img/santa.jpg) |
+| **Zombies** | **The shop** |
+| ![Undead clowns on the pier](docs/img/zombies.jpg) | ![Cosmetics shop](docs/img/shop.jpg) |
 
 ## Play
 
@@ -17,7 +19,7 @@ Open `dist/full-court-carnage.html` in a browser, or:
 npm install && npm run build && npm start
 ```
 
-You get four 90 second quarters in four arenas. Kill clowns for tokens, sink baskets for points and HEAT, and outscore them before the final buzzer.
+**Tip off** is the main match: four 90 second quarters in four arenas. Kill clowns for tokens, sink baskets for points and HEAT, and outscore them before the final buzzer.
 
 | Key | Does |
 | --- | --- |
@@ -33,6 +35,29 @@ You get four 90 second quarters in four arenas. Kill clowns for tokens, sink bas
 | P or Esc | Pause |
 
 Gamepads and touch screens work too.
+
+### Zombies
+
+The clowns got back up. Survive round after round of shamblers, sprinters, crawlers and bloaters, with Giggles back from the dead every fifth round. Kills and baskets pay cash. Spend it at the stands around the court on guns, Nacho Vests, Quick Pickles, a goose, or whatever is in the clown car trunk. Baskets also knock the undead flat.
+
+### Play online
+
+Up to 4 players. One person opens a room and shares the 5 letter code or the invite link.
+
+- **Co-op match**: everyone against the clowns
+- **Co-op zombies**: stand next to a downed friend to patch them up
+- **Versus**: three minutes, most points wins, shooting your friends counts
+
+Players connect straight to each other (WebRTC), which means people in the same room can see each other's IP address. Only share codes with people you trust. A few strict work, school and mobile networks block this kind of connection. See [docs/ONLINE.md](docs/ONLINE.md).
+
+### Career
+
+Campaigns, badges, daily and weekly challenges, and a free season track. All of them pay XP and Honks, which buy balls, gun finishes, outfits, hats, tracers and more in the shop. Everything in the shop is for looks only. Nothing costs real money.
+
+### Settings worth knowing
+
+- **Art style**: realistic or cartoon
+- **Gore**: off, blood, or full. Off by default
 
 ## What is in it
 
@@ -53,6 +78,6 @@ Shoot things that are not clowns. Type `honk`. Type `goose` when things go badly
 
 ## Code
 
-`src/main.js` runs the match. `clowns.js` holds models, animation and AI. `ball.js` is ball and rim physics. `weapons.js`, `fx.js`, `input.js` and `ui.js` do what they say. `arenas.js` builds the courts, `eggs.js` directs the cutscenes, `audio.js` synthesizes every sound. `CONTRACT.md` describes how they fit together.
+`src/main.js` runs the match. `clowns.js` holds models, animation and AI. `ball.js` is ball and rim physics. `weapons.js`, `fx.js`, `input.js` and `ui.js` do what they say. `arenas.js` builds the courts, `eggs.js` directs the cutscenes, `audio.js` synthesizes every sound. `zombies.js` is zombies mode, `net.js` is online play, `modes.js` joins them to the match. `progress.js`, `progdata.js`, `proghub.js` and `cosmetics.js` are the career, badges, locker and shop. `CONTRACT.md` describes how they fit together.
 
-An original game. Hava Nagila is a traditional melody. Built with [three.js](https://threejs.org) (MIT).
+An original game. Hava Nagila is a traditional melody. Built with [three.js](https://threejs.org) (MIT) and [PeerJS](https://peerjs.com) (MIT).

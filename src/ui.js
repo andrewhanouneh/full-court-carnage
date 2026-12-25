@@ -8,7 +8,7 @@ export const UI = {
   ammo(name, a, m, note) { set('gunName', name); set('ammoNow', a); set('ammoMax', m); set('gunNote', note || ''); },
   slots(guns, cur) { const h = guns.map((g, i) => (g ? `<i class="${i === cur ? 'on' : ''}">${i + 1}</i>` : '')).join(''); if (this._s !== h) $('slots').innerHTML = this._s = h; },
   tokens(n, life, next) { set('tok', n); $('eggFill').style.width = (next ? Math.min(100, ((life - next.prev) / (next.at - next.prev)) * 100) : 100) + '%'; set('eggNext', next ? `Next absurdity in ${Math.max(0, next.at - life)}` : 'Every absurdity unlocked'); },
-  lives(n) { set('lives', 'Timeouts left: ' + n); },
+  lives(n) { set('lives', n === null ? '' : 'Timeouts left: ' + n); },
   heat(h, fire) { const e = $('heat'); e.style.setProperty('--h', h / 5); e.classList.toggle('fire', fire); set('heatTxt', fire ? 'ON FIRE' : h ? `HEAT x${(1 + h * 0.2).toFixed(1)}` : 'HEAT'); },
   streak(txt, ready) { set('streakTxt', txt); $('streak').classList.toggle('ready', !!ready); },
   say(line) { const [who, ...r] = line.split(': '); $('capWho').textContent = who; $('capTxt').textContent = r.join(': '); $('cap').classList.add('on'); this.cap = 4.6; },
@@ -35,7 +35,7 @@ export const UI = {
     const c = $('radar'), x = c.getContext('2d'), W = c.width, r = W / 2; x.clearRect(0, 0, W, W); x.save(); x.beginPath(); x.arc(r, r, r - 2, 0, 7); x.fillStyle = 'rgba(12,8,28,.62)'; x.fill(); x.clip(); x.translate(r, r); x.rotate(g.player.yaw); const k = r / 15, P = g.player.pos, X = (v) => (v - P.x) * k, Z = (v) => (v - P.z) * k;
     x.strokeStyle = 'rgba(255,255,255,.3)'; x.lineWidth = 2; x.strokeRect(X(-8), Z(-15), 16 * k, 30 * k); x.beginPath(); x.moveTo(X(-8), Z(0)); x.lineTo(X(8), Z(0)); x.stroke();
     const dot = (px, pz, col, s) => { let a = X(px), b = Z(pz); const l = Math.hypot(a, b), m = r - 8; if (l > m) { a *= m / l; b *= m / l; } x.fillStyle = col; x.beginPath(); x.arc(a, b, s, 0, 7); x.fill(); };
-    dot(0, -13.2, '#2ee6d6', 6); dot(0, 13.2, '#ff2e63', 6); for (const o of g.clowns) dot(o.pos.x, o.pos.z, g.ball.carrier === o ? '#ff9d2e' : '#ff4d6d', o.type === 'boss' ? 10 : 5); if (g.ball.state !== 'held') dot(g.ball.pos.x, g.ball.pos.z, '#ffb020', 6);
+    dot(0, -13.2, '#2ee6d6', 6); dot(0, 13.2, '#ff2e63', 6); for (const o of g.clowns) dot(o.pos.x, o.pos.z, g.ball.carrier === o ? '#ff9d2e' : '#ff4d6d', o.type === 'boss' ? 10 : 5); for (const m of g.net.mates.values()) dot(m.pos.x, m.pos.z, m.hp > 0 ? '#2ee6d6' : '#ffffff', 6); for (const u of g.z?.pus || []) dot(u.m.position.x, u.m.position.z, '#ffd23f', 6); if (g.ball.state !== 'held') dot(g.ball.pos.x, g.ball.pos.z, '#ffb020', 6);
     x.restore(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(r, r - 9); x.lineTo(r + 6, r + 7); x.lineTo(r - 6, r + 7); x.fill();
   },
 };

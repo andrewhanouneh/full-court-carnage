@@ -33,9 +33,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 21, cache: gradle }
       - run: npm ci && npm run build && npx cap sync android
-      - run: ./gradlew assembleDebug bundleRelease
+      # Maven Central rate-limits shared runners now and then, so give the download a few tries.
+      - run: for i in 1 2 3 4; do ./gradlew assembleDebug bundleRelease && exit 0; sleep $((i * 45)); done; exit 1
         working-directory: android
       - uses: actions/upload-artifact@v4
         with: { name: android, path: 'android/app/build/outputs/**/*.a??', if-no-files-found: error }

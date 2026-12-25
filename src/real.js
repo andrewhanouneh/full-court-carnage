@@ -67,9 +67,9 @@ function headShape(x, y, z, out) {
 }
 const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export function realHead(pal, hat) {
-  const q = LOOK.detail, L = [], hv = new THREE.Vector3(), skin = pal.mime ? '#c9a48f' : '#a8745c', paintC = pal.mime ? '#d9d8d4' : '#cfc7b8', star = pal.mime ? '#0c0c10' : dirty(pal.a, 0.55), red = pal.mime ? '#16080a' : '#8d0a12';
+  const q = LOOK.detail, L = [], hv = new THREE.Vector3(), Z = pal.undead, skin = Z ? '#4d5338' : pal.mime ? '#c9a48f' : '#a8745c', paintC = Z ? '#8d9279' : pal.mime ? '#d9d8d4' : '#cfc7b8', star = pal.mime ? '#0c0c10' : dirty(pal.a, 0.55), red = Z ? '#2e0708' : pal.mime ? '#16080a' : '#8d0a12';
   L.push(sculpt(new THREE.SphereGeometry(1, Math.round(84 * q), Math.round(64 * q)), (v) => headShape(v.x, v.y, v.z, v), (x, y, z) => {
-    const ax = Math.abs(x), n = smooth(x * 9 + 5, y * 9, z * 9) * 0.6 + smooth(x * 26, y * 26 + 3, z * 26) * 0.4; let c = mix(skin, paintC, smoothstep(0.3, 0.42, n + (z > -0.1 ? 0.22 : -0.2)));
+    const ax = Math.abs(x), n = smooth(x * 9 + 5, y * 9, z * 9) * 0.6 + smooth(x * 26, y * 26 + 3, z * 26) * 0.4; let c = mix(skin, paintC, smoothstep(Z ? 0.5 : 0.3, Z ? 0.56 : 0.42, n + (z > -0.1 ? 0.22 : -0.2)));
     if (z > 0) {
       const ex = (ax - 0.37) / 0.17, ey = (y - 0.12) / 0.2, e = Math.hypot(ex, ey) + (n - 0.5) * 0.35, lash = Math.exp(-((ex / 0.32) ** 2)) * smoothstep(0.75, 0.05, Math.abs(y - 0.08)); c = mix(c, star, smoothstep(0.34, 0.6, lash)); c = mix(c, '#070406', smoothstep(1.02, 0.72, e));
       const dy = Math.abs(y - mouthY(x)), h = mouthH(x), gx = clamp((ax - 0.2) / 0.55), grin = 0.075 * (1 - gx * 0.75) + h; if (ax < 0.78) c = mix(c, red, smoothstep(grin + 0.035, grin - 0.005, dy + (n - 0.5) * 0.05)); if (h > 0) c = mix(c, '#120203', smoothstep(h * 0.9, h * 0.6, dy)); if (y < mouthY(x) - 0.12 && ax < 0.4) c = mix(c, red, smoothstep(0.62, 0.8, smooth(x * 34, y * 3, 2)) * 0.8);
