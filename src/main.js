@@ -362,7 +362,7 @@ class Game {
 
   // ---------- cutscenes ----------
   playEgg(e, from) {
-    this.eggFrom = from; this.state = 'cut'; this.input.active = false; if (from === 'theatre') UI.show('none'); this.audio.playMusic(null); $('fade').classList.add('on'); if (!this.save.seen.includes(e.id)) { this.save.seen.push(e.id); this.persist(); }
+    this.eggFrom = from; this.state = 'cut'; this.input.active = false; UI.show('none'); this.audio.playMusic(null); $('fade').classList.add('on'); if (!this.save.seen.includes(e.id)) { this.save.seen.push(e.id); this.persist(); }
     setTimeout(() => { const o = e.build({ THREE, audio: this.audio, aspect: innerWidth / innerHeight, quality: this.quality }); this.egg = { e, o, t: 0 }; if (!o.scene.environment) { o.scene.environment = this.roomEnv; o.scene.environmentIntensity = 0.3; } o.camera.aspect = innerWidth / innerHeight; o.camera.updateProjectionMatrix(); this.rp.scene = o.scene; this.rp.camera = o.camera; $('cutT').textContent = e.title; $('cutT').style.opacity = 1; $('cutC').textContent = ''; $('cut').classList.add('on'); $('fade').classList.remove('on'); this.last = performance.now(); }, 320);
   }
   endEgg() {
