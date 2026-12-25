@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Full Court Carnage</title>
+<meta name="claude:search" content="Full Court Carnage is a 3D first-person shooter mixed with arcade basketball. You shoot waves of killer clowns with silly guns, sink shots with a timing meter, dunk with shockwaves, and earn tokens that unlock absurd cutscenes such as a grandpa singing Hava Nagila and a hula hooping Santa. Four arenas, a shop, streak rewards and a boss, in a neon night-carnival style.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=Bowlby+One&display=swap">
+<style>
+:root{color-scheme:dark;--red:#ff2e63;--gold:#ffd23f;--teal:#2ee6d6;--ink:#fff6e6;--bg:#140a26;--disp:'Bowlby One',Impact,'Arial Black',sans-serif;--txt:'Barlow Condensed','Arial Narrow',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 19px/1.35 var(--txt);user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+button{font:800 19px/1 var(--txt);color:var(--ink);background:none;border:0;cursor:pointer;min-height:44px}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.screen{position:fixed;inset:0;display:none;z-index:20;overflow:auto;touch-action:pan-y}.screen.on{display:flex}
+/* title */
+#menu{align-items:flex-end;background:linear-gradient(90deg,rgba(20,6,38,.93),rgba(20,6,38,.6) 38%,transparent 66%)}
+.mwrap{padding:clamp(20px,5vw,72px);max-width:680px;margin:auto 0}
+h1{font:400 clamp(50px,9.4vw,122px)/.84 var(--disp);margin:0 0 20px;color:var(--gold);transform:rotate(-3deg);transform-origin:left;text-shadow:0 5px 0 #b3123f,0 10px 0 #5a0830,0 18px 34px #000a}
+h1 span{display:block}.mwrap p{margin:0 0 22px;font-size:22px;max-width:34ch}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.big{background:var(--red);padding:16px 34px;font:400 27px/1 var(--disp);border-radius:12px;box-shadow:0 7px 0 #8d0d35;transition:transform .08s,box-shadow .08s}.big:hover{background:#ff4a78}.big:active{transform:translateY(5px);box-shadow:0 2px 0 #8d0d35}
+.alt{background:#ffffff1f;padding:12px 20px;border-radius:10px}.alt:hover{background:#ffffff38}.alt[aria-pressed=true]{background:var(--teal);color:#08242a}
+.keys{margin-top:24px;font-size:17px;display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:5px 16px;color:#e9dcff}.keys b{color:var(--gold)}
+.touch .keys{display:none}
+/* panels */
+.panel{margin:auto;width:min(1080px,94vw);padding:28px 0}.panel h2{font:400 clamp(32px,5vw,60px)/1 var(--disp);margin:0 0 8px;color:var(--gold);text-shadow:0 4px 0 #b3123f}
+#shop,#theatre,#over,#pause,#settings,#load{background:rgba(20,8,40,.88)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:18px 0}
+.card{background:#35195e;border-radius:14px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:5px;min-height:128px;line-height:1.25;transition:transform .12s,background .12s}.card:not(:disabled):hover{transform:translateY(-3px);background:#46227b}.card b{font:400 19px/1.1 var(--disp)}.card span{font-weight:500;color:#e5d6ff}.card em{margin-top:auto;font-style:normal;color:var(--gold);font-size:21px}.card:disabled{opacity:.5;cursor:not-allowed}.card.own{background:#12594f;opacity:1}
+.card.lock{background:#241338}.stats{display:flex;flex-wrap:wrap;gap:8px 30px;font-size:22px}.stats b{font:400 30px var(--disp);color:var(--teal);margin-right:6px}
+label.set{display:grid;grid-template-columns:200px 1fr 60px;gap:16px;align-items:center;margin:14px 0;font-size:21px}input[type=range]{accent-color:var(--gold);width:100%;height:32px}select{font:700 19px var(--txt);background:#35195e;color:#fff;border:0;border-radius:8px;padding:10px;min-height:44px}
+#load{align-items:center;justify-content:center;text-align:center;background:#140a26}#load h2{font:400 clamp(34px,7vw,86px)/1 var(--disp);color:var(--gold);margin:0}
+/* hud */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5;display:none;text-shadow:0 2px 6px #000b}body[data-screen=play] #hud{display:block}
+.bug{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:12px;overflow:hidden;font-family:var(--disp);box-shadow:0 5px 20px #0008;text-shadow:none}
+.bug div{padding:7px 14px;display:flex;align-items:center;gap:10px;font-size:15px}.bug b{font-size:28px;font-weight:400;min-width:1.4em;text-align:center}.bug .y{background:var(--teal);color:#05262b}.bug .k{background:var(--red)}.bug .m{background:#160b2b;flex-direction:column;gap:0;justify-content:center;line-height:1.1;min-width:86px}.bug .m strong{font-size:22px;font-weight:400}.bug .m small{font:700 14px var(--txt);color:var(--gold)}
+#radar{position:absolute;top:14px;left:14px;width:128px;height:128px}
+.tk{position:absolute;top:14px;right:16px;text-align:right;width:210px}.tk b{font:400 34px/1 var(--disp);color:var(--gold)}.tk b::before{content:'';display:inline-block;width:.72em;height:.72em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2b0,#ffb800 55%,#c77b00);margin-right:9px;vertical-align:-.03em}.bar{height:8px;border-radius:5px;background:#0009;overflow:hidden;margin:7px 0 3px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--gold));transition:width .3s}.tk small{font-size:16px}
+#feed{position:absolute;right:16px;top:112px;text-align:right}.fd{font-weight:800;font-size:20px;animation:fd .18s}.fd.g{color:var(--gold)}.fd.t{color:var(--teal)}.fd.r{color:#ff7d9b}@keyframes fd{from{transform:translateX(30px);opacity:0}}
+.hpw{position:absolute;left:18px;bottom:18px;width:min(270px,34vw)}.hpw b{font:400 38px/1 var(--disp)}.hpw .bar{height:13px}.hpw .bar i{background:var(--teal)}.hpw .bar i.low{background:var(--red)}
+.am{position:absolute;right:18px;bottom:18px;text-align:right}.am b{font:400 52px/1 var(--disp)}.am span{font-size:26px;font-weight:700}.am #gunName{font:400 17px var(--disp);color:var(--gold)}#gunNote{font-size:17px;min-height:22px}#slots i{display:inline-block;font-style:normal;font-weight:800;width:25px;line-height:25px;text-align:center;background:#0008;border-radius:6px;margin-left:4px;font-size:16px}#slots i.on{background:var(--gold);color:#241000;text-shadow:none}
+.mid{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(380px,40vw);text-align:center}#heat{--h:0;position:relative;height:25px;border-radius:13px;background:#0009;overflow:hidden}#heat::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#ff7a1a,#ff2e63);transform-origin:left;transform:scaleX(var(--h));transition:transform .2s}#heat span{position:relative;font:400 14px/25px var(--disp)}#heat.fire::before{transform:none;background:linear-gradient(90deg,#ffd23f,#ff2e63,#ffd23f);background-size:200%;animation:fl .5s linear infinite}@keyframes fl{to{background-position:200%}}
+#streak{margin-top:6px;font-weight:700;font-size:18px}#streak.ready{color:var(--gold);animation:pl .5s alternate infinite}@keyframes pl{to{transform:scale(1.07)}}
+#cross{--g:8px;position:absolute;left:50%;top:50%}#cross i{position:absolute;background:#fff;box-shadow:0 0 3px #000;width:3px;height:11px;left:-1.5px}#cross i:nth-child(1){bottom:var(--g)}#cross i:nth-child(2){top:var(--g)}#cross i:nth-child(3){width:11px;height:3px;left:auto;right:var(--g);top:-1.5px}#cross i:nth-child(4){width:11px;height:3px;left:var(--g);top:-1.5px}#cross.ads i{opacity:.35}#cross.ball i{display:none}#cross.ball::after{content:'';position:absolute;width:26px;height:26px;border:3px solid #ff9d2e;border-radius:50%;left:-13px;top:-13px}
+#hitm{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}#hitm::before,#hitm::after{content:'';position:absolute;width:36px;height:3px;left:-18px;top:-1.5px;background:linear-gradient(90deg,var(--c,#fff) 32%,transparent 32% 68%,var(--c,#fff) 68%);transform:rotate(45deg)}#hitm::after{transform:rotate(-45deg)}#hitm.head{--c:#ffd23f}#hitm.kill{--c:#ff2e63}#hitm.go{animation:hm .24s}@keyframes hm{0%{opacity:1;transform:scale(1.5)}100%{opacity:0;transform:scale(.9)}}
+#meter{position:absolute;left:calc(50% + 74px);top:calc(50% - 90px);width:22px;height:180px;border-radius:12px;background:#000a;border:3px solid #fff;overflow:hidden;opacity:0}#meter.on{opacity:1}#mFill{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(0deg,#ff7a1a,var(--gold))}#mGreen{position:absolute;left:0;right:0;background:#3dff6e;box-shadow:0 0 12px #3dff6e}
+#prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-weight:800;font-size:22px;white-space:nowrap}
+#banner{position:absolute;left:0;right:0;top:21%;text-align:center;opacity:0;transform:scale(1.5);transition:.18s cubic-bezier(.2,1.6,.5,1)}#banner.on{opacity:1;transform:none}#bT{font:400 clamp(32px,6.4vw,84px)/1 var(--disp);color:var(--gold);-webkit-text-stroke:2px #5a0830;text-shadow:0 5px 0 #b3123f}#banner.red #bT{color:#ff5c84}#banner.teal #bT{color:var(--teal);text-shadow:0 5px 0 #0b5a63}#bS{font-size:clamp(19px,2.4vw,28px);font-weight:700}
+#cap{position:absolute;left:50%;bottom:96px;transform:translate(-50%,14px);background:#160b2be0;border-radius:10px;padding:8px 16px;max-width:min(640px,88vw);opacity:0;transition:.2s;text-shadow:none}#cap.on{opacity:1;transform:translate(-50%,0)}#capWho{font:400 15px var(--disp);color:var(--teal);margin-right:10px}
+#boss{position:absolute;top:80px;left:50%;transform:translateX(-50%);width:min(560px,60vw);text-align:center;display:none}#boss.on{display:block}#boss .bar{height:15px}#bossName{font:400 21px var(--disp);color:#ff7d9b}
+#dirs{position:absolute;left:50%;top:50%}.dd{position:absolute;width:0;height:0;animation:dd .9s forwards}.dd::before{content:'';position:absolute;left:-55px;top:-150px;width:110px;height:20px;border-radius:50%;border-top:10px solid var(--red)}@keyframes dd{to{opacity:0}}
+#splats{position:absolute;inset:0;overflow:hidden}.pie{position:absolute;width:300px;height:270px;background:radial-gradient(ellipse at 45% 40%,#fff 30%,#fff4dc 55%,#f0dcb4 70%,transparent 72%);border-radius:47% 53% 38% 62%/56% 41% 59% 44%;transform:rotate(var(--r)) scale(var(--s));animation:pie 3.6s forwards}@keyframes pie{0%{scale:.2}5%{scale:1.1}8%{scale:1}40%{opacity:1;translate:0 0}100%{opacity:0;translate:0 240px}}
+#lives{font-size:16px}
+/* cutscene */
+#cut{position:fixed;inset:0;z-index:30;pointer-events:none;display:none}#cut.on{display:block}#cut::before,#cut::after{content:'';position:absolute;left:0;right:0;height:10vh;background:#000;animation:lb .5s}#cut::before{top:0}#cut::after{bottom:0}@keyframes lb{from{height:0}}#cutT{position:absolute;left:4vw;top:12vh;z-index:1;font:400 clamp(24px,4vw,52px)/1 var(--disp);color:var(--gold);text-shadow:0 4px 0 #b3123f,0 0 24px #000;transition:opacity .6s}#cutC{position:absolute;left:0;right:0;bottom:11.5vh;z-index:1;text-align:center;padding:0 6vw;font-size:clamp(21px,2.7vw,33px);font-weight:700;text-shadow:0 2px 5px #000,0 0 14px #000}#skip{pointer-events:auto;position:absolute;right:3vw;bottom:1.4vh;z-index:2;background:#ffffff2b;padding:0 18px;border-radius:9px}
+#fade{position:fixed;inset:0;background:#0a0414;opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}#fade.on{opacity:1}
+/* touch */
+#touch{position:fixed;inset:0;z-index:6;display:none;touch-action:none}.touch[data-screen=play] #touch{display:block}#touch [data-a]{position:absolute;width:62px;height:62px;border-radius:50%;background:#ffffff2e;border:2px solid #ffffff80;font-size:15px;padding:0}#touch .on{background:#ffd23f99}#stick{position:absolute;left:96px;top:calc(100% - 120px);width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid #fff6;background:#0003}#nub{position:absolute;inset:30px;border-radius:50%;background:#fff9}
+.touch .am{bottom:auto;top:62px;right:16px}.touch #gunNote,.touch #slots,.touch #eggNext{display:none}.touch .am #gunName{font-size:13px}.touch .am b{font-size:28px}.touch .am span{font-size:18px}.touch #feed{top:126px;font-size:16px}.touch .fd{font-size:16px}.touch .hpw{bottom:auto;top:108px;width:92px}.touch .hpw b{font-size:26px}.touch #lives{font-size:14px}.touch .mid{bottom:6px;width:26vw}.touch #streak{display:none}.touch #streak.ready{display:block;font-size:14px}.touch #cap{bottom:auto;top:66px;max-width:46vw;font-size:15px;line-height:1.2;padding:5px 10px}.touch #capWho{font-size:12px}.touch #banner{top:32%}
+@media(orientation:portrait){.touch #cap{top:200px;max-width:70vw}.touch .bug div{padding:4px 6px}.touch .bug .m{min-width:58px}.touch #radar{width:76px;height:76px;top:62px}.touch .hpw{top:142px}.touch .tk{top:62px}.touch .am{top:104px}.touch #feed{top:170px}.touch .mid{width:40vw;bottom:4px}}
+@media(max-width:760px),(max-height:430px){#radar{width:92px;height:92px}.bug div{padding:4px 8px;font-size:0}.bug b{font-size:21px}.tk{width:132px}.tk b{font-size:25px}.tk small{font-size:14px}.touch .hpw{top:108px}.am b{font-size:34px}.am #gunName{font-size:14px}.keys{font-size:15px}label.set{grid-template-columns:110px 1fr 44px}#boss{top:70px}}
+@media(max-width:760px) and (orientation:portrait){#menu{align-items:flex-end;background:linear-gradient(0deg,rgba(20,6,38,.96) 48%,transparent 78%)}.mwrap{margin:auto 0 0}h1{font-size:15vw}}
+@media(max-height:430px){h1{font-size:14vh;margin-bottom:10px}h1 span{display:inline-block;margin-right:.25em}.mwrap{max-width:62vw;padding:18px 28px}.mwrap p{font-size:18px;margin-bottom:12px}.keys{display:none}.big{padding:12px 26px;font-size:22px}}
+@media(prefers-reduced-motion:reduce){#streak.ready,#heat.fire::before{animation:none}}
+</style>
+</head>
+<body data-screen="menu">
+<canvas id="c" tabindex="0" aria-label="Full Court Carnage game view"></canvas>
+<div id="hud">
+  <div id="splats"></div>
+  <canvas id="radar" width="256" height="256"></canvas>
+  <div class="bug"><div class="y">YOU <b id="sYou">0</b></div><div class="m"><strong id="sClock">1:30</strong><small id="sQ">1st</small></div><div class="k"><b id="sClown">0</b> CLOWNS</div></div>
+  <div class="tk"><b id="tok">0</b><div class="bar"><i id="eggFill"></i></div><small id="eggNext"></small></div>
+  <div id="feed"></div>
+  <div id="boss"><div id="bossName"></div><div class="bar"><i id="bossFill"></i></div></div>
+  <div class="hpw"><b id="hpNum">100</b><div class="bar"><i id="hpFill"></i></div><div id="lives"></div></div>
+  <div class="mid"><div id="heat"><span id="heatTxt">HEAT</span></div><div id="streak"><span id="streakTxt"></span></div></div>
+  <div class="am"><div id="gunName"></div><b id="ammoNow"></b><span> / <span id="ammoMax"></span></span><div id="gunNote"></div><div id="slots"></div></div>
+  <div id="cross"><i></i><i></i><i></i><i></i></div><div id="hitm"></div><div id="dirs"></div>
+  <div id="meter"><div id="mFill"></div><div id="mGreen"></div></div>
+  <div id="prompt"></div>
+  <div id="banner"><div id="bT"></div><div id="bS"></div></div>
+  <div id="cap" role="status"><span id="capWho"></span><span id="capTxt"></span></div>
+</div>
+<div id="touch"><div id="stick"><div id="nub"></div></div>
+  <button data-a="fire" style="right:26px;bottom:96px;width:88px;height:88px;background:#ff2e6377">SHOOT</button><button data-a="alt" style="right:124px;bottom:78px">AIM/<br>BEAN</button><button data-a="jump" style="right:34px;bottom:18px">JUMP</button><button data-a="use" style="right:104px;bottom:148px">BALL</button><button data-a="reload" style="right:112px;bottom:8px">LOAD</button><button data-a="swap" style="right:26px;bottom:192px;width:54px;height:54px">SWAP</button><button data-a="streak" style="right:178px;bottom:134px;width:58px;height:58px;font-size:13px">STREAK</button><button data-a="pause" style="left:calc(50% - 160px);top:auto;bottom:8px;width:44px;height:44px">II</button></div>
+
+<section class="screen on" id="menu"><div class="mwrap">
+  <h1><span>Full</span><span>Court</span><span>Carnage</span></h1>
+  <p>Shoot clowns. Shoot threes. Earn enough tokens and an 84 year old point guard sings to you.</p>
+  <div class="row" style="margin-bottom:16px"><button class="big" id="bPlay">Tip off</button><button class="alt" id="bTheatre">Absurdity vault</button><button class="alt" id="bSettings">Settings</button></div>
+  <div class="row" id="diffs" role="group" aria-label="Difficulty"></div>
+  <div class="keys"><span><b>WASD</b> move</span><span><b>Mouse</b> aim, fire</span><span><b>Shift</b> sprint</span><span><b>Space</b> jump</span><span><b>C</b> slide</span><span><b>1-5</b> guns</span><span><b>E</b> grab / drop ball</span><span><b>Hold click</b> jump shot</span><span><b>Jump + click</b> dunk</span><span><b>Right click</b> aim / bean</span><span><b>Q</b> whistle for ball</span><span><b>G</b> streak reward</span></div>
+</div></section>
+<section class="screen" id="load"><div><h2 id="loadT">Inflating clowns</h2><p id="loadS">One moment</p></div></section>
+<section class="screen" id="shop"><div class="panel"><h2 id="shopT">Halftime shop</h2><div class="stats" id="shopStats"></div><div class="grid" id="shopGrid"></div><div class="row"><button class="big" id="bNext">Next quarter</button><span id="shopTok" style="font-size:24px"></span></div></div></section>
+<section class="screen" id="theatre"><div class="panel"><h2>Absurdity vault</h2><p id="thInfo"></p><div class="grid" id="thGrid"></div><button class="alt" id="bThBack">Back</button></div></section>
+<section class="screen" id="settings"><div class="panel" style="max-width:720px"><h2>Settings</h2><div id="setBody"></div><button class="big" id="bSetBack">Done</button></div></section>
+<section class="screen" id="pause"><div class="panel" style="max-width:640px"><h2>Timeout</h2><p>The clowns are politely waiting. They are not blinking.</p><div class="row"><button class="big" id="bResume">Back in</button><button class="alt" id="bPSettings">Settings</button><button class="alt" id="bQuit">Quit to title</button></div></div></section>
+<section class="screen" id="over"><div class="panel"><h2 id="ovT"></h2><p id="ovS" style="font-size:24px"></p><div class="stats" id="ovStats"></div><div class="row" style="margin-top:24px"><button class="big" id="bAgain">Run it back</button><button class="alt" id="bOT">Endless overtime</button><button class="alt" id="bOvMenu">Title screen</button></div></div></section>
+<div id="cut"><div id="cutT"></div><div id="cutC" aria-live="polite"></div><button id="skip">Skip (Space)</button></div>
+<div id="fade"></div>
+<!--BUNDLE-->
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "full-court-carnage",
+  "version": "1.0.0",
+  "description": "First-person shooter meets basketball, with killer clowns",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node -e \"const h=require('http'),f=require('fs');h.createServer((q,r)=>{r.setHeader('content-type','text/html');r.end(f.readFileSync('dist/index.html'))}).listen(8080,()=>console.log('http://localhost:8080'))\""
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  },
+  "private": true,
+  "type": "module"
+}
