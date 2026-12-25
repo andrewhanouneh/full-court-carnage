@@ -33,6 +33,18 @@ const Grade = {
   c+=(h(v+fract(time))-.5)*.022;gl_FragColor=vec4(max(c,0.),1.);}`,
 };
 
+/** Things that fall from the sky. All dangerous, all stupid. */
+const RAIN = {
+  duck: () => merge([P(S(0.2, 14, 10), '#ffd60a', { p: [0, 0.16, 0], s: [0.9, 0.75, 1.25] }), P(S(0.13), '#ffd60a', { p: [0, 0.38, 0.13] }), P(K(0.05, 0.12, 8), '#ff7a1a', { p: [0, 0.36, 0.29], r: [Math.PI / 2, 0, 0], s: [1.4, 1, 0.6] }), P(S(0.022), '#111', { p: [0.07, 0.42, 0.22] }), P(S(0.022), '#111', { p: [-0.07, 0.42, 0.22] }), P(K(0.07, 0.14, 8), '#ffd60a', { p: [0, 0.24, -0.26], r: [-1, 0, 0] })]),
+  hotdog: () => merge([P(Cap(0.11, 0.34), '#e0a458', { p: [0, 0.1, 0], r: [Math.PI / 2, 0, 0], s: [1.5, 1, 0.75] }), P(Cap(0.075, 0.44), '#c1392b', { p: [0, 0.18, 0], r: [Math.PI / 2, 0, 0] }), ...[-2, -1, 0, 1, 2].map((i) => P(S(0.03, 8, 6), '#ffd23f', { p: [i % 2 ? 0.03 : -0.03, 0.26, i * 0.09] }))]),
+  popcorn: () => merge(Array.from({ length: 6 }, (_, i) => P(new THREE.IcosahedronGeometry(0.1, 1), i % 3 ? '#fff3cf' : '#ffd97a', { p: [Math.sin(i * 1.9) * 0.1, 0.1 + (i % 2) * 0.09, Math.cos(i * 1.9) * 0.1] }))),
+  maraca: () => merge([P(S(0.17, 14, 10), '#ff2e63', { p: [0, 0.17, 0.16], s: [1, 1, 1.25] }), P(T(0.165, 0.025), '#ffd23f', { p: [0, 0.17, 0.16] }), P(C(0.03, 0.035, 0.4, 8), '#a86b32', { p: [0, 0.17, -0.2], r: [Math.PI / 2, 0, 0] })]),
+  money: () => merge([P(B(0.42, 0.02, 0.2), '#3fae62', { p: [0, 0.02, 0], r: [0.1, 0, 0.08] }), P(C(0.06, 0.06, 0.03, 14), '#d8f5dd', { p: [0, 0.025, 0] })]),
+  fish: () => merge([P(S(0.17, 14, 10), '#2ea8e6', { p: [0, 0.14, 0], s: [0.5, 0.85, 1.5] }), P(K(0.14, 0.2, 4), '#ff7a1a', { p: [0, 0.14, -0.3], r: [Math.PI / 2, 0, 0], s: [0.3, 1, 1] }), ...[-1, 1].map((x) => P(S(0.035), '#fff', { p: [x * 0.075, 0.18, 0.15] })), ...[-1, 1].map((x) => P(S(0.018), '#111', { p: [x * 0.1, 0.18, 0.165] }))]),
+  grass: () => merge(Array.from({ length: 7 }, (_, i) => P(K(0.03, 0.34, 4), i % 2 ? '#3ecf5a' : '#1f9e3f', { p: [Math.sin(i * 0.9) * 0.08, 0.17, Math.cos(i * 0.9) * 0.08], r: [Math.cos(i) * 0.4, 0, Math.sin(i) * 0.4] }))),
+  milk: () => merge([P(C(0.12, 0.13, 0.34, 14), '#f4f6ff', { p: [0, 0.17, 0] }), P(C(0.06, 0.12, 0.12, 14), '#f4f6ff', { p: [0, 0.4, 0] }), P(C(0.07, 0.07, 0.05, 14), '#ff2e63', { p: [0, 0.48, 0] })]),
+};
+
 class Game {
   constructor() {
     this.save = { life: 0, seen: [], best: 0, diff: 'starter', sens: 1, vol: 0.8, music: 0.6, fov: 82, quality: 'auto', invert: false, speech: true, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, ...load() };
@@ -41,7 +53,7 @@ class Game {
     this.canvas = $('c');
     this.r = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
     this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 0.98; this.r.shadowMap.enabled = this.quality !== 'low'; this.r.shadowMap.type = THREE.PCFShadowMap;
-    this.scene = new THREE.Scene(); const pm = new THREE.PMREMGenerator(this.r); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.14;
+    this.scene = new THREE.Scene(); const pm = new THREE.PMREMGenerator(this.r); this.scene.environment = this.roomEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.14;
     this.cam = new THREE.PerspectiveCamera(this.save.fov, 1, 0.03, 900); this.cam.rotation.order = 'YXZ'; this.scene.add(this.cam);
     const rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: this.quality === 'high' ? 4 : this.quality === 'med' ? 2 : 0 });
     this.comp = new EffectComposer(this.r, rt); this.rp = new RenderPass(this.scene, this.cam); this.bloom = new UnrealBloomPass(new THREE.Vector2(8, 8), 0.42, 0.5, 1.0); this.grade = new ShaderPass(Grade);
@@ -111,7 +123,7 @@ class Game {
   setArena(id) {
     if (this.arena) { this.scene.remove(this.arena.group); this.arena.dispose(); }
     this.arenaId = id; this.meta = ARENAS.find((a) => a.id === id); const g = this.meta.gravity ?? 9.81; this.gk = g > 3 ? g / 9.81 : g; // accept m/s2 or a factor
-    this.arena = buildArena(id, { quality: this.quality }); this.scene.add(this.arena.group); this.scene.background = this.arena.background || null; this.scene.fog = this.arena.fog || null;
+    this.arena = buildArena(id, { quality: this.quality }); this.scene.add(this.arena.group); this.scene.background = this.arena.background || null; this.scene.fog = this.arena.fog || null; this.scene.environment = this.arena.env || this.roomEnv;
   }
   newMatch() {
     this.diff = DIFF[this.save.diff]; this.score = [0, 0]; this.tokens = 0; this.up = {}; this.owned = GUNS.map((g) => !!g.own); this.gun = 0; this.lives = this.diff.lives; this.endless = false; this.bossDone = false;
@@ -302,12 +314,12 @@ class Game {
   }
   rain(kind) {
     if (kind === 'ball') { for (let i = 0; i < 26; i++) setTimeout(() => { if (this.state !== 'play') return; const c = Math.random() < 0.6 && pick(this.clowns), m = new THREE.Mesh(this.ball.mesh.geometry, this.ball.mesh.material); m.scale.setScalar(2); m.position.set(c ? c.pos.x + rnd(-1, 1) : rnd(-8, 8), 15, c ? c.pos.z + rnd(-1, 1) : rnd(-14, 14)); this.scene.add(m); this.shots.push({ m, v: new V3(0, -16, 0), mine: true, life: 4, dmg: 130, r: 3.2 }); }, i * 170); return; }
-    this.duckG ||= merge([P(S(0.2, 14, 10), '#ffd60a', { p: [0, 0.16, 0], s: [0.9, 0.75, 1.25] }), P(S(0.13), '#ffd60a', { p: [0, 0.38, 0.13] }), P(K(0.05, 0.12, 8), '#ff7a1a', { p: [0, 0.36, 0.29], r: [Math.PI / 2, 0, 0], s: [1.4, 1, 0.6] }), P(S(0.022), '#111', { p: [0.07, 0.42, 0.22] }), P(S(0.022), '#111', { p: [-0.07, 0.42, 0.22] }), P(K(0.07, 0.14, 8), '#ffd60a', { p: [0, 0.24, -0.26], r: [-1, 0, 0] })]);
-    this.audio.sfx('duck'); for (let i = 0; i < 40 && this.ducks.length < 90; i++) { const m = new THREE.Mesh(this.duckG, this.vmat()); m.position.set(rnd(-9, 9), rnd(9, 24), rnd(-15, 15)); m.rotation.y = rnd(6.28); this.scene.add(m); this.ducks.push({ m, v: 0, life: rnd(8, 14), q: 0 }); }
+    const geo = (this.rainG ||= {})[kind] ||= (RAIN[kind] || RAIN.duck)();
+    const snd = kind === 'duck' ? 'duck' : kind === 'milk' ? 'moo' : 'squeak'; this.audio.sfx(snd); for (let i = 0; i < 40 && this.ducks.length < 90; i++) { const m = new THREE.Mesh(geo, this.vmat()); m.position.set(rnd(-9, 9), rnd(9, 24), rnd(-15, 15)); m.rotation.y = rnd(6.28); this.scene.add(m); this.ducks.push({ m, snd, v: 0, life: rnd(8, 14), q: 0 }); }
   }
   updateChaos(dt) {
     for (let i = this.streakObjs.length - 1; i >= 0; i--) { const o = this.streakObjs[i]; o.t += dt; if (!o.up(o, dt)) { this.scene.remove(o.m); this.streakObjs.splice(i, 1); } }
-    for (let i = this.ducks.length - 1; i >= 0; i--) { const d = this.ducks[i]; d.life -= dt; d.v -= 14 * this.gk * dt; d.m.position.y += d.v * dt; if (d.m.position.y < 0) { d.m.position.y = 0; if (d.v < -4 && Math.random() < 0.3) this.sfxAt(pick(['duck', 'squeak']), d.m.position, 0.5, rnd(0.8, 1.4)); if (d.v < -6) for (const c of this.clowns) if (Math.hypot(c.pos.x - d.m.position.x, c.pos.z - d.m.position.z) < 0.9) { this.damage(c, 45, { at: d.m.position, label: 'DUCKED' }); break; } d.v = d.v < -1.5 ? -d.v * 0.45 : 0; } if (d.life < 0.5) d.m.scale.setScalar(Math.max(0.01, d.life * 2)); if (d.life <= 0) { this.scene.remove(d.m); this.ducks.splice(i, 1); } }
+    for (let i = this.ducks.length - 1; i >= 0; i--) { const d = this.ducks[i]; d.life -= dt; d.v -= 14 * this.gk * dt; d.m.position.y += d.v * dt; if (d.m.position.y < 0) { d.m.position.y = 0; if (d.v < -4 && Math.random() < 0.3) this.sfxAt(pick([d.snd, 'squeak']), d.m.position, 0.5, rnd(0.8, 1.4)); if (d.v < -6) for (const c of this.clowns) if (Math.hypot(c.pos.x - d.m.position.x, c.pos.z - d.m.position.z) < 0.9) { this.damage(c, 45, { at: d.m.position, label: 'DUCKED' }); break; } d.v = d.v < -1.5 ? -d.v * 0.45 : 0; } if (d.life < 0.5) d.m.scale.setScalar(Math.max(0.01, d.life * 2)); if (d.life <= 0) { this.scene.remove(d.m); this.ducks.splice(i, 1); } }
     if (this.boss) return; this.modT -= dt; if (this.modT <= 0) { if (this.mod) { this.mod = null; this.modT = rnd(18, 28); } else { const m = pick(MODS.filter((x) => x.id !== this.lastMod)); this.mod = this.lastMod = m.id; this.modT = m.dur || 11; UI.banner(m.name, m.sub, 'teal', 2.6); this.audio.sfx('horn'); this.arena.setJumbotronText?.(m.name); if (m.id === 'ducks') { this.rain('duck'); setTimeout(() => this.state === 'play' && this.rain('duck'), 1800); } if (m.id === 'bullettime') this.slowmo(5); } }
   }
   bossSlam(c) { this.fx.ring(c.pos, 9, '#ff2e63', 0.7); this.shake(0.8); this.audio.sfx('dunk', { rate: 0.6 }); const p = this.player, d = Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z); if (d < 7.5 && p.pos.y < 0.5) { this.hurt(24, c.pos, c.d.name); p.vel.y = 7; } }
@@ -351,7 +363,7 @@ class Game {
   // ---------- cutscenes ----------
   playEgg(e, from) {
     this.eggFrom = from; this.state = 'cut'; this.input.active = false; if (from === 'theatre') UI.show('none'); this.audio.playMusic(null); $('fade').classList.add('on'); if (!this.save.seen.includes(e.id)) { this.save.seen.push(e.id); this.persist(); }
-    setTimeout(() => { const o = e.build({ THREE, audio: this.audio, aspect: innerWidth / innerHeight, quality: this.quality }); this.egg = { e, o, t: 0 }; if (!o.scene.environment) { o.scene.environment = this.scene.environment; o.scene.environmentIntensity = 0.3; } o.camera.aspect = innerWidth / innerHeight; o.camera.updateProjectionMatrix(); this.rp.scene = o.scene; this.rp.camera = o.camera; $('cutT').textContent = e.title; $('cutT').style.opacity = 1; $('cutC').textContent = ''; $('cut').classList.add('on'); $('fade').classList.remove('on'); this.last = performance.now(); }, 320);
+    setTimeout(() => { const o = e.build({ THREE, audio: this.audio, aspect: innerWidth / innerHeight, quality: this.quality }); this.egg = { e, o, t: 0 }; if (!o.scene.environment) { o.scene.environment = this.roomEnv; o.scene.environmentIntensity = 0.3; } o.camera.aspect = innerWidth / innerHeight; o.camera.updateProjectionMatrix(); this.rp.scene = o.scene; this.rp.camera = o.camera; $('cutT').textContent = e.title; $('cutT').style.opacity = 1; $('cutC').textContent = ''; $('cut').classList.add('on'); $('fade').classList.remove('on'); this.last = performance.now(); }, 320);
   }
   endEgg() {
     if (!this.egg || this.egg.end) return; const { o } = this.egg; this.egg.end = true; $('fade').classList.add('on');
@@ -360,7 +372,7 @@ class Game {
 
   // ---------- frame ----------
   frame(now) {
-    const raw = Math.min(0.1, (now - this.last) / 1000); this.last = now; this.adapt(raw); if (this.manual) return; this.step(Math.min(raw, 0.05)); this.render();
+    const raw = Math.min(0.1, (now - this.last) / 1000); this.last = now; if (this.manual) return; this.adapt(raw); this.step(Math.min(raw, 0.05)); this.render();
   }
   adapt(raw) { if (document.hidden || raw <= 0) return; this.ftAvg = lerp(this.ftAvg, raw * 1000, 0.05); this.adT = (this.adT || 0) + raw; if (this.adT > 1.5) { this.adT = 0; const o = this.pr; if (this.ftAvg > 23) this.pr = Math.max(0.55, this.pr * 0.85); else if (this.ftAvg < 14.5 && this.pr < this.prMax) this.pr = Math.min(this.prMax, this.pr * 1.08); if (Math.abs(o - this.pr) > 0.01) this.resize(); } }
   step(dt) {
