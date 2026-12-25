@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { LOOK, realize, realHead, realTorso, realUpArm, realLoArm, realUpLeg, realLoLeg, realMallet, stumpGeo, gibGeo } from './real.js';
 import { P, merge, S, C, B, T, K, Cap, rnd, pick, clamp, lerp, damp, angDiff, canvasTex } from './util.js';
 
 const PALS = [
@@ -22,7 +23,7 @@ export const TYPES = {
 };
 
 const cache = new Map();
-const memo = (k, f) => { if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
+const memo = (k, f) => { k = (LOOK.real ? 'r' : 'c') + k; if (!cache.has(k)) cache.set(k, f()); return cache.get(k); };
 
 function headGeo(pal, hat) {
   const L = [P(S(0.26, 20, 16), pal.mime ? '#d9d9df' : '#dccfc8', { s: [1, 1.1, 0.98] })];
@@ -70,7 +71,8 @@ const wheelGeo = () => merge([P(T(0.36, 0.045, 8, 28), '#15151b', { r: [0, Math.
 const forkGeo = () => merge([P(C(0.03, 0.03, 0.62, 8), '#c0c6d4', { p: [0, 0.68, 0] }), P(C(0.02, 0.02, 0.42, 6), '#c0c6d4', { p: [0.08, 0.2, 0] }), P(C(0.02, 0.02, 0.42, 6), '#c0c6d4', { p: [-0.08, 0.2, 0] }), P(S(0.14), '#ff2e63', { p: [0, 1.0, 0], s: [0.8, 0.4, 1.3] })]);
 export const pieGeo = memo('pie', () => merge([P(C(0.2, 0.15, 0.08, 16), '#d9a05b', { p: [0, 0, 0] }), P(S(0.18, 14, 8), '#fff8ea', { p: [0, 0.03, 0], s: [1, 0.6, 1] }), P(S(0.05), '#ff1f3d', { p: [0, 0.16, 0] })]));
 
-const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52, metalness: 0.02 });
+export const bodyMat = () => realize(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52, metalness: 0.02, envMapIntensity: 2.2 }));
+export const stump = () => memo('stump', stumpGeo), gib = (k) => memo('gib' + k, () => gibGeo(k));
 let wallTex;
 const wallMat = () => memo('wallmat', () => {
   wallTex = canvasTex(256, 256, (c) => { const g = c.createLinearGradient(0, 0, 256, 256); g.addColorStop(0, 'rgba(150,230,255,.55)'); g.addColorStop(0.45, 'rgba(150,230,255,.08)'); g.addColorStop(0.55, 'rgba(255,255,255,.4)'); g.addColorStop(0.62, 'rgba(150,230,255,.08)'); g.addColorStop(1, 'rgba(150,230,255,.4)'); c.fillStyle = g; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#d8f7ff'; c.lineWidth = 8; c.strokeRect(4, 4, 248, 248); });
@@ -84,22 +86,22 @@ export function makeClown(type = 'grunt', seed = (Math.random() * 1e6) | 0) {
   const hat = type === 'mime' ? 4 : type === 'boss' ? 2 : (seed >> 3) % 4;
   const stilt = type === 'stilts', fat = type === 'brute' || type === 'boss' ? 1.5 : 1;
   const lu = 0.44, ll = stilt ? 1.6 : 0.46;
-  const mat = bodyMat.clone(), mk = (g, par, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(g, mat); m.castShadow = true; const o = new THREE.Group(); o.position.set(x, y, z); o.add(m); par.add(o); o.mesh = m; return o; };
+  const R = LOOK.real, mat = bodyMat(), mk = (g, par, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(g, mat); m.castShadow = true; const o = new THREE.Group(); o.position.set(x, y, z); o.add(m); par.add(o); o.mesh = m; return o; };
   const root = new THREE.Group(), hips = new THREE.Group(); root.add(hips);
   const hipY = lu + ll; hips.position.y = hipY;
   const p = { hips };
-  p.torso = mk(memo('t' + key + fat, () => torsoGeo(pal, fat)), hips);
-  p.head = mk(memo('h' + key + hat, () => headGeo(pal, hat)), hips, 0, 0.82, 0.02);
-  const eyes = new THREE.Mesh(memo('eyes', () => merge([P(S(0.034, 8, 6), '#fff', { p: [-0.105, 0.06, 0.252] }), P(S(0.034, 8, 6), '#fff', { p: [0.105, 0.06, 0.252] })])), new THREE.MeshBasicMaterial({ color: new THREE.Color(pal.eye).multiplyScalar(2.6) }));
+  p.torso = mk(memo('t' + key + fat, () => (R ? realTorso : torsoGeo)(pal, fat)), hips);
+  p.head = mk(memo('h' + key + hat, () => (R ? realHead : headGeo)(pal, hat)), hips, 0, 0.82, 0.02);
+  const eyes = new THREE.Mesh(memo('eyes', () => merge(R ? [-1, 1].map((s) => P(T(0.0165, 0.0035, 5, 16), '#fff', { p: [s * 0.0772, 0.032, 0.2005] })) : [P(S(0.034, 8, 6), '#fff', { p: [-0.105, 0.06, 0.252] }), P(S(0.034, 8, 6), '#fff', { p: [0.105, 0.06, 0.252] })])), new THREE.MeshBasicMaterial({ color: new THREE.Color(pal.eye).multiplyScalar(R ? 1.5 : 2.6) }));
   p.head.add(eyes);
   const sx = 0.31 * (fat > 1 ? 1.3 : 1);
   for (const [n, x] of [['L', 1], ['R', -1]]) {
-    p['arm' + n] = mk(memo('ua' + key, () => upArm(pal)), hips, x * sx, 0.48, 0);
-    p['fore' + n] = mk(memo('la' + key, () => loArm(pal)), p['arm' + n], 0, -0.3, 0);
-    p['leg' + n] = mk(memo('ul' + key, () => upLeg(pal, lu)), hips, x * 0.135, 0.02, 0);
-    p['shin' + n] = mk(memo('ll' + key + stilt, () => loLeg(pal, ll, stilt)), p['leg' + n], 0, -lu, 0);
+    p['arm' + n] = mk(memo('ua' + key, () => (R ? realUpArm : upArm)(pal)), hips, x * sx, 0.48, 0);
+    p['fore' + n] = mk(memo('la' + key, () => (R ? realLoArm : loArm)(pal)), p['arm' + n], 0, -0.3, 0);
+    p['leg' + n] = mk(memo('ul' + key, () => (R ? realUpLeg : upLeg)(pal, lu)), hips, x * 0.135, 0.02, 0);
+    p['shin' + n] = mk(memo('ll' + key + stilt, () => (R ? realLoLeg : loLeg)(pal, ll, stilt)), p['leg' + n], 0, -lu, 0);
   }
-  if (type === 'grunt' || type === 'brute' || type === 'boss') p.weapon = mk(memo('mal' + key, () => mallet(pal)), p.foreR, 0, -0.33, 0);
+  if (type === 'grunt' || type === 'brute' || type === 'boss') p.weapon = mk(memo('mal' + key, () => (R ? realMallet : mallet)(pal)), p.foreR, 0, -0.33, 0);
   if (type === 'juggler') { p.bombs = [0, 1, 2].map(() => { const m = new THREE.Mesh(memo('bomb', bombGeo), mat); m.castShadow = true; root.add(m); return m; }); }
   if (type === 'wheelie') { p.fork = mk(memo('fork', forkGeo), root, 0, 0.38, 0); p.wheel = mk(memo('wheel', wheelGeo), root, 0, 0.4, 0); }
   if (type === 'floaty') {

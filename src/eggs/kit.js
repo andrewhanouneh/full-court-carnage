@@ -175,6 +175,8 @@ export function instanced(geo, m, list, { shadow = false } = {}) { // list of [x
   list.forEach((p, i) => { E.set(p[6] || 0, p[3] || 0, p[7] || 0); Q.setFromEuler(E); const s = p[4] ?? 1; M.compose(V(p[0], p[1], p[2]), Q, Array.isArray(s) ? V(...s) : V(s, s, s)); o.setMatrixAt(i, M); if (p[5]) o.setColorAt(i, c.set(p[5])); });
   o.castShadow = shadow; o.receiveShadow = true; o.frustumCulled = false; return o;
 }
+export function freeze(g) { g.traverse(o => { if (o !== g) o.userData.dyn = false; }); return bake(g); } // rigidify a posed character
+export const floorMat = (map, o = {}) => new THREE.MeshPhysicalMaterial({ map, roughness: .5, specularIntensity: .22, envMapIntensity: .7, ...o });
 export function mergeAll(o) { const g = new THREE.Group(); g.add(o); bake(g); return g.children[0]; } // single class -> single mesh
 
 // ---------- canvas textures ----------

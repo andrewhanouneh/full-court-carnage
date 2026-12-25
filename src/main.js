@@ -8,10 +8,11 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { GameAudio } from './audio.js';
 import { ARENAS, buildArena } from './arenas.js';
 import { EGGS } from './eggs.js';
-import { Clown, TYPES, pieGeo, makeClown, poseClown } from './clowns.js';
+import { Clown, TYPES, pieGeo, makeClown, poseClown, stump, gib } from './clowns.js';
 import { Ball, HOOPS, RIM_Y, BR, makeHoop } from './ball.js';
 import { GUNS, ViewModel } from './weapons.js';
 import { FX, PARTY } from './fx.js';
+import { setLook, realize, realizeTree } from './real.js';
 import { Input } from './input.js';
 import { UI, $ } from './ui.js';
 import { LINES, MODS, SHOP, DIFF, STREAKS } from './lines.js';
@@ -21,16 +22,18 @@ const V3 = THREE.Vector3, UP = new V3(0, 1, 0), KEY = 'fcc.v1';
 const QLEN = 90, QN = ['1st', '2nd', '3rd', '4th', 'OT'];
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 
+const BLOOD = ['#a80a10', '#7c0409', '#c4121a'].map((c) => new THREE.Color(c));
+
 const Grade = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, hurt: { value: 0 }, slow: { value: 0 }, fire: { value: 0 }, ab: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, hurt: { value: 0 }, slow: { value: 0 }, fire: { value: 0 }, ab: { value: 0 }, real: { value: 1 } },
   vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse;uniform float time,hurt,slow,fire,ab;varying vec2 v;
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float time,hurt,slow,fire,ab,real;varying vec2 v;
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   void main(){vec2 d=v-.5;float r=dot(d,d);vec2 o=d*r*(.012+ab*.09);vec3 c=vec3(texture2D(tDiffuse,v+o).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v-o).b);
-  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.12-slow*.55);c=mix(c,c*vec3(.75,.95,1.3),slow*.6);
+  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,mix(1.12,.86,real)-slow*.55);c=mix(c,c*mix(vec3(.80,.90,1.),vec3(1.06,1.,.93),smoothstep(0.,.55,l))*mix(.72,1.04,smoothstep(0.,.42,l)),real);c=mix(c,c*vec3(.75,.95,1.3),slow*.6);
   c*=1.-smoothstep(.16,.78,r)*(.62+hurt*.3);c=mix(c,vec3(.75,.02,.05),hurt*smoothstep(.1,.55,r)*.75);
   float f=smoothstep(.12,.5,r)*(.6+.4*sin(time*11.+v.x*22.)*sin(time*7.+v.y*17.));c+=vec3(1.,.32,.03)*f*fire*.55;
-  c+=(h(v+fract(time))-.5)*.022;gl_FragColor=vec4(max(c,0.),1.);}`,
+  c+=(h(v+fract(time))-.5)*mix(.022,.035,real);gl_FragColor=vec4(max(c,0.),1.);}`,
 };
 
 /** Things that fall from the sky. All dangerous, all stupid. */
@@ -47,11 +50,12 @@ const RAIN = {
 
 class Game {
   constructor() {
-    this.save = { life: 0, seen: [], best: 0, diff: 'starter', sens: 1, vol: 0.8, music: 0.6, fov: 82, quality: 'auto', invert: false, speech: true, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, ...load() };
+    this.save = { life: 0, seen: [], best: 0, diff: 'starter', sens: 1, vol: 0.8, music: 0.6, fov: 82, quality: 'auto', invert: false, speech: true, look: 'real', gore: 'off', calm: matchMedia('(prefers-reduced-motion:reduce)').matches, ...load() };
     const coarse = matchMedia('(pointer:coarse)').matches;
     this.quality = this.save.quality === 'auto' ? (coarse || (navigator.hardwareConcurrency || 8) <= 4 ? 'med' : 'high') : this.save.quality;
     this.canvas = $('c');
     this.r = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
+    setLook(this.save.look !== 'cartoon', this.quality);
     this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 0.98; this.r.shadowMap.enabled = this.quality !== 'low'; this.r.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene(); const pm = new THREE.PMREMGenerator(this.r); this.scene.environment = this.roomEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.14;
     this.cam = new THREE.PerspectiveCamera(this.save.fov, 1, 0.03, 900); this.cam.rotation.order = 'YXZ'; this.scene.add(this.cam);
@@ -81,7 +85,8 @@ class Game {
     $('thGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-e]'); if (b) { this.audio.init(); this.playEgg(EGGS.find((x) => x.id === b.dataset.e), 'theatre'); } });
     const sl = (k, n, a, b, st, f) => `<label class="set"><span>${n}</span><input type="range" id="s_${k}" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${this.save[k]}"><output>${f ? f(this.save[k]) : this.save[k]}</output></label>`;
     const ck = (k, n) => `<label class="set"><span>${n}</span><input type="checkbox" id="s_${k}" data-k="${k}" ${this.save[k] ? 'checked' : ''} style="width:28px;height:28px"><span></span></label>`;
-    $('setBody').innerHTML = sl('sens', 'Look speed', 0.2, 3, 0.05) + sl('vol', 'Volume', 0, 1, 0.05) + sl('music', 'Music', 0, 1, 0.05) + sl('fov', 'Field of view', 65, 105, 1) + ck('invert', 'Invert look') + ck('speech', 'Commentator voices') + ck('calm', 'Less shake and flashing') + `<label class="set"><span>Graphics</span><select id="s_quality" data-k="quality">${['auto', 'low', 'med', 'high'].map((q) => `<option ${q === this.save.quality ? 'selected' : ''}>${q}</option>`).join('')}</select><span></span></label><p>Graphics changes apply after a reload.</p>`;
+    const se = (k, n, o) => `<label class="set"><span>${n}</span><select id="s_${k}" data-k="${k}">${Object.entries(o).map(([v, t]) => `<option value="${v}" ${v === this.save[k] ? 'selected' : ''}>${t}</option>`).join('')}</select><span></span></label>`;
+    $('setBody').innerHTML = sl('sens', 'Look speed', 0.2, 3, 0.05) + sl('vol', 'Volume', 0, 1, 0.05) + sl('music', 'Music', 0, 1, 0.05) + sl('fov', 'Field of view', 65, 105, 1) + ck('invert', 'Invert look') + ck('speech', 'Commentator voices') + ck('calm', 'Less shake and flashing') + se('look', 'Art style', { real: 'Realistic', cartoon: 'Cartoon' }) + se('gore', 'Gore', { off: 'Off (confetti)', blood: 'Blood', full: 'Full gore' }) + `<label class="set"><span>Graphics</span><select id="s_quality" data-k="quality">${['auto', 'low', 'med', 'high'].map((q) => `<option ${q === this.save.quality ? 'selected' : ''}>${q}</option>`).join('')}</select><span></span></label><p>Gore changes apply at once. Art style and graphics apply after a reload.</p>`;
     $('setBody').addEventListener('input', (e) => { const el = e.target, k = el.dataset.k; if (!k) return; this.save[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value; if (el.type === 'range') el.nextElementSibling.textContent = el.value; this.persist(); this.applySettings(); });
     this.input.onLock = (l) => { if (!l && this.state === 'play' && !this.input.free && !this.input.touch && !this.input.pad) this.pause(); };
     this.input.onKey = (e) => {
@@ -123,7 +128,7 @@ class Game {
   setArena(id) {
     if (this.arena) { this.scene.remove(this.arena.group); this.arena.dispose(); }
     this.arenaId = id; this.meta = ARENAS.find((a) => a.id === id); const g = this.meta.gravity ?? 9.81; this.gk = g > 3 ? g / 9.81 : g; // accept m/s2 or a factor
-    this.arena = buildArena(id, { quality: this.quality }); this.scene.add(this.arena.group); this.scene.background = this.arena.background || null; this.scene.fog = this.arena.fog || null; this.scene.environment = this.arena.env || this.roomEnv;
+    this.arena = buildArena(id, { quality: this.quality }); realizeTree(this.arena.group); this.scene.add(this.arena.group); this.scene.background = this.arena.background || null; this.scene.fog = this.arena.fog || null; this.scene.environment = this.arena.env || this.roomEnv;
   }
   newMatch() {
     this.diff = DIFF[this.save.diff]; this.score = [0, 0]; this.tokens = 0; this.up = {}; this.owned = GUNS.map((g) => !!g.own); this.gun = 0; this.lives = this.diff.lives; this.endless = false; this.bossDone = false;
@@ -209,14 +214,31 @@ class Game {
   }
   reload() { const g = GUNS[this.gun]; if (this.rl > 0 || this.ammo[this.gun] >= g.mag || this.holding) return; this.rl = this.rlMax = g.reload * 0.75 ** (this.up.reload || 0); this.audio.sfx('reload'); }
   damage(c, d, o = {}) {
-    if (c.dead) return; c.hp -= d; c.flash = 1; if (o.at && !o.quiet) { const k = Math.min(5, d * 0.05) / c.c.scale; c.kick.x += (c.pos.x - this.player.pos.x) * 0.12 * k; c.kick.z += (c.pos.z - this.player.pos.z) * 0.12 * k; }
+    if (c.dead) return; c.hp -= d; c.flash = this.save.gore === 'off' ? 1 : 0.25; if (this.save.gore !== 'off' && !o.quiet) this.bleed(c, o, d); if (o.at && !o.quiet) { const k = Math.min(5, d * 0.05) / c.c.scale; c.kick.x += (c.pos.x - this.player.pos.x) * 0.12 * k; c.kick.z += (c.pos.z - this.player.pos.z) * 0.12 * k; }
     if (c.hp <= 0) this.killClown(c, o); else { UI.hit(o.head ? 'head' : ''); this.audio.sfx(o.head ? 'headshot' : 'hit', { gain: 0.7 }); }
+  }
+  /** Wound: spray along the shot, stain the costume, spatter the floor. */
+  bleed(c, o, d) {
+    const at = o.at?.y !== undefined && o.gun ? o.at : new V3(c.pos.x, c.pos.y + 1.1 * c.c.scale, c.pos.z), dir = new V3(at.x - this.player.pos.x, 0, at.z - this.player.pos.z).normalize().multiplyScalar(0.5);
+    const b = c.c.mat.userData.blood; if (b) b.value = Math.max(b.value, clamp(1 - c.hp / c.max) * 0.66);
+    this.fx.burst(at, Math.round(clamp(d * 0.5, 12, 40)), { colors: BLOOD, speed: 3.4, up: 1.6, life: 0.8, size: 0.24, grav: 13, drag: 0.8, dir });
+    if (c.type !== 'floaty') this.fx.splat(at.x + dir.x * rnd(0.6, 2.6) + rnd(-0.4, 0.4), at.z + dir.z * rnd(0.6, 2.6) + rnd(-0.4, 0.4), pick(BLOOD), rnd(0.35, 0.9));
+  }
+  gore(c, o, mid) {
+    const full = this.save.gore === 'full', k = c.c.scale, near = mid.distanceTo(this.player.pos); const b = c.c.mat.userData.blood; if (b) b.value = full ? 0.72 : 0.5;
+    this.fx.burst(mid, c.type === 'boss' ? 320 : full ? 170 : 80, { colors: BLOOD, speed: 5 * Math.sqrt(k), up: 4, life: 1.5, size: 0.3, grav: 12, drag: 0.9 });
+    this.fx.splat(c.pos.x, c.pos.z, BLOOD[0], 2.4 * k); for (let i = 0; i < (full ? 7 : 3); i++) this.fx.splat(c.pos.x + rnd(-2, 2) * k, c.pos.z + rnd(-2, 2) * k, pick(BLOOD), rnd(0.4, 1.3) * k);
+    if (near < 5 && !this.save.calm) UI.blood?.(full ? 5 : 2);
+    if (!full) return; this.sfxAt('pie', mid, 0.7, 0.6);
+    for (const [n, x, y] of [['head', 0, -0.24], ['torso', 0, 0.56], ['armL', 0, 0.03], ['armR', 0, 0.03], ['foreL', 0, 0.02], ['foreR', 0, 0.02], ['legL', 0, 0.03], ['legR', 0, 0.03], ['shinL', 0, 0.02], ['shinR', 0, 0.02]]) { const q = c.c.p[n]; if (!q) continue; const s = new THREE.Mesh(stump(), c.c.mat); s.position.set(x, y, 0); if (n === 'head') s.rotation.x = Math.PI; if (n === 'torso') s.scale.setScalar(1.3); q.mesh.add(s); }
+    for (let i = 0; i < (c.type === 'boss' ? 26 : 9); i++) { const m = new THREE.Mesh(gib(i % 5), this.gibMat ||= realize(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2 }))); m.castShadow = true; m.position.copy(mid).add(new V3(rnd(-0.3, 0.3), rnd(-0.4, 0.5), rnd(-0.3, 0.3))); m.scale.setScalar(k); this.scene.add(m); this.fx.toss(m, new V3(rnd(-4, 4), rnd(2, 7), rnd(-4, 4)), rnd(2, 4.5), 0.18); }
   }
   killClown(c, o = {}) {
     if (c.dead) return; c.dead = true; const i = this.clowns.indexOf(c); if (i >= 0) this.clowns.splice(i, 1); const mid = new V3(c.pos.x, c.pos.y + 1.1 * c.c.scale, c.pos.z);
     if (this.ball.carrier === c) { this.ball.reset(c.pos.x, 1.4, c.pos.z); this.ball.vel.set(rnd(-1, 1), 4, rnd(-1, 1)); if (!o.silent) this.line('steal'); }
-    this.fx.burst(mid, c.type === 'boss' ? 300 : 42, { speed: 5.5 * Math.sqrt(c.c.scale), up: 5, life: 2.2, size: 1.1 }); this.fx.splat(c.pos.x, c.pos.z, c.c.color, 1.5 * c.c.scale); this.sfxAt('kill', c.pos); this.sfxAt(pick(['honk', 'squeak', 'honk', 'boing']), c.pos, 0.8, rnd(0.75, 1.3));
-    const away = new V3(c.pos.x - this.player.pos.x, 0, c.pos.z - this.player.pos.z).normalize(); for (const k of ['head', 'torso', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR', 'weapon', 'wheel']) { const q = c.c.p[k]; if (!q) continue; this.fx.toss(q.mesh, new V3(away.x * rnd(1, 5) + rnd(-2.5, 2.5), rnd(3, 7) + (k === 'head' ? 4 : 0), away.z * rnd(1, 5) + rnd(-2.5, 2.5)), rnd(1.2, 2.1), 0.5); }
+    if (this.save.gore !== 'off' && !o.silent) this.gore(c, o, mid);
+    if (this.save.gore === 'off' || o.silent) this.fx.burst(mid, c.type === 'boss' ? 300 : 42, { speed: 5.5 * Math.sqrt(c.c.scale), up: 5, life: 2.2, size: 1.1 }), this.fx.splat(c.pos.x, c.pos.z, c.c.color, 1.5 * c.c.scale); this.sfxAt('kill', c.pos); this.sfxAt(pick(['honk', 'squeak', 'honk', 'boing']), c.pos, 0.8, rnd(0.75, 1.3));
+    const away = new V3(c.pos.x - this.player.pos.x, 0, c.pos.z - this.player.pos.z).normalize(); for (const k of ['head', 'torso', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR', 'weapon', 'wheel']) { const q = c.c.p[k]; if (!q) continue; this.fx.toss(q.mesh, new V3(away.x * rnd(1, 5) + rnd(-2.5, 2.5), rnd(3, 7) + (k === 'head' ? 4 : 0), away.z * rnd(1, 5) + rnd(-2.5, 2.5)), this.save.gore === 'full' ? rnd(3.5, 6) : rnd(1.2, 2.1), this.save.gore === 'full' ? 0.22 : 0.5); }
     this.scene.remove(c.c.root); if (o.silent) return;
     this.stats.kills++; this.kstreak++; UI.hit('kill'); let t = c.d.tok; if (o.head) { t += 5; this.stats.heads++; if (Math.random() < 0.25) this.line('head'); } this.earn(t * (1 + this.heat * 0.1), o.label || (o.head ? 'HEADSHOT' : c.d.name.toUpperCase()));
     this.recent = (this.recentT > 0 ? this.recent : 0) + 1; this.recentT = 1.6; const mk = { 2: 'DOUBLE HONK', 3: 'TRIPLE HONK', 4: 'CLOWN CAR PILEUP', 5: 'CIRCUS CLOSED' }[this.recent]; if (mk) { UI.add(mk, 't'); this.earn(this.recent * 4); }
@@ -363,7 +385,7 @@ class Game {
   // ---------- cutscenes ----------
   playEgg(e, from) {
     this.eggFrom = from; this.state = 'cut'; this.input.active = false; UI.show('none'); this.audio.playMusic(null); $('fade').classList.add('on'); if (!this.save.seen.includes(e.id)) { this.save.seen.push(e.id); this.persist(); }
-    setTimeout(() => { const o = e.build({ THREE, audio: this.audio, aspect: innerWidth / innerHeight, quality: this.quality }); this.egg = { e, o, t: 0 }; if (!o.scene.environment) { o.scene.environment = this.roomEnv; o.scene.environmentIntensity = 0.3; } o.camera.aspect = innerWidth / innerHeight; o.camera.updateProjectionMatrix(); this.rp.scene = o.scene; this.rp.camera = o.camera; $('cutT').textContent = e.title; $('cutT').style.opacity = 1; $('cutC').textContent = ''; $('cut').classList.add('on'); $('fade').classList.remove('on'); this.last = performance.now(); }, 320);
+    setTimeout(() => { const o = e.build({ THREE, audio: this.audio, aspect: innerWidth / innerHeight, quality: this.quality }); realizeTree(o.scene); this.egg = { e, o, t: 0 }; if (!o.scene.environment) { o.scene.environment = this.roomEnv; o.scene.environmentIntensity = 0.3; } o.camera.aspect = innerWidth / innerHeight; o.camera.updateProjectionMatrix(); this.rp.scene = o.scene; this.rp.camera = o.camera; $('cutT').textContent = e.title; $('cutT').style.opacity = 1; $('cutC').textContent = ''; $('cut').classList.add('on'); $('fade').classList.remove('on'); this.last = performance.now(); }, 320);
   }
   endEgg() {
     if (!this.egg || this.egg.end) return; const { o } = this.egg; this.egg.end = true; $('fade').classList.add('on');
@@ -392,7 +414,7 @@ class Game {
   placeCam(dt) {
     const p = this.player, c = this.cam; this.shk = Math.max(0, this.shk - dt * 1.9); const s = this.shk * this.shk, t = this.t * 38, b = this.save.calm ? 0.3 : 1; c.position.set(p.pos.x, p.pos.y + p.eye - Math.abs(Math.sin(p.bob)) * 0.045 * (p.moving || 0) * b - (p.dip || 0), p.pos.z); c.rotation.set(p.pitch + Math.sin(t) * 0.035 * s, p.yaw + Math.sin(t * 1.3) * 0.035 * s, Math.sin(t * 0.9) * 0.045 * s + (p.hp <= 0 ? 0.7 : p.slide > 0 ? 0.06 : 0)); const f = lerp(this.save.fov, GUNS[this.gun].zoom || this.save.fov * 0.68, p.ads) + p.sprint * 6 + (this.dunk ? 12 : 0); if (Math.abs(c.fov - f) > 0.05) { c.fov = f; c.updateProjectionMatrix(); } c.updateMatrixWorld();
   }
-  render() { const u = this.grade.uniforms, cut = this.state === 'cut' && this.egg; this.hurtV = Math.max(0, this.hurtV - 0.02); u.time.value = this.t % 100; const low = this.state === 'play' && this.player.hp < this.player.max * 0.35 ? 0.4 + Math.sin(this.t * 6) * 0.12 : 0; u.hurt.value = cut ? 0 : Math.max(this.hurtV, low); u.slow.value = cut ? 0 : clamp(1 - this.ts); u.fire.value = cut || this.state !== 'play' || this.save.calm ? 0 : clamp(this.fire); u.ab.value = cut || this.save.calm ? 0 : this.shk; this.comp.render(); }
+  render() { const u = this.grade.uniforms, cut = this.state === 'cut' && this.egg; this.hurtV = Math.max(0, this.hurtV - 0.02); u.time.value = this.t % 100; u.real.value = this.save.look === 'cartoon' ? 0 : 1; const low = this.state === 'play' && this.player.hp < this.player.max * 0.35 ? 0.4 + Math.sin(this.t * 6) * 0.12 : 0; u.hurt.value = cut ? 0 : Math.max(this.hurtV, low); u.slow.value = cut ? 0 : clamp(1 - this.ts); u.fire.value = cut || this.state !== 'play' || this.save.calm ? 0 : clamp(this.fire); u.ab.value = cut || this.save.calm ? 0 : this.shk; this.comp.render(); }
 }
 
 try { window.__FCC = new Game(); } catch (e) { console.error(e); $('loadT').textContent = 'This browser cannot start 3D graphics'; $('loadS').textContent = 'Try a current version of Chrome, Edge, Firefox or Safari with hardware acceleration switched on.'; UI.show('load'); }

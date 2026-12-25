@@ -6,7 +6,12 @@ namespace FullCourtCarnage
 {
     sealed partial class App : Application
     {
-        public App() { InitializeComponent(); }
+        public App()
+        {
+            // Stops a white flash before the game paints its first frame.
+            System.Environment.SetEnvironmentVariable("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "FF140A26");
+            InitializeComponent();
+        }
 
         protected override void OnLaunched(LaunchActivatedEventArgs e)
         {

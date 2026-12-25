@@ -9,7 +9,7 @@ export const pick = (a) => a[(Math.random() * a.length) | 0];
 export const angDiff = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 /** One coloured primitive, transformed and ready to merge. */
-export function P(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1] } = {}) {
+export function P(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], m = 0 } = {}) {
   let g = geo.index ? geo.toNonIndexed() : geo.clone();
   for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
   if (typeof s === 'number') s = [s, s, s];
@@ -18,6 +18,7 @@ export function P(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1] } = 
   const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  g.setAttribute('mt', new THREE.BufferAttribute(new Float32Array(n).fill(m), 1)); // surface id, see real.js
   return g;
 }
 export const merge = (list) => mergeGeometries(list, false);

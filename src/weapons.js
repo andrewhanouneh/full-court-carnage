@@ -1,5 +1,12 @@
 import * as THREE from 'three';
-import { P, merge, S, C, B, T, K, Cap } from './util.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { realize } from './real.js';
+import { P as P0, merge, S, C, T, K, Cap } from './util.js';
+
+const B = (x, y, z) => new RoundedBoxGeometry(x, y, z, 2, Math.min(x, y, z) * 0.22);
+const SURF = { '#1b1d2c': 2, '#8f98b3': 2, '#e8ecf8': 2, '#b9bccb': 3, '#c1121f': 0, '#ff7a1a': 3, '#ff8fc8': 2 };
+const REAL = { '#1b1d2c': '#22232a', '#8f98b3': '#7d8088', '#e8ecf8': '#a9acb4', '#b9bccb': '#8b8578', '#c1121f': '#6b1018', '#ff7a1a': '#8a4014', '#ff8fc8': '#a85a80', '#7a3b16': '#3f2010', '#a8541f': '#5d3216' };
+const P = (g, c, o = {}) => P0(g, REAL[c] || c, { m: SURF[c] ?? 3, ...o });
 
 export const GUNS = [
   { id: 'pistol', name: 'THE SIXTH MAN', sfx: 'pistol', dmg: 31, rate: 6.5, mag: 14, spread: 0.008, reload: 1.05, kick: 0.028, auto: false, own: true, color: '#ffd98a' },
@@ -16,7 +23,7 @@ function hand(x, y, z, ry = 0) {
 }
 function gun(id) {
   const D = '#1b1d2c', M = '#8f98b3', L = [], G = [];
-  if (id === 'pistol') { L.push(P(B(0.05, 0.06, 0.27), M, { p: [0, 0.03, -0.08] }), P(B(0.044, 0.05, 0.25), D, { p: [0, -0.012, -0.07] }), P(B(0.045, 0.13, 0.06), '#ff7a1a', { p: [0, -0.08, 0.03], r: [0.22, 0, 0] }), P(C(0.012, 0.012, 0.04, 10), '#000', { p: [0, 0.03, -0.22], r: [Math.PI / 2, 0, 0] }), P(B(0.01, 0.016, 0.01), '#fff', { p: [0, 0.066, -0.2] }), P(S(0.028), '#ff7a1a', { p: [0, 0.0, 0.07] })); G.push(P(B(0.053, 0.008, 0.14), '#fff', { p: [0, 0.03, -0.1] })); }
+  if (id === 'pistol') { L.push(P(B(0.05, 0.06, 0.27), M, { p: [0, 0.03, -0.08] }), P(B(0.044, 0.05, 0.25), D, { p: [0, -0.012, -0.07] }), P(B(0.045, 0.13, 0.06), '#ff7a1a', { p: [0, -0.08, 0.03], r: [0.22, 0, 0] }), P(C(0.012, 0.012, 0.04, 10), '#000', { p: [0, 0.03, -0.22], r: [Math.PI / 2, 0, 0] }), P(B(0.01, 0.016, 0.01), '#fff', { p: [0, 0.066, -0.2] }), P(S(0.02), D, { p: [0, 0.035, 0.066] }), ...[0, 1, 2, 3, 4, 5].map((i) => P(B(0.053, 0.044, 0.005), D, { p: [0, 0.034, 0.045 - i * 0.011] })), P(T(0.026, 0.0045, 6, 16), D, { p: [0, -0.052, -0.035], r: [0, Math.PI / 2, 0] }), P(B(0.008, 0.026, 0.008), M, { p: [0, -0.048, -0.028], r: [0.3, 0, 0] }), P(B(0.03, 0.012, 0.012), '#000', { p: [0, 0.064, 0.04] }), P(B(0.036, 0.018, 0.09), D, { p: [0, -0.045, -0.13] })); G.push(P(B(0.053, 0.008, 0.14), '#fff', { p: [0, 0.03, -0.1] })); }
   if (id === 'smg') { L.push(P(B(0.06, 0.075, 0.32), D, { p: [0, 0.01, -0.08] }), P(C(0.018, 0.018, 0.22, 10), M, { p: [0, 0.015, -0.32], r: [Math.PI / 2, 0, 0] }), P(C(0.03, 0.03, 0.1, 12), '#ff2e63', { p: [0, 0.015, -0.4], r: [Math.PI / 2, 0, 0] }), P(B(0.04, 0.2, 0.055), '#ffd23f', { p: [0, -0.13, -0.12], r: [-0.12, 0, 0] }), P(B(0.045, 0.12, 0.05), D, { p: [0, -0.07, 0.06], r: [0.25, 0, 0] }), P(B(0.03, 0.03, 0.1), M, { p: [0, 0.07, -0.08] }), P(T(0.02, 0.005, 6, 16), '#fff', { p: [0, 0.105, -0.05] })); G.push(P(B(0.063, 0.01, 0.24), '#fff', { p: [0, 0.022, -0.1] }), P(B(0.063, 0.01, 0.24), '#fff', { p: [0, -0.006, -0.1] })); }
   if (id === 'shotgun') { for (const x of [-1, 1]) L.push(P(C(0.026, 0.026, 0.5, 14), M, { p: [x * 0.027, 0.03, -0.28], r: [Math.PI / 2, 0, 0] }), P(C(0.018, 0.018, 0.01, 12), '#000', { p: [x * 0.027, 0.03, -0.533], r: [Math.PI / 2, 0, 0] })); L.push(P(B(0.09, 0.07, 0.2), '#7a3b16', { p: [0, 0, 0] }), P(B(0.08, 0.045, 0.2), '#a8541f', { p: [0, -0.02, -0.26] }), P(B(0.05, 0.12, 0.07), '#7a3b16', { p: [0, -0.08, 0.1], r: [0.5, 0, 0] }), P(T(0.04, 0.008, 6, 16), '#ffd23f', { p: [0, 0.03, -0.5], s: [1.7, 1, 1] })); G.push(P(S(0.012), '#fff', { p: [0, 0.066, -0.5] })); }
   if (id === 'rail') { L.push(P(B(0.055, 0.08, 0.36), '#e8ecf8', { p: [0, 0, -0.05] }), P(B(0.018, 0.05, 0.5), D, { p: [0.03, 0.01, -0.44] }), P(B(0.018, 0.05, 0.5), D, { p: [-0.03, 0.01, -0.44] }), P(C(0.03, 0.03, 0.18, 14), D, { p: [0, 0.085, -0.04], r: [Math.PI / 2, 0, 0] }), P(B(0.045, 0.12, 0.05), D, { p: [0, -0.08, 0.06], r: [0.25, 0, 0] })); for (let i = 0; i < 6; i++) G.push(P(B(0.044, 0.016, 0.03), '#fff', { p: [0, 0.01, -0.24 - i * 0.075] })); G.push(P(C(0.025, 0.025, 0.004, 14), '#fff', { p: [0, 0.085, 0.052], r: [Math.PI / 2, 0, 0] })); }
@@ -29,7 +36,7 @@ const MUZ = { pistol: [0, 0.03, -0.24], smg: [0, 0.015, -0.46], shotgun: [0, 0.0
 export class ViewModel {
   constructor(camera) {
     this.root = new THREE.Group(); camera.add(this.root); this.models = {};
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.25 });
+    const mat = this.mat = realize(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.25 }));
     for (const g of GUNS) {
       const [a, b] = gun(g.id), o = new THREE.Group(), body = new THREE.Mesh(a, mat), glow = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ color: new THREE.Color(g.color).multiplyScalar(1.7) }));
       o.add(body, glow); o.muz = new THREE.Object3D(); o.muz.position.set(...MUZ[g.id]); o.add(o.muz); o.visible = false; this.root.add(o); this.models[g.id] = o; o.glow = glow;
