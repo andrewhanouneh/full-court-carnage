@@ -55,7 +55,7 @@ export const Zombies = {
     else if (d.perk) { this.up[d.perk] = (this.up[d.perk] || 0) + 1; if (d.perk === 'hp') { this.player.max += 45; this.player.hp = this.player.max; } if (d.perk === 'dmg') this.up.dmg += 0.75; UI.banner(d.name.toUpperCase(), d.sub, 'teal', 1.6); }
     else if (d.id === 'goose') { this.runStreak('goose'); }
     else {
-      const free = GUNS.map((_, i) => i).filter((i) => !this.owned[i]), r = Math.random(); this.audio.sfx('honk');
+      const free = GUNS.map((_, i) => i).filter((i) => !GUNS[i].court && !this.owned[i]), r = Math.random(); this.audio.sfx('honk');
       if (free.length && r < 0.4) { const i = pick(free); this.owned[i] = true; this.ammo[i] = GUNS[i].mag; this.selectGun(i); UI.banner(GUNS[i].name, 'It was under a tiny spare tyre', 'teal', 2); }
       else if (r < 0.6) { this.runStreak('rain'); UI.banner('BASKETBALLS', 'All of them, at once', 'teal', 2); } else if (r < 0.75) { this.runStreak('zamboni'); UI.banner('A ZAMBONI', 'How did that fit in there', 'teal', 2); } else if (r < 0.88) { z.cash += 2000; UI.banner('A WALLET', '$2000. Do not ask whose.', 'teal', 2); } else { this.rain('duck'); UI.banner('DUCKS', 'Just ducks', '', 2); }
     }

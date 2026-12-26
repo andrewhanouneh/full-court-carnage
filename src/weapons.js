@@ -1,3 +1,4 @@
+import { figure } from './sideline.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { realize } from './real.js';
@@ -9,7 +10,7 @@ const REAL = { '#1b1d2c': '#22232a', '#8f98b3': '#7d8088', '#e8ecf8': '#a9acb4',
 const P = (g, c, o = {}) => P0(g, REAL[c] || c, { m: SURF[c] ?? 3, ...o });
 
 export const GUNS = [
-  { id: 'pistol', name: 'THE SIXTH MAN', sfx: 'pistol', dmg: 31, rate: 6.5, mag: 14, spread: 0.008, reload: 1.05, kick: 0.028, auto: false, own: true, color: '#ffd98a' },
+  { id: 'pistol', name: 'THE SIXTH MAN • PISTOL', sfx: 'pistol', dmg: 31, rate: 6.5, mag: 14, spread: 0.008, reload: 1.05, kick: 0.028, auto: false, own: true, color: '#ffd98a' },
   { id: 'smg', name: 'FAST BREAK', sfx: 'smg', dmg: 15, rate: 14, mag: 36, spread: 0.024, reload: 1.5, kick: 0.012, auto: true, own: true, color: '#7dfcff' },
   { id: 'shotgun', name: 'DOUBLE DRIBBLE', sfx: 'shotgun', dmg: 13, pellets: 11, rate: 2.6, mag: 2, spread: 0.062, reload: 1.25, kick: 0.09, auto: false, price: 120, color: '#ffb04a' },
   { id: 'rail', name: 'FULL COURT PRESS', sfx: 'rail', dmg: 170, rate: 1.15, mag: 5, spread: 0.0008, reload: 1.9, kick: 0.07, auto: false, pierce: true, price: 220, color: '#c07bff', zoom: 30 },
@@ -17,6 +18,16 @@ export const GUNS = [
   // push: shoves whoever it hits (m/s at point blank). pin: seconds of being stapled to the floor. Both are applied in clowns.js.
   { id: 'blower', name: 'FOUL WIND', sfx: 'swish', dmg: 1.3, pellets: 7, rate: 7, mag: 42, spread: 0.1, reload: 1.7, kick: 0.006, auto: true, push: 9, price: 160, color: '#d8f2c0' },
   { id: 'stapler', name: 'THE PAPERWORK', sfx: 'smg', dmg: 14, pellets: 3, rate: 4.6, mag: 24, spread: 0.016, reload: 1.6, kick: 0.022, auto: true, pin: 1.4, price: 260, color: '#9fb4d8' },
+  { id:'bazooka', court:true, name:'BANKRUPTCY', sfx:'launcher', dmg:104, rate:1.4, mag:4, spread:0, reload:1.65, kick:.048, color:'#ff9326', hint:'Bank shots grow bigger' },
+  { id:'netbow', court:true, name:'NOTHING BUT NET', sfx:'swish', dmg:12, rate:1.8, mag:6, spread:0, reload:1.3, kick:.015, color:'#63faff', hint:'Bag a crowd, then switch to board' },
+  { id:'board', court:true, name:'BOARD OF EDUCATION', sfx:'swish', dmg:68, rate:2.1, mag:1, spread:0, reload:0, kick:.01, color:'#ff4264', hint:'Swat clowns and incoming pies' },
+  ...[
+    ['bus', 'TRAVELING VIOLATION', 'honk', 5, '#ffbc17', 'Unpack a bus down the lane'],
+    ['ankles', "GRANDMA'S ANKLES", 'bounce', 3, '#fdb7ee', 'Cross over to floor nearby clowns'],
+    ['chicken', 'TECHNICAL FOWL', 'squeak', 7, '#fff29a', 'Eject a crowd six metres ahead'],
+    ['clock', 'SHOT CLOCK', 'bounce', 4, '#ff4848', 'Toss a three-second bomb'],
+    ['inflatable', 'THE SIXTH MAN', 'boing', 8, '#50ffe9', 'Call an eight-second screen'],
+  ].map(([id,name,sfx,reload,color,hint])=>({id,name,sfx,reload,color,hint,court:true,special:true,mag:1,rate:2.8,spread:0,kick:.012})),
 ];
 
 const glove = '#b9bccb';
@@ -41,10 +52,36 @@ function gun(id) {
       P(B(0.045, 0.12, 0.055), D, { p: [0, -0.1, 0.03], r: [0.22, 0, 0] }), P(B(0.05, 0.002, 0.08), '#fff8ea', { p: [0, 0.083, -0.05], r: [0.07, 0, 0] }), ...[0, 1, 2].map((i) => P(B(0.036, 0.003, 0.004), D, { p: [0, 0.0845 + i * 0.0013, -0.03 - i * 0.018], r: [0.07, 0, 0] })));
     for (const x of [-1, 1]) G.push(P(B(0.004, 0.012, 0.32), '#fff', { p: [x * 0.028, 0.008, -0.14] }));
   }
+  if (['bazooka','netbow','board'].includes(id)) courtModel(id,L,G);
+  if (GUNS.find(g=>g.id===id).special) {
+    // Each power is carried as a tiny courtside toy on an illuminated base.
+    L.push(P(B(.19,.042,.22),D,{p:[0,-.044,-.106]}),P(B(.048,.115,.16),M,{p:[0,-.08,-.09]}));
+    G.push(P(B(.16,.006,.014),'#fff',{p:[0,-.026,-.009]}));
+    if(id==='bus'){
+      L.push(P(B(.19,.124,.09),'#d88126',{p:[0,.04,-.11]}));
+      for(const x of [-.068,.068]) L.push(P(B(.014,.13,.1),D,{p:[x,.04,-.11]}),P(B(.021,.022,.013),'#ffd228',{p:[x,.064,-.056]}));
+      L.push(P(T(.037,.008),D,{p:[0,.098,-.11]}));
+      G.push(P(B(.05,.026,.009),'#fff',{p:[0,.04,-.06]}));
+    }else if(id==='chicken'||id==='inflatable'){
+      const mini=figure(id).clone(), size=id==='chicken'?.043:.036;
+      L.push(mini.scale(size,size,size).rotateY(-.33).translate(0,-.021,-.12));
+    }else{
+      L.push(P(S(.083,24,16),id==='clock'?'#e64017':'#e480bd',{p:[0,.06,-.126]}));
+      for(const r of [[0,0,0],[0,1.57,0],[1.57,0,0]])L.push(P(T(.083,.0035),D,{p:[0,.06,-.126],r}));
+      if(id==='clock'){
+        L.push(P(B(.082,.065,.026),D,{p:[0,.064,-.044]}));
+        for(const y of [.044,.064,.084])G.push(P(B(.032,.006,.006),'#fff',{p:[0,y,-.028]}));
+        G.push(P(B(.006,.044,.006),'#fff',{p:[.016,.064,-.028]}));
+      }else{
+        for(const x of [-.035,.035]) L.push(P(T(.029,.004),'#ffd02a',{p:[x,.068,-.043]}));
+        L.push(P(B(.016,.004,.006),'#ffd02a',{p:[0,.068,-.043]}),P(S(.027),'#eee5f8',{p:[0,.15,-.15]}));
+      }
+    }
+  }
   L.push(...hand(0.0, -0.085, 0.05)); if (id !== 'pistol') L.push(...hand(-0.01, -0.055, id === 'launcher' ? -0.26 : -0.22, 0.4));
   return [merge(L), merge(G)];
 }
-const MUZ = { pistol: [0, 0.03, -0.24], smg: [0, 0.015, -0.46], shotgun: [0, 0.03, -0.55], rail: [0, 0.01, -0.7], launcher: [0, 0.03, -0.5], blower: [0, 0.01, -0.57], stapler: [0, 0.018, -0.38] };
+const MUZ = { bazooka:[0,0,-.54], netbow:[0,0,-.45], board:[0,0,-.26], pistol: [0, 0.03, -0.24], smg: [0, 0.015, -0.46], shotgun: [0, 0.03, -0.55], rail: [0, 0.01, -0.7], launcher: [0, 0.03, -0.5], blower: [0, 0.01, -0.57], stapler: [0, 0.018, -0.38] };
 
 export class ViewModel {
   constructor(camera) {
@@ -52,7 +89,7 @@ export class ViewModel {
     const mat = this.mat = realize(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.25 }));
     for (const g of GUNS) {
       const [a, b] = gun(g.id), o = new THREE.Group(), body = new THREE.Mesh(a, mat), glow = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ color: new THREE.Color(g.color).multiplyScalar(1.7) }));
-      o.add(body, glow); o.muz = new THREE.Object3D(); o.muz.position.set(...MUZ[g.id]); o.add(o.muz); o.visible = false; this.root.add(o); this.models[g.id] = o; o.glow = glow;
+      o.add(body, glow); o.muz = new THREE.Object3D(); o.muz.position.set(...(MUZ[g.id] || [0,0,-.24])); o.add(o.muz); o.visible = false; this.root.add(o); o.court=!!g.court; this.models[g.id] = o; o.glow = glow;
     }
     this.flash = new THREE.Mesh(merge([P(K(0.05, 0.22, 7), '#fff', { p: [0, 0, -0.1], r: [-Math.PI / 2, 0, 0] }), P(K(0.03, 0.26, 4), '#fff', { p: [0, 0, 0], r: [0, 0, Math.PI / 2] }), P(K(0.03, 0.26, 4), '#fff', { p: [0, 0, 0], r: [0, 0, -Math.PI / 2] }), P(K(0.03, 0.2, 4), '#fff')]), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc34d').multiplyScalar(5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.flash.visible = false; this.root.add(this.flash);
@@ -66,13 +103,257 @@ export class ViewModel {
   update(dt, s) {
     this.kick *= Math.exp(-13 * dt); this.swap = Math.max(0, this.swap - dt * 4.5); this.ft -= dt; const e = 1 - Math.exp(-10 * dt);
     this.sx += (THREE.MathUtils.clamp(-s.dx * 0.0016, -0.06, 0.06) - this.sx) * e; this.sy += (THREE.MathUtils.clamp(s.dy * 0.0016, -0.05, 0.05) - this.sy) * e;
-    const b = s.bob, a = s.ads, m = s.move * (1 - a * 0.85);
+    const b = s.bob, a = this.models[this.cur]?.court ? s.ads * .32 : s.ads, m = s.move * (1 - a * 0.85);
     const x = THREE.MathUtils.lerp(0.21, 0, a) + this.sx + Math.cos(b) * 0.014 * m, y = THREE.MathUtils.lerp(-0.2, -0.128, a) + this.sy - Math.abs(Math.sin(b)) * 0.016 * m - this.swap * 0.35 - s.sprint * 0.05;
     this.root.position.set(x, y, THREE.MathUtils.lerp(-0.42, -0.36, a) + this.kick * 0.06);
     const rl = s.reload > 0 ? Math.sin(s.reload * Math.PI) : 0;
     this.root.rotation.set(this.kick * 0.13 - rl * 0.75 - this.swap * 0.6 - s.sprint * 0.25, s.sprint * 0.5 + this.sx * 2, rl * 0.6 + this.sx * 3);
     for (const k in this.models) this.models[k].visible = !s.ball && k === this.cur; this.hands.visible = s.ball;
     if (s.ball) { this.root.position.set(this.sx * 1.5, -0.27 + this.sy + s.charge * 0.3 - Math.abs(Math.sin(b)) * 0.02 * s.move, -0.5 + s.charge * 0.05); this.root.rotation.set(s.charge * 0.5, 0, this.sx); const D = s.dr, o = D?.on || 0; this.hands.children.forEach((h, i) => { h.visible = o < 0.5 || (i ? -1 : 1) === D.side; }); if (o > 0) { this.root.position.x += o * (D.x * 0.33 - (D.x > 0 ? 0.17 : -0.17)); this.root.position.y += o * (-0.12 + Math.min(0.12, (D.h - 0.9) * 0.45)); this.root.rotation.x -= o * 0.45; } }
-    this.flash.visible = this.ft > 0 && !s.ball; if (this.flash.visible) this.flash.position.copy(this.models[this.cur].muz.position);
+    this.swing=Math.max(0,(this.swing||0)-dt);
+    if(this.swing && this.cur==='board' && !s.ball){
+      const arc=Math.sin(Math.PI*this.swing/.32);
+      this.root.position.x-=arc*.39;
+      this.root.rotation.z+=arc*1.1;
+      this.root.rotation.y+=arc*.52;
+    }
+    this.flash.visible = this.cur!=='board' &&  this.ft > 0 && !s.ball; if (this.flash.visible) this.flash.position.copy(this.models[this.cur].muz.position);
+  }
+}
+function courtModel(id, L, G) {
+  const H = Math.PI / 2,
+    TAU = Math.PI * 2;
+  const add = (g, c, p, r = [0, 0, 0], a = L) => a.push(P(g, c, { p, r }));
+  const glow = (g, c, p, r = [0, 0, 0]) => G.push(P(g, c, { p, r }));
+  const seg = (a, b, r1, r2, c, s = 8, t = L) => {
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      dz = b[2] - a[2],
+      l = Math.hypot(dx, dy, dz);
+    if (l < 1e-5) return;
+    const rx = Math.atan2(dz, dy),
+      rz = -Math.asin(Math.max(-1, Math.min(1, dx / l)));
+    add(C(r1, r2, l, s), c, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [rx, 0, rz], t);
+  };
+  const ball = (x, y, z, r, col = '#d94a16') => {
+    add(S(r), col, [x, y, z]);
+    const st = r * 0.048,
+      sr = r * 1.005,
+      ox = r * 0.52,
+      cr = r * 0.855;
+    add(T(sr, st, 6, 24), '#141414', [x, y, z], [H, 0, 0]);
+    add(T(sr, st, 6, 24), '#141414', [x, y, z], [0, H, 0]);
+    add(T(cr, st, 6, 24), '#141414', [x - ox, y, z], [0, H, 0]);
+    add(T(cr, st, 6, 24), '#141414', [x + ox, y, z], [0, H, 0]);
+  };
+  const net = (cx, cy, cz, rs, h, n, th, c = '#f4f6f8') => {
+    const rows = rs.length - 1;
+    const pt = (row, i) => {
+      const a = ((i + (row % 2) * 0.5) * TAU) / n,
+        r = rs[row];
+      return [cx + Math.cos(a) * r, cy - (h * row) / rows, cz + Math.sin(a) * r];
+    };
+    for (let row = 0; row < rows; row++)
+      for (let i = 0; i < n; i++) {
+        const p0 = pt(row, i),
+          j = row % 2 ? i : (i + n - 1) % n,
+          k = row % 2 ? (i + 1) % n : i;
+        seg(p0, pt(row + 1, j), th, th, c, 5);
+        seg(p0, pt(row + 1, k), th, th, c, 5);
+      }
+  };
+  if (id === 'bazooka') {
+    const cy = 0.046;
+    ball(0, cy, 0.062, 0.057, '#ff7814');
+    add(T(0.057, 0.004, 6, 24), '#ffc644', [0, cy, 0.077]);
+    add(C(0.068, 0.056, 0.044, 18), '#232830', [0, cy, 0.052], [H, 0, 0]);
+    add(C(0.054, 0.048, 0.014, 16), '#0e1014', [0, cy, 0.068], [H, 0, 0]);
+    add(C(0.065, 0.065, 0.018, 18), '#f5c418', [0, cy, 0.024], [H, 0, 0]);
+    add(C(0.067, 0.067, 0.008, 18), '#1b1f26', [0, cy, 0.014], [H, 0, 0]);
+    add(C(0.062, 0.062, 0.348, 20), '#ff5c0a', [0, cy, -0.16], [H, 0, 0]);
+    add(C(0.0635, 0.0635, 0.012, 20), '#f4f6f8', [0, cy, -0.042], [H, 0, 0]);
+    add(C(0.0635, 0.0635, 0.012, 20), '#f4f6f8', [0, cy, -0.066], [H, 0, 0]);
+    add(C(0.067, 0.067, 0.022, 18), '#232830', [0, cy, -0.155], [H, 0, 0]);
+    add(C(0.068, 0.068, 0.024, 18), '#232830', [0, cy, -0.326], [H, 0, 0]);
+    add(B(0.005, 0.022, 0.092), '#f4f6f8', [-0.062, cy + 0.01, -0.24]);
+    add(B(0.006, 0.01, 0.072), '#1b1f26', [-0.063, cy + 0.01, -0.24]);
+    for (const a of [0.65, 3.7, 5.5]) {
+      const rx = Math.cos(a) * 0.074,
+        ry = cy + Math.sin(a) * 0.074;
+      seg([rx, ry, -0.325], [rx, ry, -0.464], 0.006, 0.006, '#2c323c', 6);
+      add(B(0.012, 0.012, 0.024), '#ff5c0a', [rx, ry, -0.395]);
+    }
+    ball(0, 0.048, -0.414, 0.073, '#d94814');
+    add(T(0.082, 0.01, 6, 24), '#e01c22', [0, 0.048, -0.462]);
+    add(B(0.036, 0.018, 0.026), '#b8141c', [0, 0.132, -0.456]);
+    add(B(0.036, 0.018, 0.026), '#b8141c', [0, -0.036, -0.456]);
+    const nPt = (row, i) => {
+      const a = ((i + (row % 2) * 0.5) * TAU) / 8,
+        r = [0.08, 0.072, 0.068][row],
+        z = [-0.464, -0.494, -0.524][row];
+      return [Math.cos(a) * r, 0.048 + Math.sin(a) * r, z];
+    };
+    for (let row = 0; row < 2; row++)
+      for (let i = 0; i < 8; i++) {
+        const p0 = nPt(row, i),
+          j = row % 2 ? i : (i + 7) % 8,
+          k = row % 2 ? (i + 1) % 8 : i;
+        seg(p0, nPt(row + 1, j), 0.0018, 0.0018, '#f4f6f8', 5);
+        seg(p0, nPt(row + 1, k), 0.0018, 0.0018, '#f4f6f8', 5);
+      }
+    add(B(0.024, 0.024, 0.026), '#c99632', [-0.064, 0.056, -0.145]);
+    seg([-0.064, 0.056, -0.145], [-0.088, 0.082, -0.135], 0.0085, 0.0085, '#d4a23a', 8);
+    const gc = [-0.092, 0.086, -0.132],
+      gn = [-0.276, 0.302, 0.912],
+      gx = [0.961, 0.087, 0.262],
+      gy = [0, 0.949, -0.315];
+    const gp = (u, v, d) => [
+      gc[0] + gx[0] * u + gy[0] * v + gn[0] * d,
+      gc[1] + gx[1] * u + gy[1] * v + gn[1] * d,
+      gc[2] + gx[2] * u + gy[2] * v + gn[2] * d,
+    ];
+    add(C(0.029, 0.027, 0.018, 16), '#232830', gc, [1.25, 0, 0.28]);
+    add(C(0.025, 0.025, 0.003, 16), '#f6f8fa', gp(0, 0, 0.0085), [1.25, 0, 0.28]);
+    add(T(0.028, 0.0045, 6, 24), '#d9a73e', gp(0, 0, 0.009), [-0.32, -0.28, 0]);
+    for (let i = 0; i < 7; i++) {
+      const ang = 2.65 - i * 0.58,
+        tc = i < 3 ? '#22c55e' : i < 5 ? '#facc15' : '#ef4444';
+      add(B(0.0035, 0.006, 0.002), tc, gp(Math.cos(ang) * 0.018, Math.sin(ang) * 0.018, 0.0105), [
+        -0.32,
+        -0.28,
+        ang - H,
+      ]);
+    }
+    add(B(0.019, 0.0032, 0.002), '#141414', gp(0.0055, 0.0045, 0.0118), [-0.32, -0.28, 0.65]);
+    add(S(0.0042), '#d9a73e', gp(0, 0, 0.012));
+    glow(T(0.0225, 0.0018, 6, 24), '#ffffff', gp(0, 0, 0.0104), [-0.32, -0.28, 0]);
+    add(C(0.02, 0.02, 0.125, 12), '#2b313a', [-0.062, -0.004, -0.225], [H, 0, 0]);
+    add(C(0.022, 0.022, 0.014, 12), '#ff5c0a', [-0.062, -0.004, -0.168], [H, 0, 0]);
+    seg([-0.062, -0.004, -0.16], [-0.066, 0.052, -0.145], 0.005, 0.005, '#1a1e24', 6);
+    add(B(0.006, 0.018, 0.014), '#232830', [-0.022, 0.114, -0.21]);
+    add(B(0.006, 0.018, 0.014), '#232830', [0.022, 0.114, -0.21]);
+    add(B(0.062, 0.04, 0.005), '#cde2f2', [0, 0.136, -0.21]);
+    add(B(0.066, 0.005, 0.008), '#232830', [0, 0.157, -0.21]);
+    add(B(0.066, 0.005, 0.008), '#232830', [0, 0.115, -0.21]);
+    glow(B(0.024, 0.003, 0.003), '#ffffff', [0, 0.146, -0.207]);
+    glow(B(0.024, 0.003, 0.003), '#ffffff', [0, 0.126, -0.207]);
+    glow(B(0.003, 0.02, 0.003), '#ffffff', [-0.0105, 0.136, -0.207]);
+    glow(B(0.003, 0.02, 0.003), '#ffffff', [0.0105, 0.136, -0.207]);
+    glow(B(0.012, 0.004, 0.088), '#e8f0f8', [0, 0.11, -0.095]);
+    add(B(0.032, 0.092, 0.038), '#1c2026', [0, -0.072, 0.044], [0.22, 0, 0]);
+    add(B(0.035, 0.056, 0.024), '#ff5c0a', [0, -0.074, 0.044], [0.22, 0, 0]);
+    add(B(0.01, 0.024, 0.008), '#facc15', [0, -0.04, 0.008], [0.3, 0, 0]);
+    add(B(0.018, 0.005, 0.048), '#232830', [0, -0.058, 0.014]);
+    add(B(0.03, 0.016, 0.145), '#232830', [0, -0.018, -0.22]);
+    add(C(0.018, 0.02, 0.078, 10), '#1c2026', [0, -0.055, -0.22], [-0.1, 0, 0]);
+    add(C(0.02, 0.02, 0.012, 10), '#ff5c0a', [0, -0.055, -0.22], [-0.1, 0, 0]);
+  } else if (id === 'netbow') {
+    add(B(0.032, 0.088, 0.038), '#1c2026', [0, -0.074, 0.046], [0.25, 0, 0]);
+    add(B(0.035, 0.052, 0.024), '#d8a05a', [0, -0.074, 0.046], [0.25, 0, 0]);
+    add(B(0.01, 0.022, 0.008), '#dc2626', [0, -0.04, 0.01], [0.3, 0, 0]);
+    add(B(0.018, 0.005, 0.046), '#232830', [0, -0.056, 0.016]);
+    add(B(0.046, 0.032, 0.405), '#d8a05a', [0, 0.006, -0.146]);
+    add(B(0.024, 0.033, 0.34), '#b57530', [0, 0.006, -0.15]);
+    add(B(0.004, 0.007, 0.33), '#f4f6f8', [-0.024, 0.006, -0.155]);
+    add(B(0.009, 0.01, 0.32), '#1f242c', [-0.016, 0.024, -0.185]);
+    add(B(0.009, 0.01, 0.32), '#1f242c', [0.016, 0.024, -0.185]);
+    add(B(0.04, 0.054, 0.118), '#232830', [0, -0.048, -0.22]);
+    for (const z of [-0.185, -0.22, -0.255]) add(B(0.042, 0.056, 0.009), '#eef2f6', [0, -0.048, z]);
+    add(B(0.01, 0.012, 0.042), '#9aa4b2', [-0.027, 0.015, -0.072]);
+    add(C(0.005, 0.005, 0.014, 8), '#d4a23a', [-0.028, 0.015, -0.058], [0, 0, H]);
+    add(B(0.086, 0.042, 0.042), '#cc1f26', [0, 0.016, -0.352]);
+    add(B(0.096, 0.028, 0.026), '#22262e', [0, 0.016, -0.352]);
+    for (const s of [-1, 1]) {
+      const pts = [
+        [s * 0.038, 0.016, -0.352],
+        [s * 0.112, 0.024, -0.386],
+        [s * 0.186, 0.034, -0.332],
+        [s * 0.236, 0.042, -0.252],
+        [s * 0.246, 0.048, -0.214],
+      ];
+      const rads = [0.015, 0.013, 0.011, 0.009, 0.008];
+      for (let i = 0; i < 4; i++) {
+        seg(pts[i], pts[i + 1], rads[i + 1], rads[i], '#1b1f26', 8);
+        seg(
+          [pts[i][0], pts[i][1] + 0.004, pts[i][2] + 0.005],
+          [pts[i + 1][0], pts[i + 1][1] + 0.004, pts[i + 1][2] + 0.005],
+          rads[i + 1] * 0.65,
+          rads[i] * 0.65,
+          '#dda660',
+          6,
+        );
+      }
+      add(C(0.015, 0.015, 0.01, 12), '#dc2626', pts[4]);
+      add(C(0.005, 0.005, 0.018, 8), '#e0b341', pts[4]);
+      seg(pts[4], [0, 0.032, -0.068], 0.0024, 0.0024, '#eef2f6', 6);
+      seg([pts[3][0], pts[3][1] - 0.004, pts[3][2]], [-s * 0.024, 0.006, -0.318], 0.0017, 0.0017, '#9aa4b2', 5);
+    }
+    add(B(0.028, 0.016, 0.02), '#4a2e1b', [0, 0.032, -0.068]);
+    ball(0, 0.052, -0.104, 0.03, '#e05318');
+    add(B(0.026, 0.018, 0.038), '#b8141c', [0, 0.062, -0.376]);
+    seg([-0.024, 0.022, -0.358], [-0.012, 0.064, -0.382], 0.006, 0.006, '#232830', 6);
+    seg([0.024, 0.022, -0.358], [0.012, 0.064, -0.382], 0.006, 0.006, '#232830', 6);
+    add(T(0.068, 0.0085, 6, 24), '#e01e26', [0, 0.068, -0.452], [H, 0, 0]);
+    for (let i = 0; i < 8; i++) {
+      const a = (i * TAU) / 8;
+      add(C(0.003, 0.003, 0.009, 6), '#b8141c', [Math.cos(a) * 0.066, 0.061, -0.452 + Math.sin(a) * 0.066]);
+    }
+    net(0, 0.064, -0.452, [0.065, 0.051, 0.039, 0.042], 0.118, 8, 0.0022);
+    seg([-0.016, 0.036, -0.325], [-0.016, 0.094, -0.325], 0.0035, 0.0035, '#232830', 6);
+    seg([0.016, 0.036, -0.325], [0.016, 0.094, -0.325], 0.0035, 0.0035, '#232830', 6);
+    add(T(0.024, 0.0035, 6, 24), '#232830', [0, 0.112, -0.325]);
+    glow(S(0.0045), '#ffffff', [0, 0.112, -0.325]);
+    glow(B(0.004, 0.006, 0.145), '#ffffff', [-0.024, 0.02, -0.175]);
+    glow(B(0.024, 0.004, 0.004), '#e8f0f8', [0, 0.039, -0.348]);
+  } else if (id === 'board') {
+    seg([0, -0.087, 0.072], [0, -0.034, -0.412], 0.014, 0.014, '#546070', 12);
+    add(C(0.022, 0.018, 0.015, 12), '#1c2026', [0, -0.087, 0.07], [H - 0.11, 0, 0]);
+    add(C(0.015, 0.015, 0.004, 12), '#ff5a14', [0, -0.088, 0.077], [H - 0.11, 0, 0]);
+    seg([0, -0.086, 0.062], [0, -0.075, -0.036], 0.018, 0.018, '#1b1f26', 12);
+    for (const z of [0.048, 0.024, 0, -0.024])
+      add(T(0.0185, 0.0025, 6, 18), '#f2f4f7', [0, -0.085 + (0.05 - z) * 0.111, z]);
+    seg([0, -0.062, -0.16], [0, -0.048, -0.28], 0.018, 0.018, '#1b1f26', 12);
+    for (const z of [-0.172, -0.268]) add(T(0.019, 0.003, 6, 18), '#ff5a14', [0, -0.055 + (-0.22 - z) * 0.111, z]);
+    add(B(0.044, 0.036, 0.046), '#2b313c', [0, -0.034, -0.412]);
+    const bo = [0.01, 0.068, -0.405],
+      rx = -0.15,
+      ry = -0.32,
+      br = [rx, ry, 0];
+    const cx = Math.cos(rx),
+      sx = Math.sin(rx),
+      cy = Math.cos(ry),
+      sy = Math.sin(ry);
+    const bp = (lx, ly, lz) => {
+      const x1 = lx * cy + lz * sy,
+        z1 = -lx * sy + lz * cy;
+      return [bo[0] + x1, bo[1] + ly * cx - z1 * sx, bo[2] + ly * sx + z1 * cx];
+    };
+    const bBox = (w, h, d, c, lx, ly, lz, a = L) => add(B(w, h, d), c, bp(lx, ly, lz), br, a);
+    const bRect = (w, h, t, d, c, lx, ly, lz, a = L) => {
+      bBox(w, t, d, c, lx, ly + (h - t) / 2, lz, a);
+      bBox(w, t, d, c, lx, ly - (h - t) / 2, lz, a);
+      bBox(t, h - 2 * t, d, c, lx - (w - t) / 2, ly, lz, a);
+      bBox(t, h - 2 * t, d, c, lx + (w - t) / 2, ly, lz, a);
+    };
+    seg([0, -0.034, -0.412], bp(-0.072, 0.04, -0.018), 0.008, 0.009, '#343c48', 8);
+    seg([0, -0.034, -0.412], bp(0.072, 0.04, -0.018), 0.008, 0.009, '#343c48', 8);
+    bBox(0.088, 0.066, 0.052, '#2a303a', 0, 0.004, -0.036);
+    bBox(0.074, 0.052, 0.012, '#7a8696', 0, 0.004, -0.064);
+    bBox(0.232, 0.15, 0.01, '#cde2f0', 0, 0, 0);
+    bRect(0.244, 0.162, 0.009, 0.018, '#39424e', 0, 0, 0);
+    bBox(0.248, 0.02, 0.024, '#1d4ed8', 0, -0.079, 0.002);
+    bBox(0.02, 0.04, 0.024, '#1d4ed8', -0.116, -0.064, 0.002);
+    bBox(0.02, 0.04, 0.024, '#1d4ed8', 0.116, -0.064, 0.002);
+    bRect(0.214, 0.132, 0.006, 0.003, '#ffffff', 0, 0.002, 0.0068);
+    bRect(0.086, 0.064, 0.0075, 0.0035, '#ffffff', 0, 0.002, 0.0076);
+    bBox(0.03, 0.024, 0.009, '#b91c1c', 0, -0.035, 0.01);
+    const hc = bp(0, -0.034, 0.058);
+    seg(bp(0, -0.035, 0.012), [hc[0], hc[1], hc[2] - 0.034], 0.006, 0.007, '#cc1c1c', 6);
+    add(T(0.035, 0.0046, 6, 24), '#e61e24', hc, [H, 0, 0]);
+    net(hc[0], hc[1] - 0.003, hc[2], [0.033, 0.025, 0.019, 0.021], 0.056, 8, 0.0015);
+    bBox(0.228, 0.005, 0.004, '#ffffff', 0, 0.079, 0.0085, G);
+    bBox(0.005, 0.042, 0.004, '#e8f0f8', -0.118, 0.042, 0.0085, G);
+    bBox(0.005, 0.042, 0.004, '#e8f0f8', 0.118, 0.042, 0.0085, G);
+    bBox(0.072, 0.003, 0.002, '#ffffff', 0, 0.031, 0.0098, G);
   }
 }

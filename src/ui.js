@@ -6,7 +6,7 @@ export const UI = {
   score(a, b, q, clock) { set('sYou', a); set('sClown', b); set('sQ', q); set('sClock', clock); },
   hp(v, max) { $('hpFill').style.width = Math.max(0, (v / max) * 100) + '%'; $('hpFill').classList.toggle('low', v / max < 0.35); set('hpNum', Math.max(0, Math.ceil(v))); },
   ammo(name, a, m, note) { set('gunName', name); set('ammoNow', a); set('ammoMax', m); set('gunNote', note || ''); },
-  slots(guns, cur) { const h = guns.map((g, i) => (g ? `<i class="${i === cur ? 'on' : ''}">${i + 1}</i>` : '')).join(''); if (this._s !== h) $('slots').innerHTML = this._s = h; },
+  slots(guns, cur) { const h = guns.map((g, i) => (g ? `<i class="${i === cur ? 'on' : ''}">${'1234567890ZXBNM'[i]}</i>` : '')).join(''); if (this._s !== h) $('slots').innerHTML = this._s = h; },
   tokens(n, life, next) { set('tok', n); $('eggFill').style.width = (next ? Math.min(100, ((life - next.prev) / (next.at - next.prev)) * 100) : 100) + '%'; set('eggNext', next ? `Next absurdity in ${Math.max(0, next.at - life)}` : 'Every absurdity unlocked'); },
   lives(n) { set('lives', n === null ? '' : 'Timeouts left: ' + n); },
   heat(h, fire) { const e = $('heat'); e.style.setProperty('--h', h / 5); e.classList.toggle('fire', fire); set('heatTxt', fire ? 'ON FIRE' : h ? `HEAT x${(1 + h * 0.2).toFixed(1)}` : 'HEAT'); },
