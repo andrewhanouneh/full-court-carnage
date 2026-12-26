@@ -150,7 +150,15 @@ export const Arcade = {
     else { const b = this.bet; b.left -= dt; this.goal(`Side bet: ${b.t}${b.n > 1 ? ` (${b.have}/${b.n})` : ''}   ${Math.ceil(b.left)}s`); if (b.left <= 0) { this.bet = null; this.betT = rnd(12, 18); } }
     if (this.mode === 'match' && !this.net.on && !this.boss && (this.goldT = (this.goldT ?? 26) - dt) <= 0) { this.goldT = rnd(34, 48); const s = pick(this.arena.spawns), c = this.spawn('grunt', new V3(s.x, 0, s.z)); c.gold = 16; c.hawk = false; c.speed = 5; c.hp = c.max = 70; c.c.mat.color.set('#ffc832').multiplyScalar(2.2); this.tipT = 3; this.tipX = 'Golden clown! Pop him before he gets away.'; this.sfxAt('laugh', c.pos, 1, 1.4); }
   },
-  tips() { if ((this.save.games || 0) > 2 || this.mode !== 'match' || this.quarter) return ''; const a = this.time; return a < 5 ? 'Shoot clowns. Score baskets on the teal hoop.' : a < 10 ? `${L(this, 'jump')} twice to double jump. Land on their heads.` : a < 15 ? 'Glowing balls floating around are power-ups' : a < 21 && this.holding ? 'Close to the teal hoop? Press the dunk button.' : ''; },
+  tips() {
+    if(this.mode==='match' && !this.net.on && !this.quarter && this.time<16){
+      if(this.time<4) return this.input.pad||this.input.touch ? 'Swap to try eight new court weapons' : '8 Bazooka   /   9 Net crossbow   /   0 Backboard';
+      if(this.time<8) return 'Net a crowd. Swat it with the board.';
+      if(this.input.pad||this.input.touch) return 'Cycle to the bus, crossover, referee, bomb and teammate. Score to refill.';
+      if(this.time<12) return 'Z Bus   /   X Crossover   /   B Referee chicken';
+      return 'N Shot clock   /   M Sixth man   /   Score to refill';
+    }
+    if ((this.save.games || 0) > 2 || this.mode !== 'match' || this.quarter) return ''; const a = this.time; return a < 5 ? 'Shoot clowns. Score baskets on the teal hoop.' : a < 10 ? `${L(this, 'jump')} twice to double jump. Land on their heads.` : a < 15 ? 'Glowing balls floating around are power-ups' : a < 21 && this.holding ? 'Close to the teal hoop? Press the dunk button.' : ''; },
   /** Everything worth reacting to goes through here as well as to career progress. */
   onEvent(n, d) { this.arc?.on?.(this, n, d); const b = this.bet; if (b && b.f(n, d) && ++b.have >= b.n) { this.bet = null; this.betT = rnd(12, 18); this.earn(45, 'BET WON'); UI.banner('BET WON', this.isClient() ? '+45 tokens' : '+45 tokens and a power-up', 'teal', 1.8); this.audio.sfx('unlock'); const f = this.player; this.randomDrop(f.pos.x - Math.sin(f.yaw) * 3.5, f.pos.z - Math.cos(f.yaw) * 3.5); } },
   ballBack() { const b = this.ball; if (b.state !== 'free' || this.holding || this.isClient()) return; b.state = 'return'; b.ret = b.by = null; b.life = 1.6; },

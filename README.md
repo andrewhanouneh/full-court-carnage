@@ -44,7 +44,7 @@ It starts gentle and climbs all game: clowns get faster, tougher and more varied
 | C | Slide. In the air: belly flop. With the ball: crossover (sideways), step back (back), spin (forward) |
 | F | Dunk, from the floor or the air, when you are near the teal hoop. Keep holding to hang on the rim |
 | Mouse | Aim and fire. Right click aims down sights |
-| 1 to 7, wheel | Swap guns |
+| 1 to 7, wheel | Choose a regular weapon or cycle all equipped gear |
 | E | Grab or drop the ball |
 | Hold and release click with the ball | Jump shot. Release in the green |
 | Jump, then click near the rim | Dunk, with a shockwave |
@@ -54,6 +54,21 @@ It starts gentle and climbs all game: clowns get faster, tougher and more varied
 | P or Esc | Pause |
 
 Gamepads and touch screens work too.
+
+### Court specials in solo Tip Off
+
+Start with the basketball bazooka. Use the wheel, controller swap button or touch swap to cycle gear. Score at the teal hoop to refill everything, or reload an individual weapon.
+
+| Key | Gear | Play |
+| --- | --- | --- |
+| 8 | Bankruptcy | Bank the basketball off the court or walls twice for a bigger blast. |
+| 9 | Nothing But Net | Wrap a group of clowns in one shot. |
+| 0 | Board of Education | Launch netted clowns, return incoming pies or swat a live Shot Clock bomb. |
+| Z | Traveling Violation | Unpack a school bus and clear a lane. |
+| X | Grandma's Ankles | Cross over to the right, or hold left to reverse. Nearby clowns fall over. |
+| B | Technical Fowl | Drop a referee chicken six metres ahead. It ejects regular clowns and damages bosses. |
+| N | Shot Clock | Toss a bouncing bomb. Watch the countdown and listen for the buzzer. |
+| M | The Sixth Man | Call an inflatable teammate to block projectiles and set screens for eight seconds. |
 
 ### Zombies
 

@@ -10,6 +10,7 @@ import { ARENAS, buildArena } from './arenas.js';
 import { EGGS } from './eggs.js';
 import { Clown, TYPES, pieGeo, makeClown, poseClown, stump, gib } from './clowns.js';
 import { Ball, HOOPS, RIM_Y, BR, makeHoop } from './ball.js';
+import { fireCourt, tickCourt, bank } from './court.js';
 import { GUNS, ViewModel } from './weapons.js';
 import { FX, PARTY } from './fx.js';
 import { setLook, realize, realizeTree } from './real.js';
@@ -114,7 +115,7 @@ class Game {
     UI.show('menu');
   }
   legend() {
-    const L = (a) => this.input.label(a), p = this.input.pad; $('keys').innerHTML = [[p ? 'Left stick' : 'WASD', 'move'], [p ? 'Right stick' : 'Mouse', 'aim'], [L('fire'), 'fire'], [L('sprint'), 'sprint'], [L('jump') + ' x2', 'double jump'], ['Land on heads', 'bonk'], [L('slide'), 'slide, or belly flop in the air'], [p ? L('swap') : '1-5', 'guns'], [L('reload'), 'reload'], [L('use'), 'grab / drop ball'], ['Hold ' + L('fire'), 'jump shot'], [p ? L('reload') : 'F', 'dunk'], [L('slide') + ' with the ball', 'crossover, step back, spin'], [L('alt'), 'aim / bean'], [L('whistle'), 'whistle for ball'], [L('streak'), 'streak reward']].map(([k, v]) => `<span><b>${k}</b> ${v}</span>`).join('');
+    const L = (a) => this.input.label(a), p = this.input.pad; $('keys').innerHTML = [[p ? 'Left stick' : 'WASD', 'move'], [p ? 'Right stick' : 'Mouse', 'aim'], [L('fire'), 'fire'], [L('sprint'), 'sprint'], [L('jump') + ' x2', 'double jump'], ['Land on heads', 'bonk'], [L('slide'), 'slide, or belly flop in the air'], [p ? L('swap') : '1-9, 0, Z X B N M', 'weapons'], [L('reload'), 'reload'], [L('use'), 'grab / drop ball'], ['Hold ' + L('fire'), 'jump shot'], [p ? L('reload') : 'F', 'dunk'], [L('slide') + ' with the ball', 'crossover, step back, spin'], [L('alt'), 'aim / bean'], [L('whistle'), 'whistle for ball'], [L('streak'), 'streak reward']].map(([k, v]) => `<span><b>${k}</b> ${v}</span>`).join('');
     $('skip').textContent = this.input.touch ? 'Skip' : `Skip (${p ? L('jump') : 'Space'})`;
   }
   /** Drive every menu with a controller: spatial focus, confirm, back. */
@@ -144,7 +145,12 @@ class Game {
   }
   newMatch(mode = 'match', arena) {
     this.track('start'); this.wk = null; this.eggT = 0; this.eggQ.length = 0; this.mode = mode; this.arc = ARC[mode] || null; this.mercy = 0; this.el = 0; this.bet = null; this.betT = this.save.games ? 16 : 45; this.goldT = 26; this.tipT = 0; this.god = false; const ids = ['pier', 'bigtop', 'canyon', 'moon', 'market']; this.arenaPick = arena || this.arc?.arena || (mode === 'match' ? '' : mode === 'zombies' ? ids[(this.save.zn = ((this.save.zn ?? -1) + 1) % ids.length)] : pick(ids)); this.pts = 0; for (const m of this.net.mates.values()) { m.pts = 0; m.kills = 0; } this.sendAll({ t: 'start', mode, a: this.arenaPick, d: this.save.diff });
-    this.diff = DIFF[this.isClient() ? this.netDiff : this.save.diff] || DIFF.starter; this.score = [0, 0]; this.tokens = 0; this.up = {}; this.owned = GUNS.map((g) => !!g.own); this.gun = 0; this.lives = this.diff.lives; this.endless = false; this.bossDone = false;
+    this.diff = DIFF[this.isClient() ? this.netDiff : this.save.diff] || DIFF.starter; this.score = [0, 0]; this.tokens = 0; this.up = {}; this.owned = GUNS.map((g) => !!g.own); this.gun = 0;
+    if(mode==='match' && !this.net.on){
+      GUNS.forEach((g,i)=>{ if(g.court) this.owned[i]=true; });
+      this.gun=GUNS.findIndex(g=>g.id==='bazooka');
+    }
+    this.lives = this.diff.lives; this.endless = false; this.bossDone = false;
     this.stats = { kills: 0, heads: 0, makes: 0, att: 0, perfect: 0, dunks: 0, threes: 0, tokens: 0 }; this.kstreak = 0; this.ready = null; this.heat = 0; this.fire = 0; this.runMakes = 0; this.startQuarter(0);
   }
   startQuarter(q) {
@@ -200,7 +206,7 @@ class Game {
   dmgMul() { return (1 + this.heat * 0.2) * (1 + 0.2 * (this.up.dmg || 0)) * (this.fire > 0 ? 1.5 : 1); }
   refreshHud() {
     const p = this.player, g = GUNS[this.gun], c = Math.max(0, Math.ceil(this.clock)); const Z = this.mode === 'zombies' && this.z, V = this.mode === 'versus', A = this.arc && this.state === 'play' ? this.arcHud() : null, ck = A ? A.ck : Z ? 'R ' + Z.round : this.boss ? 'BOSS' : `${(c / 60) | 0}:${String(c % 60).padStart(2, '0')}`, qn = A ? A.q : Z ? (Z.wait > 0 && Z.round ? 'Shop' : 'Round') : V ? 'Duel' : QN[Math.min(this.quarter, 4)]; if (V) this.score = [this.pts, Math.max(0, ...[...this.net.mates.values()].map((m) => m.pts))]; UI.score(A ? A.ab[0] : Z ? this.stats.kills : this.score[0], A ? A.ab[1] : Z ? Z.left : this.score[1], qn, ck); UI.hp(p.hp, p.max); UI.lives(this.net.on || (this.arc && this.lives > 20) ? null : Math.max(0, this.lives));
-    if (this.holding) UI.ammo('BASKETBALL', '1', 'swish', 'Hold and release in the green'); else UI.ammo(g.name, this.fire > 0 || this.pw.ammo > 0 ? '∞' : this.ammo[this.gun], g.mag, this.rl > 0 ? 'Reloading' : '');
+    if (this.holding) UI.ammo('BASKETBALL', '1', 'swish', 'Hold and release in the green'); else if(g.id==='board') UI.ammo(g.name,'∞','MELEE',g.hint); else UI.ammo(g.name, this.fire > 0 || this.pw.ammo > 0 ? '∞' : this.ammo[this.gun], g.mag, this.rl > 0 ? 'Reloading' : g.special && !this.ammo[this.gun] ? 'Reload or score a basket' : g.hint || '');
     UI.slots(this.owned, this.gun); const i = EGGS.findIndex((e) => e.threshold > this.save.life); UI.tokens(Z ? '$' + Z.cash : this.tokens, this.save.life, i < 0 ? null : { at: EGGS[i].threshold, prev: i ? EGGS[i - 1].threshold : 0 }); UI.heat(this.heat, this.fire > 0);
     const nx = STREAKS.find((s) => s.n > this.kstreak); UI.streak(this.ready ? `${this.input.touch ? 'STREAK' : this.input.label('streak')}: ${this.ready.name}` : nx ? `${nx.n - this.kstreak} more for ${nx.name}` : 'Goose tamer', this.ready);
     const a = this.arena.setScore; if (a && this._js !== ck + this.score) { this._js = ck + this.score; a.call(this.arena, this.score[0], this.score[1], ck, qn); }
@@ -211,9 +217,13 @@ class Game {
   aimDir(spread = 0) { const d = new V3(0, 0, -1).applyQuaternion(this.cam.quaternion); if (spread) { d.x += rnd(-1, 1) * spread; d.y += rnd(-1, 1) * spread; d.z += rnd(-1, 1) * spread; d.normalize(); } return d; }
   fireGun() {
     const g = GUNS[this.gun], p = this.player; if (this.rl > 0) { if (g.id === 'shotgun' && this.ammo[this.gun] > 0) this.rl = 0; else return; }
-    const free = this.fire > 0 || this.pw.ammo > 0; if (!free && this.ammo[this.gun] <= 0) { this.audio.sfx('empty'); this.reload(); return; }
+    if(g.special && this.streakObjs.some(o=>o.special===g.id)) {
+      UI.add(g.name+' STILL IN PLAY','t'); return;
+    }
+    const free = g.id==='board' || this.fire > 0 || this.pw.ammo > 0; if (!free && this.ammo[this.gun] <= 0) { this.audio.sfx('empty'); this.reload(); return; }
     this.fcd = 1 / g.rate / (this.pw.ammo > 0 ? 1.4 : 1); if (!free) this.ammo[this.gun]--; this.audio.sfx(g.sfx, { rate: rnd(0.96, 1.05) }); this.vm.fire(g.kick, g.pellets ? 1.7 : 1); p.pitch = clamp(p.pitch + g.kick * (1 - p.ads * 0.35), -1.5, 1.5); p.yaw += rnd(-1, 1) * g.kick * 0.3; this.shake(g.kick * 1.4);
     const muz = this.vm.muzzle(new V3()); this.fx.flash(muz, g.color, 14); const o = this.cam.getWorldPosition(new V3());
+    if(g.court) return fireCourt(this,g,muz,o);
     if (g.proj) { const v = this.aimDir().multiplyScalar(27); v.y += 2; const m = new THREE.Mesh(pieGeo, this.pieMat ||= new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#552233' })); m.position.copy(muz); m.scale.setScalar(1.2); this.scene.add(m); this.shots.push({ m, v, mine: true, life: 4, dmg: g.dmg * this.dmgMul(), gid: g.id }); if (this.net.on) { const q = { t: 'ps', p: muz.toArray(), v: v.toArray() }; if (this.net.host) this.sendAll(q); else this.net.send(q); } return; }
     const move = Math.hypot(p.vel.x, p.vel.z) / 8, sp = g.spread * lerp(1 + move, 0.35, g.pellets ? p.ads * 0.4 : p.ads) * (p.ground ? 1 : 1.5); const hits = new Map(); let any = false;
     for (let k = 0; k < (g.pellets || 1); k++) {
@@ -281,6 +291,7 @@ class Game {
     const p = this.player, body = new V3(p.pos.x, p.pos.y + 1, p.pos.z); for (let i = this.shots.length - 1; i >= 0; i--) {
       const s = this.shots[i], m = s.m; this.ghostFx = !!s.ghost; this.credit = s.by; s.life -= dt; s.v.y -= (s.homing ? 0 : s.mine ? 7 : 14) * this.gk * dt; if (s.homing) { const c = s.tgt && !s.tgt.dead ? s.tgt : (s.tgt = this.near(m.position, 30)); if (c) { const d = new V3(c.pos.x, c.pos.y + 1.2 * c.c.scale, c.pos.z).sub(m.position).normalize().multiplyScalar(19); s.v.lerp(d, 1 - Math.exp(-6 * dt)); } }
       m.position.addScaledVector(s.v, dt); m.rotation.x += dt * 9; m.rotation.z += dt * 5; if (s.mine || s.kind === 'bomb') { if ((this.tick & 1) === 0) this.fx.burst(m.position, 1, { speed: 0.4, up: 0.4, life: 0.4, size: 0.7, glow: 2.2, colors: [PARTY[4], PARTY[1]] }); }
+      if(s.gid==='bazooka') bank(this,s);
       let hit = m.position.y < 0.15 || s.life <= 0; if (s.mine) { for (const c of this.clowns) if (Math.hypot(c.pos.x - m.position.x, c.pos.z - m.position.z) < c.r + 0.35 && m.position.y > c.pos.y && m.position.y < c.pos.y + c.d.h) hit = true; if (hit) { this.boom(m.position.clone(), s.r || 3.4, s.dmg); this.dropShot(i); } }
       else if (m.position.distanceTo(body) < 0.85) { if (s.kind === 'bomb') this.boom(m.position.clone(), 2.6, 40, s.dmg * 1.6); else { this.hurt(s.dmg, m.position, s.who); UI.splat(); this.audio.sfx('pie'); } this.dropShot(i); }
       else if (hit) { if (s.kind === 'bomb') this.boom(m.position.clone(), 2.6, 40, s.dmg * 1.6); else { this.fx.splat(m.position.x, m.position.z, new THREE.Color('#fff4dc'), 1.1); this.sfxAt('squeak', m.position, 0.4); } this.dropShot(i); }
@@ -448,7 +459,7 @@ class Game {
       if (this.state !== 'play') { I.end(); return; }
       if (this.fire > 0) this.fire -= dt; if (this.heat > 0 && (this.heatT -= dt) <= 0) { this.heat--; this.heatT = 9; } if (this.boss) UI.boss(this.boss.d.name, this.boss.hp / this.boss.max);
     } else if (this.state === 'ending') { this.endT -= rdt; if (this.endT <= 0) return this.afterQuarter(); }
-    for (const c of [...this.clowns]) if (!c.dead) c.update(dt, this.time); this.updateGore(dt); this.updateShots(dt); this.placeCam(rdt); this.updateBall(dt); this.fx.update(dt, this.gk); this.hoops.forEach((h) => h.tick(dt, this.t)); this.arena.update(this.t, dt, { intensity: clamp(this.clowns.length / 12 + this.heat * 0.1) }); this.net.tick(rdt); this.audio.setIntensity(clamp(this.clowns.length / 10 + (this.boss ? 0.5 : 0) + this.heat * 0.08));
+    for (const c of [...this.clowns]) if (!c.dead) { tickCourt(this,c,dt); if(!c.dead) c.update(dt, this.time); } this.updateGore(dt); this.updateShots(dt); this.placeCam(rdt); this.updateBall(dt); this.fx.update(dt, this.gk); this.hoops.forEach((h) => h.tick(dt, this.t)); this.arena.update(this.t, dt, { intensity: clamp(this.clowns.length / 12 + this.heat * 0.1) }); this.net.tick(rdt); this.audio.setIntensity(clamp(this.clowns.length / 10 + (this.boss ? 0.5 : 0) + this.heat * 0.08));
     const p = this.player; this.vm.update(rdt, { dx: I.dx, dy: I.dy, bob: p.bob, move: p.moving || 0, ads: p.ads, sprint: p.sprint, reload: this.rl > 0 ? this.rl / this.rlMax : 0, ball: this.holding, dr: this.dr, charge: this.charge >= 0 ? clamp(this.charge) : 0 }); if (this.tick % 2 === 0) { this.refreshHud(); UI.radar(this); } I.end();
   }
   /** Clock, spawns and rules for whichever mode is running. */
