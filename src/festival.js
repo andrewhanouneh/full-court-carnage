@@ -1,0 +1,161 @@
+import { cabinet } from './cabinet.js';
+import { $, UI } from './ui.js';
+import { games, venues, gear, bosses, powers } from './tour.js';
+import { Madness } from './madness.js';
+
+export function settings(cfg) {
+  const valid = (n, len) => (Number.isInteger(n) && n >= 0 && n < len ? n : 0);
+  return cfg
+    ? {
+        map: valid(cfg.map, 12),
+        rule: valid(cfg.rule, games.length),
+        rate: valid(cfg.rate, 4),
+        weapon: valid(cfg.weapon, 10),
+        boss: valid(cfg.boss, 8),
+      }
+    : null;
+}
+export function setup(g) {
+  const dialog = document.createElement('dialog');
+  dialog.id = 'festival';
+  dialog.addEventListener('keydown', (e) => e.stopPropagation());
+  dialog.innerHTML = `<form method="dialog"><button class="alt" aria-label="Close">Close</button></form>
+ <small>FULL COURT CARNAGE  /  WORLD TOUR</small><h2>Absolute Madness</h2>
+ <div class="mdFields"><label>Rulebook<select id="mdRule"></select></label><label>Venue<select id="mdArena"></select></label></div>
+ <p id="mdInfo"></p><div class="mdFields"><label>Bonus gear<select id="mdGear"></select></label>
+ <label>Disasters<select id="mdRate"></select></label><label>Opening boss<select id="mdBoss"></select></label></div>
+ <p id="mdHelp">Hold H to fire bonus gear. J cycles gear or uses a nearby workshop. Collect spinning stars to stack powers. Break four striped crates to unlock the vault. On a controller, use D-pad down and left.</p>
+ <div class="row"><button class="big" id="mdLaunch"></button><button class="alt" id="mdClear">Classic rules</button></div>
+ <details><summary>Trophies &amp; prestige</summary><canvas id="mdCase" style="width:100%;height:auto" aria-label="Tour boss trophy cabinet"></canvas><div id="mdShelf"></div><button class="alt" id="mdPrestige">Prestige</button><button class="alt" id="mdPerk">Permanent stamina</button></details></dialog>`;
+  document.body.append(dialog);
+  const stats = (g.save.tour ??= { wins: 0, cups: [], xp: 0, rank: 0, master: {}, badges: [], boots: 0 });
+  const fill = (id, list) => list.forEach((x, i) => $(id).add(new Option(x, i)));
+  fill(
+    'mdRule',
+    games.map(([n, m]) => (m === 'versus' ? 'PVP' : m === 'zombies' ? 'ZOMBIES' : 'CO-OP') + '  /  ' + n),
+  );
+  fill(
+    'mdArena',
+    venues.map((v) => v[0]),
+  );
+  fill('mdGear', gear.slice(0, 10));
+  fill('mdRate', ['Quiet', 'Regular', 'Wild', 'Maximum']);
+  fill('mdBoss', bosses.slice(0, 8));
+  const read = () => ({
+    rule: +$('mdRule').value,
+    map: +$('mdArena').value,
+    rate: +$('mdRate').value,
+    weapon: +$('mdGear').value,
+    boss: +$('mdBoss').value,
+  });
+  function shelf() {
+    cabinet($('mdCase'), stats.cups, bosses);
+    $('mdShelf').textContent =
+      'Prestige ' +
+      stats.rank +
+      '   •   ' +
+      stats.xp +
+      ' XP   •   ' +
+      stats.wins +
+      ' wins   •   Shoes +' +
+      stats.boots +
+      '\n' +
+      bosses
+        .map(
+          (s, i) => (stats.cups.includes(i) ? '★ ' : '☆ ') + (i === 8 && !stats.cups.includes(i) ? 'Secret' : s),
+        )
+        .join('   ') +
+      '\n' +
+      stats.badges.join('  •  ') +
+      '\n' +
+      Object.keys(stats.master)
+        .map((k) => gear[k] + ' × ' + stats.master[k])
+        .join('    ');
+    $('mdPrestige').disabled = stats.xp < 1000;
+    $('mdPrestige').textContent = 'Prestige • 1,000 tour XP';
+    $('mdPerk').disabled = stats.xp < 150 || stats.boots >= 5;
+    $('mdPerk').textContent = stats.boots >= 5 ? 'Max stamina' : 'Faster shoes • 150 XP';
+  }
+  $('mdPrestige').onclick = () => {
+    if (stats.xp >= 1000) {
+      stats.rank++;
+      stats.xp -= 1000;
+      g.persist();
+      shelf();
+    }
+  };
+  $('mdPerk').onclick = () => {
+    if (stats.xp >= 150 && stats.boots < 5) {
+      stats.boots++;
+      stats.xp -= 150;
+      g.persist();
+      shelf();
+    }
+  };
+  let room = false;
+  function refresh() {
+    const { rule, map } = read(),
+      [, mode, hint] = games[rule];
+    $('mdInfo').textContent = hint + '  ' + venues[map][1] + '.';
+    $('mdLaunch').textContent = room
+      ? 'Apply to room'
+      : mode === 'versus'
+        ? 'Create online room'
+        : 'Play ' + (mode === 'match' ? 'solo' : 'Zombies');
+    $('mdClear').hidden = !room;
+  }
+  dialog.onchange = refresh;
+  function open(host) {
+    g.audio.init();
+    g.audio.sfx('click');
+    room = host;
+    if (host && !g.net.host) return;
+    if (g.tourConfig) {
+      const { map, rule, rate, boss, weapon } = g.tourConfig;
+      for (const [id, v] of Object.entries({ Arena: map, Rule: rule, Rate: rate, Boss: boss, Gear: weapon }))
+        $('md' + id).value = v;
+    }
+    refresh();
+    shelf();
+    dialog.showModal();
+  }
+  $('mdRate').value = 2;
+  $('mdOpen').onclick = () => open(false);
+  $('mdRoom').onclick = () => open(true);
+  $('mdClear').onclick = () => {
+    g.tourConfig = null;
+    g.net.roster();
+    dialog.close();
+  };
+  $('mdLaunch').onclick = () => {
+    const cfg = read(),
+      mode = games[cfg.rule][1];
+    dialog.close();
+    if (room) {
+      g.tourConfig = cfg;
+      g.net.setMode(mode === 'match' ? 'coop' : mode);
+      return;
+    }
+    if (mode === 'versus') {
+      g.openLobby();
+      g.tourConfig = cfg;
+      g.net.mode = 'versus';
+      g.net.create();
+      return;
+    }
+    g.newMatch(mode, null, cfg);
+  };
+}
+export function begin(g) {
+  g.mad?.destroy();
+  g.mad = g.tourConfig ? new Madness(g, g.tourConfig) : null;
+  $('madHud').hidden = !g.mad;
+  $('madTouch').hidden = !g.mad;
+}
+export function lobby(g) {
+  $('mdRoom').hidden = !g.net.host;
+  const cfg = g.tourConfig;
+  $('mdRoomLabel').textContent = cfg
+    ? games[cfg.rule][0] + ' • ' + venues[cfg.map][0] + ' • ' + gear[cfg.weapon]
+    : '';
+}

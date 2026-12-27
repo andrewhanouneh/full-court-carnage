@@ -18,7 +18,7 @@ export const Modes = {
   // ---------- targets ----------
   target(c) { let b = this.player, m = this.player.hp > 0 ? Math.hypot(b.pos.x - c.pos.x, b.pos.z - c.pos.z) : 1e9; for (const p of this.net.mates.values()) if (p.hp > 0) { const d = Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z); if (d < m) { m = d; b = p; } } return b; },
   hurtPlayer(pl, d, from, who, src) { if (pl.mate) this.net.to(pl, { t: 'hurt', d, f: arr(from), w: who }); else this.hurt(d, from, who, src); },
-  hitMate(m, d, o) { if (this.mode !== 'versus' || m.hp <= 0) return; UI.hit(o.head ? 'head' : ''); this.audio.sfx(o.head ? 'headshot' : 'hit', { gain: 0.7 }); this.net.relay({ t: 'pvp', to: m.id, from: this.net.id, d: d * 0.42 }); },
+  hitMate(m, d, o) { this.mad?.tag(m.id); if (this.mode !== 'versus' || m.hp <= 0) return; UI.hit(o.head ? 'head' : ''); this.audio.sfx(o.head ? 'headshot' : 'hit', { gain: 0.7 }); this.net.relay({ t: 'pvp', to: m.id, from: this.net.id, d: d * 0.42 }); },
   /** On a client, damage is only a request to the host. */
   sendHit(c, d, o) {
     if (this.ghostFx || (o.by !== undefined && o.by !== this.net.id)) return; c.flash = this.save.gore === 'off' ? 1 : 0.25; if (this.save.gore !== 'off' && !o.quiet) this.bleed(c, o, d); if (!o.quiet) { UI.hit(o.head ? 'head' : ''); this.audio.sfx(o.head ? 'headshot' : 'hit', { gain: 0.7 }); }
@@ -26,10 +26,10 @@ export const Modes = {
   },
   // ---------- scoring ----------
   /** who: a Mate, or null for this machine's player. */
-  addPts(who, pts, name) {
+  addPts(who, pts, name) { this.mad?.bucket(who?.id??0,pts);
     if (this.isClient()) return this.net.send({ t: 'scored', pts, n: name }); if (this.mode === 'versus') { if (who) who.pts += pts; else this.pts += pts; } else this.score[0] += pts;
     if (this.net.on) { const n = who ? who.name : this.net.name(); if (who) UI.add(`${n}: ${name} +${pts}`, 't'); this.sendAll({ t: 'feed', x: `${n}: ${name} +${pts}`, c: 't' }, who); }
-    if (this.mode === 'zombies') this.zBless(pts); for (const c of [...this.clowns]) if (c.type === 'boss' && !c.undead) { this.damage(c, 170 * pts, { quiet: true, by: who ? who.id : undefined }); c.stun = 1.2; UI.add(`GIGGLES -${170 * pts}`, 't'); }
+    if (this.mode === 'zombies') this.zBless(pts); for (const c of [...this.clowns]) if (c.type === 'boss' && !c.undead) { this.damage(c, 170 * pts, { quiet: true, by: who ? who.id : undefined }); c.stun = 1.2; UI.add(`${c.d.name} -${170 * pts}`, 't'); }
   },
   remoteScore(s, b, h) { const deep = s.d > 14, pts = deep ? 4 : s.pts || 2, name = deep ? 'FROM ANOTHER ZIP CODE' : pts === 3 ? 'THREE POINTER' : b.rimmed ? 'BUCKET' : 'NOTHING BUT NET'; this.net.to(s.by, { t: 'made', pts, n: name, k: (deep ? 70 : pts === 3 ? 34 : 20) + (s.perfect ? 10 : 0), p: s.perfect ? 1 : 0, d: deep ? 1 : 0 }); this.addPts(s.by, pts, name); },
   madeRemote(m) { this.stats.makes++; if (m.pts === 3) this.stats.threes++; this.mk = { perfect: !!m.p, deep: !!m.d }; this.scored(clamp(+m.pts || 2, 0, 4), clean(m.n, 30), clamp(+m.k || 20, 0, 80), true); this.line(m.d ? 'deep' : m.pts === 3 ? 'three' : 'make'); this.audio.sfx('crowd', { gain: 0.7 }); },
@@ -57,13 +57,13 @@ export const Modes = {
   slamFx(pos, name) { this.fx.ring(pos, 9, '#ff2e63', 0.7); this.shake(0.8); this.audio.sfx('dunk', { rate: 0.6 }); const p = this.player, d = Math.hypot(p.pos.x - pos.x, p.pos.z - pos.z); if (d < 7.5 && p.pos.y < 0.5) { this.hurt(24, pos, name); p.vel.y = 7; } },
   modFx(id) { const m = MODS.find((x) => x.id === id); if (!m) return; UI.banner(m.name, m.sub, 'teal', 2.6); this.audio.sfx('horn'); if (id === 'ducks') this.rain('duck'); },
   // ---------- screens ----------
-  again() { if (this.net.on) { this.net.playing = false; this.net.lobby(); UI.show('lobby'); } else this.newMatch(this.mode); },
+  again() { if (this.net.on) { this.net.playing = false; this.net.lobby(); UI.show('lobby'); } else this.newMatch(this.mode,null,this.tourConfig); },
   hubBack() { UI.show(this.state === 'over' ? 'over' : this.state === 'pause' ? 'pause' : 'menu'); this.prog?.menuChip?.(); },
   openLobby(code) { this.net.status(''); this.net.lobby(); UI.show('lobby'); if (code) { $('lbIn2').value = code; this.net.join(code); } },
   bindModes(on) {
     on('bZombies', () => this.newMatch('zombies')); on('bOnline', () => this.openLobby()); on('bCareer', () => this.prog?.open('Campaigns')); on('bCreate', () => this.net.create()); on('bJoin', () => this.net.join($('lbIn2').value)); on('bGo', () => this.net.start()); on('bLeave', () => { this.net.close(); this.net.status(''); this.net.lobby(); }); on('bLbBack', () => { this.net.close(); this.toMenu(); });
     on('lbCopy', async () => { const l = location.protocol.startsWith('http') && !window.Capacitor ? `${location.origin}${location.pathname}?room=${this.net.code}` : this.net.code; try { await navigator.clipboard.writeText(l); this.net.status('Copied. Send it to a friend.'); } catch { this.net.status(l); } });
-    $('lbModes').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b && this.net.host) this.net.setMode(b.dataset.m); }); $('lbIn2').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') $('bJoin').click(); });
+    $('lbModes').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b && this.net.host){this.tourConfig=null;this.net.setMode(b.dataset.m);} }); $('lbIn2').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') $('bJoin').click(); });
     // a hidden tab stops animating; keep an online game alive with a worker clock
     try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' }))); w.onmessage = () => { if (document.hidden && this.net.on && !this.manual) { const n = performance.now(), dt = Math.min(0.05, (n - this.last) / 1000); this.last = n; if (dt > 0) this.step(dt); } }; } catch { /* workers blocked: hidden tabs pause */ }
     try { const r = new URLSearchParams(location.search).get('room'); if (r) setTimeout(() => this.openLobby(clean(r, 5)), 50); } catch { /* no location */ }

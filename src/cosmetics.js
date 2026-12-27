@@ -145,6 +145,11 @@ add('banner', [
   ['open', 'Opening Night', null, 'The spotlight found you.', { from: 'Season tier 1', f: ['#3a1470', '#ffb800'], pat: 'rays' }],
 ]);
 
+// Tour rewards are earned through play. Append so existing defaults stay first.
+add('outfit', [['commissioner','The Commissioner',null,'Stripes earned the hard way.',{from:'Beat the Final Referee',w:{top:'#130e22',trim:'#bbff49',shorts:'#4b2371',shoe:'#bbff49',paint:'side'}}]])
+add('hat',[['granny','Sunday Best',null,'Slipper resistant.',{from:'Beat Grandma Ruthless',h:'cap',c:['#eb44ac','#fbe29b']}]])
+add('tracer',[['sirens','Confetti Trail',null,'Tour colors in motion.',{from:'Ten bonus weapon eliminations with one model',cyc:['#cbff28','#ff2571','#5d27f5','#27e8ed'],hz:1.6}]])
+add('gun',[['tour','Gold Season',null,'Reserved for headliners.',{from:'Collect eight boss trophies',g:['#f7bc2b','#6330a2','#efff60'],metal:1}]])
 export const BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export const DEFAULTS = Object.fromEntries(Object.keys(SLOTS).map((s) => [s, ITEMS.find((i) => i.slot === s).id]));
 const item = (id, slot) => (BY_ID[id]?.slot === slot ? BY_ID[id] : BY_ID[DEFAULTS[slot]]);
