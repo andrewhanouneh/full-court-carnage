@@ -151,9 +151,9 @@ export const Arcade = {
     if (this.mode === 'match' && !this.net.on && !this.boss && (this.goldT = (this.goldT ?? 26) - dt) <= 0) { this.goldT = rnd(34, 48); const s = pick(this.arena.spawns), c = this.spawn('grunt', new V3(s.x, 0, s.z)); c.gold = 16; c.hawk = false; c.speed = 5; c.hp = c.max = 70; c.c.mat.color.set('#ffc832').multiplyScalar(2.2); this.tipT = 3; this.tipX = 'Golden clown! Pop him before he gets away.'; this.sfxAt('laugh', c.pos, 1, 1.4); }
   },
   tips() {
-    if(this.mode==='match' && !this.net.on && !this.quarter && this.time<16){
+    if(['match','zombies','versus'].includes(this.mode) && !this.quarter && this.time<16){
       if(this.time<4) return this.input.pad||this.input.touch ? 'Swap to try eight new court weapons' : '8 Bazooka   /   9 Net crossbow   /   0 Backboard';
-      if(this.time<8) return 'Net a crowd. Swat it with the board.';
+      if(this.time<8) return this.mode==='versus'?'Net a rival, then swing the board.':'Net a crowd. Swat it with the board.';
       if(this.input.pad||this.input.touch) return 'Cycle to the bus, crossover, referee, bomb and teammate. Score to refill.';
       if(this.time<12) return 'Z Bus   /   X Crossover   /   B Referee chicken';
       return 'N Shot clock   /   M Sixth man   /   Score to refill';

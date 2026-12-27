@@ -145,9 +145,13 @@ const { pathToFileURL } = require('node:url');
       __FCC.newMatch('zombies');
     });
     await p.waitForFunction(() => __FCC.state === 'play' && __FCC.mode === 'zombies');
-    assert.equal(await p.evaluate(() => __FCC.owned.slice(7).some(Boolean)), false);
+    assert.deepEqual(await p.evaluate(() => __FCC.owned.slice(7)), Array(8).fill(true));
+    for (const [i, key] of Array.from('890zxbnm').entries()) {
+      await p.keyboard.press(key);
+      await p.waitForFunction((i) => __FCC.gun === i, i + 7, { timeout: 5000 });
+    }
     assert.deepEqual(errors, []);
-    console.log('Keys, wheel, Zombies isolation and browser errors checked');
+    console.log('Keys, wheel, all eight Zombies slots and browser errors checked');
   } finally {
     await browser.close();
   }

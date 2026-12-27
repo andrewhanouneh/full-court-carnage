@@ -1,3 +1,4 @@
+import { LOOK } from './real.js';
 import * as THREE from 'three';
 import { P, merge, C, B, T, clamp, canvasTex } from './util.js';
 
@@ -42,7 +43,25 @@ export function makeHoop(h) {
 
 export class Ball {
   constructor(scene) {
-    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(BR, 32, 24), new THREE.MeshStandardMaterial({ map: ballTexture(), roughness: 0.62, emissive: '#ff5a10', emissiveIntensity: 0.12 }));
+    const map = ballTexture();
+    const material = new THREE.MeshStandardMaterial({map, roughness:0.62, emissive:'#ff5a10', emissiveIntensity:0.12});
+    if (LOOK.real && LOOK.detail > 0.5) {
+      // Sample the actual seam pattern, then emboss staggered rows of rubber pebbles.
+      const relief = canvasTex(1024,512,(ctx,w,h)=>{
+        ctx.drawImage(map.image,0,0);
+        const pixels=ctx.getImageData(0,0,w,h), data=pixels.data;
+        for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+          const i=4*(x+y*w), dx=((x+((y>>3)%2)*4)%8-3.5)/4, dy=(y%8-3.5)/4;
+          const height=data[i]<80?25:148+Math.round(78*Math.max(0,1-dx*dx-dy*dy));
+          data[i]=data[i+1]=data[i+2]=height;
+        }
+        ctx.putImageData(pixels,0,0);
+      });
+      relief.colorSpace=THREE.NoColorSpace;
+      material.bumpMap=relief;
+      material.bumpScale=0.002;
+    }
+    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(BR, 32, 24), material);
     this.mesh.castShadow = true; scene.add(this.mesh);
     this.halo = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.42, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb020').multiplyScalar(2), transparent: true, depthWrite: false })); scene.add(this.halo);
     this.pos = this.mesh.position; this.vel = new THREE.Vector3(); this.prev = new THREE.Vector3(); this.reset();

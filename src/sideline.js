@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { affectRival } from './rival.js';
 import { UI } from './ui.js';
 import { mascot } from './mascots.js';
 
@@ -30,20 +31,25 @@ function countdown(n) {
   return digits[n];
 }
 
-export function sideline(game, gun, origin, aim, power) {
+export function sideline(game, gun, origin, aim, power, { player, by, local, active, targets, left }) {
+  const note = (...args) => {
+    if (local) UI.add(...args);
+  };
   const id = gun.id,
-    player = game.player,
     dir = aim.clone().setY(0).normalize();
-  const hit = (c, amount) => game.damage(c, amount * power, { gun: true, gid: id, at: c.pos.clone().setY(1) });
+  const hit = (c, amount) =>
+    c.mate
+      ? affectRival(game, c, id, amount * power, dir)
+      : game.damage(c, amount * power, { by, gun: true, gid: id, at: c.pos.clone().setY(1) });
   // Use the existing quarter-scoped objects so pause, restart and cleanup work together.
   const run = (m, up) => {
     game.scene.add(m);
-    game.streakObjs.push({ m, t: 0, tag: true, special: id, up });
+    game.streakObjs.push({ m, t: 0, tag: true, special: id, by, up });
   };
   if (id === 'ankles') {
     const side = new THREE.Vector3(-dir.z, 0, dir.x);
-    const sign = game.input.down('left') ? -1 : 1;
-    player.vel.addScaledVector(side, sign * 13);
+    const sign = left ? -1 : 1;
+    if (local) player.vel.addScaledVector(side, sign * 13);
     const m = new THREE.Mesh(game.ball.mesh.geometry, game.ball.mesh.material);
     m.scale.setScalar(1.75);
     run(m, ({ t }) => {
@@ -56,9 +62,15 @@ export function sideline(game, gun, origin, aim, power) {
       m.rotation.z = sign * u * 10;
       return u < 1;
     });
+    if (!active) return;
     let n = 0;
-    for (const c of [...game.clowns]) {
+    for (const c of [...targets]) {
       if (c.dead || c.pos.distanceTo(player.pos) > 7) continue;
+      if (c.mate) {
+        hit(c, 15);
+        n++;
+        continue;
+      }
       if (c.type !== 'boss') {
         c.stun = 2.1;
         c.trip = 2.1;
@@ -69,12 +81,13 @@ export function sideline(game, gun, origin, aim, power) {
       hit(c, 15);
     }
     game.audio.sfx('squeak');
-    UI.add(n ? n + ' ANKLES SENT TO LOST AND FOUND' : 'GRANDMA STILL HAS IT', 't');
+    note(n ? n + ' ANKLES SENT TO LOST AND FOUND' : 'GRANDMA STILL HAS IT', 't');
     return;
   }
   if (id === 'clock') {
     const m = new THREE.Group(),
       ball = new THREE.Mesh(game.ball.mesh.geometry, game.ball.mesh.material);
+    ball.castShadow = true;
     ball.scale.setScalar(2.7);
     m.add(ball);
     const timer = new THREE.Sprite(countdown(3));
@@ -110,8 +123,13 @@ export function sideline(game, gun, origin, aim, power) {
       }
       if (t >= 3) {
         game.audio.sfx('buzzer');
-        game.boom(m.position.clone(), 6.2, 185 * power);
-        UI.add('TIME EXPIRED. SO DID THEY.', 't');
+        if (active) {
+          const previous = game.ghostFx;
+          game.ghostFx = false;
+          game.boom(m.position.clone(), 6.2, 185 * power);
+          game.ghostFx = previous;
+        } else game.fx.explosion(m.position, 6.2);
+        note('TIME EXPIRED. SO DID THEY.', 't');
         return false;
       }
       const left = Math.ceil(3 - t);
@@ -125,7 +143,9 @@ export function sideline(game, gun, origin, aim, power) {
     return;
   }
   const m = new THREE.Mesh(figure(id), game.vmat());
-  m.position.copy(player.pos).setY(0);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  m.position.copy(origin).setY(0);
   const seen = new Set();
   if (id === 'bus') {
     m.position.addScaledVector(dir, 1.8);
@@ -141,25 +161,26 @@ export function sideline(game, gun, origin, aim, power) {
         m.userData.honked = true;
         game.audio.sfx('honk', { rate: 0.55 });
       }
-      for (const c of [...game.clowns]) {
-        if (c.dead || seen.has(c)) continue;
-        const delta = c.pos.clone().sub(m.position);
-        if (
-          Math.abs(delta.dot(dir)) > 2.7 ||
-          Math.abs(delta.x * dir.z - delta.z * dir.x) > 1.6 + c.r ||
-          delta.y > 3
-        )
-          continue;
-        seen.add(c);
-        hit(c, 145);
-        if (!c.dead && c.type !== 'boss') {
-          c.kick.copy(dir).multiplyScalar(32);
-          c.yv = 9;
+      if (active)
+        for (const c of [...targets]) {
+          if (c.dead || seen.has(c)) continue;
+          const delta = c.pos.clone().sub(m.position);
+          if (
+            Math.abs(delta.dot(dir)) > 2.7 ||
+            Math.abs(delta.x * dir.z - delta.z * dir.x) > 1.6 + c.r ||
+            delta.y > 3
+          )
+            continue;
+          seen.add(c);
+          hit(c, 145);
+          if (!c.mate && !c.dead && c.type !== 'boss') {
+            c.kick.copy(dir).multiplyScalar(32);
+            c.yv = 9;
+          }
         }
-      }
       return t < 2.6 && Math.abs(m.position.x) < 16 && Math.abs(m.position.z) < 24;
     });
-    UI.add('NO STOPS UNTIL THE PARKING LOT', 't');
+    note('NO STOPS UNTIL THE PARKING LOT', 't');
     return;
   }
   if (id === 'chicken') {
@@ -177,20 +198,27 @@ export function sideline(game, gun, origin, aim, power) {
         game.audio.sfx('whistle');
         game.shake(0.3);
         game.fx.burst(m.position, 65, { speed: 7, life: 1.1, up: 5 });
-        for (const c of [...game.clowns]) {
-          if (c.dead || c.pos.distanceTo(m.position) > 6) continue;
-          if (c.type === 'boss') {
-            hit(c, 95);
-            continue;
+        if (active)
+          for (const c of [...targets]) {
+            if (c.dead || c.pos.distanceTo(m.position) > 6) continue;
+            if (c.mate) {
+              hit(c, 95);
+              seen.add(c);
+              continue;
+            }
+            if (c.type === 'boss') {
+              hit(c, 95);
+              continue;
+            }
+            c.stun = 1.2;
+            c.yv = 20;
+            c.airMail = 0.57;
+            c.delivery = c.hp + 1000;
+            c.deliveryGun = id;
+            c.deliveryBy = by;
+            seen.add(c);
           }
-          c.stun = 1.2;
-          c.yv = 20;
-          c.airMail = 0.57;
-          c.delivery = c.hp + 1000;
-          c.deliveryGun = id;
-          seen.add(c);
-        }
-        UI.add(seen.size + ' EJECTED FOR EXCESSIVE CLOWNING', 't');
+        if (active) UI.add(seen.size + ' EJECTED FOR EXCESSIVE CLOWNING', 't');
       }
       return t < 2.8;
     });
@@ -210,22 +238,34 @@ export function sideline(game, gun, origin, aim, power) {
     if (t < 0.32) return true;
     for (let i = game.shots.length - 1; i >= 0; i--) {
       const s = game.shots[i];
-      if (!s.mine && s.m.position.distanceTo(m.position.clone().setY(1.75)) < 2.55) {
+      if (
+        (!s.mine || (game.mode === 'versus' && s.gid === 'bazooka' && s.by !== by)) &&
+        s.m.position.distanceTo(m.position.clone().setY(1.75)) < 2.55
+      ) {
         game.fx.burst(s.m.position, 10);
         game.dropShot(i);
         game.audio.sfx('squeak');
         blocked++;
       }
     }
-    for (const c of game.clowns) {
-      if (c.dead || c.type === 'boss' || c.pos.distanceTo(m.position) > 2.6 || c.stun > 0) continue;
-      c.stun = 0.65;
-      c.kick.copy(toward).multiplyScalar(22);
-      c.yv = 4;
-      game.audio.sfx('boing');
-      blocked++;
-    }
-    if (t >= 8) UI.add('SIXTH MAN • ' + blocked + ' STOPS', 't');
+    if (active)
+      for (const c of targets) {
+        if (c.dead || c.type === 'boss' || c.pos.distanceTo(m.position) > 2.6 || c.stun > 0) continue;
+        if (c.mate) {
+          if (!seen.has(c)) {
+            hit(c, 22);
+            seen.add(c);
+            blocked++;
+          }
+          continue;
+        }
+        c.stun = 0.65;
+        c.kick.copy(toward).multiplyScalar(22);
+        c.yv = 4;
+        game.audio.sfx('boing');
+        blocked++;
+      }
+    if (t >= 8) note('SIXTH MAN • ' + blocked + ' STOPS', 't');
     return t < 8;
   });
 }
