@@ -1,4 +1,5 @@
 /** Every cosmetic in the game, how each one is drawn, and the human player rig. Nothing here changes how the game plays. */
+import {gun as courtModel,GUNS} from './weapons.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { P, merge, S, C, B, K, Cap, T, clamp, lerp, canvasTex } from './util.js';
@@ -281,6 +282,12 @@ function skinned(m) {
 }
 /** Third-person guns: barrel along -Y so they follow the forearm. */
 function gunGeo(id) {
+  if(GUNS.some(g=>g.court&&g.id===id)){
+    const parts=courtModel(id,false);
+    const model=merge(parts).rotateX(-Math.PI/2);
+    parts.forEach(g=>g.dispose());
+    return model;
+  }
   const D = '#22232a', M = '#7d8088', q = (g, c, x, y, z, o = {}) => P(g, c, { p: [x, y, z], m: 2, ...o }), L = [];
   if (id === 'pistol') L.push(q(RB(0.045, 0.25, 0.055), M, 0, -0.1, 0.05), q(RB(0.04, 0.05, 0.12), '#8a4014', 0, 0, 0.0, { m: 3 }));
   if (id === 'smg') L.push(q(RB(0.055, 0.32, 0.075), D, 0, -0.08, 0.05), q(C(0.017, 0.017, 0.2, 10), M, 0, -0.32, 0.05), q(RB(0.04, 0.05, 0.19), '#ffd23f', 0, -0.13, -0.06), q(RB(0.04, 0.05, 0.12), D, 0, 0, -0.01));

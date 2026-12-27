@@ -55,9 +55,9 @@ It starts gentle and climbs all game: clowns get faster, tougher and more varied
 
 Gamepads and touch screens work too.
 
-### Court specials in solo Tip Off
+### Court specials in Tip Off, Zombies and Versus
 
-Start with the basketball bazooka. Use the wheel, controller swap button or touch swap to cycle gear. Score at the teal hoop to refill everything, or reload an individual weapon.
+Start with the basketball bazooka in solo and co-op Tip Off, solo and co-op Zombies, or Versus. Everyone in a room needs the same game version. Use the wheel, controller swap button or touch swap to cycle gear. Score at the teal hoop to refill everything, or reload an individual weapon.
 
 | Key | Gear | Play |
 | --- | --- | --- |

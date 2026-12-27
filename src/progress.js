@@ -125,7 +125,7 @@ export class Progress {
     try {
       const g = this.g, e = this.s.eq, k = BY_ID[e.kill], cols = k.k && k.k.colors.map((c) => new THREE.Color(c));
       g.cos = { get tracer() { return tracerColor(e.tracer); }, killFx: k.k ? { ...k.k, colors: cols } : null, killRing: k.ring || null, killSfx: k.sfx || null, ball: e.ball, gun: e.gun, glove: e.glove, outfit: e.outfit, hat: e.hat, banner: e.banner, title: BY_ID[e.title].name };
-      const m = g.ball?.mesh?.material; if (m) { const o = (m.userData.house ||= { map: m.map, r: m.roughness, m: m.metalness, e: m.emissive.getHex() }), it = BY_ID[e.ball], t = ballMap(e.ball); m.map = t || o.map; m.roughness = it.metal ? 0.24 : o.r; m.metalness = it.metal ? 0.85 : o.m; if (t) m.emissive.set(it.glow || '#8a3a10'); else m.emissive.setHex(o.e); m.needsUpdate = true; }
+      const m = g.ball?.mesh?.material; if (m) { const o = (m.userData.house ||= { map: m.map, bump: m.bumpMap, r: m.roughness, m: m.metalness, e: m.emissive.getHex() }), it = BY_ID[e.ball], t = ballMap(e.ball); m.map = t || o.map; m.bumpMap = t ? null : o.bump; m.roughness = it.metal ? 0.24 : o.r; m.metalness = it.metal ? 0.85 : o.m; if (t) m.emissive.set(it.glow || '#8a3a10'); else m.emissive.setHex(o.e); m.needsUpdate = true; }
       if (g.vm) { for (const id in g.vm.models) { const o = g.vm.models[id], f = BY_ID[e.gun]; paintGun(o.children[0].geometry, e.gun, e.glove); const gm = o.glow?.material; if (gm) { gm.userData.c ||= gm.color.clone(); if (f.glow) gm.color.set(f.glow).multiplyScalar(1.7); else gm.color.copy(gm.userData.c); } } g.vm.hands.traverse((o) => o.isMesh && paintGun(o.geometry, e.gun, e.glove)); }
     } catch (x) { console.warn('progress apply', x); }
   }

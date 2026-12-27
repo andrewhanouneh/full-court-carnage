@@ -35,7 +35,7 @@ function hand(x, y, z, ry = 0) {
   return [P(S(0.05, 12, 10), glove, { p: [x, y, z], s: [0.95, 0.9, 1.15], r: [0, ry, 0] }), ...[0, 1, 2].map((i) => P(Cap(0.017, 0.045, 7), glove, { p: [x - 0.03 + i * 0.002, y + 0.025 - i * 0.027, z - 0.035], r: [0, 0, Math.PI / 2] })),
     P(T(0.05, 0.016, 6, 16), '#ffd23f', { p: [x, y - 0.03, z + 0.07], r: [0.4, 0, 0] }), P(Cap(0.055, 0.32, 10), '#c1121f', { p: [x + 0.02, y - 0.13, z + 0.24], r: [-1.05, 0, 0] })];
 }
-function gun(id) {
+export function gun(id, hands=true) {
   const D = '#1b1d2c', M = '#8f98b3', L = [], G = [];
   if (id === 'pistol') { L.push(P(B(0.05, 0.06, 0.27), M, { p: [0, 0.03, -0.08] }), P(B(0.044, 0.05, 0.25), D, { p: [0, -0.012, -0.07] }), P(B(0.045, 0.13, 0.06), '#ff7a1a', { p: [0, -0.08, 0.03], r: [0.22, 0, 0] }), P(C(0.012, 0.012, 0.04, 10), '#000', { p: [0, 0.03, -0.22], r: [Math.PI / 2, 0, 0] }), P(B(0.01, 0.016, 0.01), '#fff', { p: [0, 0.066, -0.2] }), P(S(0.02), D, { p: [0, 0.035, 0.066] }), ...[0, 1, 2, 3, 4, 5].map((i) => P(B(0.053, 0.044, 0.005), D, { p: [0, 0.034, 0.045 - i * 0.011] })), P(T(0.026, 0.0045, 6, 16), D, { p: [0, -0.052, -0.035], r: [0, Math.PI / 2, 0] }), P(B(0.008, 0.026, 0.008), M, { p: [0, -0.048, -0.028], r: [0.3, 0, 0] }), P(B(0.03, 0.012, 0.012), '#000', { p: [0, 0.064, 0.04] }), P(B(0.036, 0.018, 0.09), D, { p: [0, -0.045, -0.13] })); G.push(P(B(0.053, 0.008, 0.14), '#fff', { p: [0, 0.03, -0.1] })); }
   if (id === 'smg') { L.push(P(B(0.06, 0.075, 0.32), D, { p: [0, 0.01, -0.08] }), P(C(0.018, 0.018, 0.22, 10), M, { p: [0, 0.015, -0.32], r: [Math.PI / 2, 0, 0] }), P(C(0.03, 0.03, 0.1, 12), '#ff2e63', { p: [0, 0.015, -0.4], r: [Math.PI / 2, 0, 0] }), P(B(0.04, 0.2, 0.055), '#ffd23f', { p: [0, -0.13, -0.12], r: [-0.12, 0, 0] }), P(B(0.045, 0.12, 0.05), D, { p: [0, -0.07, 0.06], r: [0.25, 0, 0] }), P(B(0.03, 0.03, 0.1), M, { p: [0, 0.07, -0.08] }), P(T(0.02, 0.005, 6, 16), '#fff', { p: [0, 0.105, -0.05] })); G.push(P(B(0.063, 0.01, 0.24), '#fff', { p: [0, 0.022, -0.1] }), P(B(0.063, 0.01, 0.24), '#fff', { p: [0, -0.006, -0.1] })); }
@@ -78,7 +78,7 @@ function gun(id) {
       }
     }
   }
-  L.push(...hand(0.0, -0.085, 0.05)); if (id !== 'pistol') L.push(...hand(-0.01, -0.055, id === 'launcher' ? -0.26 : -0.22, 0.4));
+  if(hands)L.push(...hand(0.0, -0.085, 0.05)); if (hands && id !== 'pistol') L.push(...hand(-0.01, -0.055, id === 'launcher' ? -0.26 : -0.22, 0.4));
   return [merge(L), merge(G)];
 }
 const MUZ = { bazooka:[0,0,-.54], netbow:[0,0,-.45], board:[0,0,-.26], pistol: [0, 0.03, -0.24], smg: [0, 0.015, -0.46], shotgun: [0, 0.03, -0.55], rail: [0, 0.01, -0.7], launcher: [0, 0.03, -0.5], blower: [0, 0.01, -0.57], stapler: [0, 0.018, -0.38] };
@@ -89,7 +89,7 @@ export class ViewModel {
     const mat = this.mat = realize(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.25 }));
     for (const g of GUNS) {
       const [a, b] = gun(g.id), o = new THREE.Group(), body = new THREE.Mesh(a, mat), glow = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ color: new THREE.Color(g.color).multiplyScalar(1.7) }));
-      o.add(body, glow); o.muz = new THREE.Object3D(); o.muz.position.set(...(MUZ[g.id] || [0,0,-.24])); o.add(o.muz); o.visible = false; this.root.add(o); o.court=!!g.court; this.models[g.id] = o; o.glow = glow;
+      o.add(body, glow); o.muz = new THREE.Object3D(); o.muz.position.set(...(MUZ[g.id] || [0,0,-.24])); o.add(o.muz); o.visible = false; this.root.add(o); o.special=!!g.special; o.court=!!g.court; this.models[g.id] = o; o.glow = glow;
     }
     this.flash = new THREE.Mesh(merge([P(K(0.05, 0.22, 7), '#fff', { p: [0, 0, -0.1], r: [-Math.PI / 2, 0, 0] }), P(K(0.03, 0.26, 4), '#fff', { p: [0, 0, 0], r: [0, 0, Math.PI / 2] }), P(K(0.03, 0.26, 4), '#fff', { p: [0, 0, 0], r: [0, 0, -Math.PI / 2] }), P(K(0.03, 0.2, 4), '#fff')]), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc34d').multiplyScalar(5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.flash.visible = false; this.root.add(this.flash);
@@ -117,7 +117,7 @@ export class ViewModel {
       this.root.rotation.z+=arc*1.1;
       this.root.rotation.y+=arc*.52;
     }
-    this.flash.visible = this.cur!=='board' &&  this.ft > 0 && !s.ball; if (this.flash.visible) this.flash.position.copy(this.models[this.cur].muz.position);
+    this.flash.visible = !this.models[this.cur]?.special && this.cur!=='board' && this.ft > 0 && !s.ball; if (this.flash.visible) this.flash.position.copy(this.models[this.cur].muz.position);
   }
 }
 function courtModel(id, L, G) {
