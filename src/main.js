@@ -1,3 +1,5 @@
+import {Broadcast} from './broadcast.js';
+import {floorContacts} from './contact.js';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -73,8 +75,8 @@ class Game {
     this.comp = new EffectComposer(this.r, rt); this.rp = new RenderPass(this.scene, this.cam); this.bloom = new UnrealBloomPass(new THREE.Vector2(8, 8), 0.42, 0.5, 1.0); this.grade = new ShaderPass(Grade);
     this.comp.addPass(this.rp); this.comp.addPass(this.bloom); this.comp.addPass(this.grade); this.comp.addPass(new OutputPass());
     this.pr = Math.min(devicePixelRatio || 1, this.quality === 'high' ? 1.75 : this.quality === 'med' ? 1.25 : 0.8); this.prMax = this.pr;
-    this.audio = new GameAudio(); this.input = new Input(this.canvas); this.vm = new ViewModel(this.cam); this.fx = new FX(this.scene, this.quality);
-    this.ball = new Ball(this.scene); this.hoops = HOOPS.map((h) => { const g = makeHoop(h); this.scene.add(g); return g; });
+    this.audio = new GameAudio(); this.input = new Input(this.canvas); this.vm = new ViewModel(this.cam); this.fx = new FX(this.scene, this.quality); this.contacts=floorContacts(this.scene);this.tv=new Broadcast();
+    this.ball = new Ball(this.scene); this.hoops = HOOPS.map((h) => { const g = makeHoop(h); this.scene.add(g); return g; }); this.ball.hoops=this.hoops;
     this.clowns = []; this.shots = []; this.streakObjs = []; this.ducks = []; this.state = 'menu'; this.t = 0; this.time = 0; this.ts = 1; this.slow = 0; this.shk = 0; this.hurtV = 0; this.mod = null; this.quarter = 0; this.grace = 0;
     this.player = { pos: new V3(0, 0, 6), vel: new V3(), yaw: 0, pitch: 0, hp: 100, max: 100, ground: true, eye: 1.7, bob: 0, ads: 0, slide: 0, sprint: 0, jumps: 0 }; this.up = {}; this.diff = DIFF[this.save.diff]; this.keyLog = '';
     this.owned = GUNS.map((g) => !!g.own); this.ammo = GUNS.map((g) => g.mag); this.gun = 0; this.tokens = 0; this.score = [0, 0]; this.stats = {}; this.egg = null; this.eggQ = []; this.lineT = 0;
@@ -162,6 +164,7 @@ class Game {
       const p = this.player; p.max = 100 + 30 * (this.up.hp || 0); p.hp = p.max; p.snared=0; p.pos.set(this.net.on ? (this.net.id - (this.np() - 1) / 2) * 1.8 : 0, 0, 6); p.vel.set(0, 0, 0); p.yaw = 0; this.paused = false; this.downed = false; this.z = null; for (const m of this.net.mates.values()) { m.last = performance.now(); m.caughtUntil=0; m.nextCourt=0; m.hp = 100; m.hold = false; } p.pitch = 0; p.slide = 0; p.jumps = 0; p.air = 0; p.slam = false; p.jb = 0; this.ammo = GUNS.map((g) => g.mag); this.rl = 0; this.holding = false; this.charge = -1; this.boss = null; this.bossOut = false; this.selectGun(this.gun, true);
       this.ball.reset(0, 4, 0); this.ball.holder = this.ball.ret = this.ball.by = null; this.ball.localT = 0; this.net.wasHold = false; this.clock = this.mode === 'versus' ? 180 : QLEN; this.spawnT = 1.5; this.modT = rnd(22, 30); this.time = 0; this.grace = 2.5; this.vm.root.visible = true; this.lastCount = 99; this.whCd = 0; this.fcd = 0; this.dunk = null; this.hurtT = 9;
       this.state = 'play'; this.clipStart(); this.input.active = true; this.input.held.clear(); this.input.end(); UI.show(null); this.canvas.focus(); this.audio.playMusic(this.meta.music || id); this.audio.sfx('whistle'); this.audio.sfx('crowd');
+      if(q===0&&!this.arc)this.tv.introduce(this);
       $('lblA').textContent = this.mode === 'zombies' ? 'KILLS' : 'YOU'; $('lblB').textContent = this.mode === 'zombies' ? 'LEFT' : this.mode === 'versus' ? 'RIVAL' : 'CLOWNS';
       if (this.mode === 'zombies') { this.zBegin(); this.refreshHud(); this.last = performance.now(); return; } if (this.mode === 'versus') { UI.banner('SHOWDOWN', 'Three minutes. Shoot hoops. Shoot friends.', 'teal', 3); this.refreshHud(); this.last = performance.now(); return; }
       if (this.arc) { this.arcBegin(); this.refreshHud(); this.last = performance.now(); return; }
@@ -194,7 +197,7 @@ class Game {
     $('ovStats').replaceChildren(...L.map(([v, n]) => { const e = document.createElement('span'), q = document.createElement('b'); q.textContent = v; e.append(q, String(n)); return e; })); $('ovXp').innerHTML = this.prog?.summary() || ''; $('bOT').style.display = win && this.mode === 'match' && !this.net.on ? '' : 'none'; $('bAgain').textContent = this.net.on ? 'Back to the room' : 'Run it back'; UI.show('over');
   }
   clearClowns() { for (const c of this.clowns) c.remove(); this.clowns.length = 0; }
-  clearAll() { this.clearClowns(); this.dropProps(); this.tokClear(); this.puClear(); this.clearGore(); for (const s of this.shots) this.scene.remove(s.m); this.shots.length = 0; for (const o of this.streakObjs) this.scene.remove(o.m); this.streakObjs.length = 0; for (const d of this.ducks) this.scene.remove(d.m); this.ducks.length = 0; this.fx.clear(); this.mod = null; this.slow = 0; UI.boss(null); }
+  clearAll() { this.tv.reset(); this.contacts(null); for(const h of this.hoops) { h.repair(); h.swish=0; h.flexed=true; } this.clearClowns(); this.dropProps(); this.tokClear(); this.puClear(); this.clearGore(); for (const s of this.shots) this.scene.remove(s.m); this.shots.length = 0; for (const o of this.streakObjs) this.scene.remove(o.m); this.streakObjs.length = 0; for (const d of this.ducks) this.scene.remove(d.m); this.ducks.length = 0; this.fx.clear(); this.mod = null; this.slow = 0; UI.boss(null); }
 
   // ---------- helpers ----------
   line(k, force) { if (!force && this.lineT > 0) return; this.lineT = 6.5; const l = pick(LINES[k]); UI.say(l); if (this.save.speech) this.audio.say(l.split(': ').slice(1).join(': '), { who: l.startsWith('Barb') ? 'barb' : 'announcer' }); }
@@ -271,7 +274,13 @@ class Game {
     if (this.ball.carrier === c) { this.ball.reset(c.pos.x, 1.4, c.pos.z); this.ball.vel.set(rnd(-1, 1), 4, rnd(-1, 1)); if (!o.silent) this.line('steal'); }
     if (this.save.gore !== 'off' && !o.silent) this.gore(c, o, mid);
     if (this.save.gore === 'off' || o.silent) this.fx.burst(mid, c.type === 'boss' ? 300 : 42, { speed: 5.5 * Math.sqrt(c.c.scale), up: 5, life: 2.2, size: 1.1 }), this.fx.splat(c.pos.x, c.pos.z, c.c.color, 1.5 * c.c.scale); this.sfxAt('kill', c.pos); this.sfxAt(pick(['honk', 'squeak', 'honk', 'boing']), c.pos, 0.8, rnd(0.75, 1.3));
-    const away = new V3(c.pos.x - this.player.pos.x, 0, c.pos.z - this.player.pos.z).normalize(), gl = this.goreN(); const scatter = () => { for (const k of ['head', 'torso', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR', 'weapon', 'wheel']) { const q = c.c.p[k]; if (!q || q.torn) continue; this.fx.toss(q.mesh, new V3(away.x * rnd(1, 5) + rnd(-2.5, 2.5), rnd(3, 7) + (k === 'head' ? 4 : 0), away.z * rnd(1, 5) + rnd(-2.5, 2.5)), gl > 1 ? rnd(4, 7) : rnd(1.2, 2.1), gl > 1 ? 0.22 : 0.5); }
+    const away = new V3(c.pos.x - this.player.pos.x, 0, c.pos.z - this.player.pos.z).normalize(), gl = this.goreN(); const scatter = () => {
+      if(!o.silent && !o.head && !['boss','half','wheelie','stilts'].includes(c.type)){
+        const launch=away.clone().multiplyScalar(o.label==='DUNKED ON'?10:5).addScaledVector(c.kick,.3);
+        launch.y=Math.min(11,Math.max(4,c.yv||0));
+        if(this.fx.tumble(c.c,launch,19*this.gk))return;
+      }
+      for (const k of ['head', 'torso', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR', 'weapon', 'wheel']) { const q = c.c.p[k]; if (!q || q.torn) continue; this.fx.toss(q.mesh, new V3(away.x * rnd(1, 5) + rnd(-2.5, 2.5), rnd(3, 7) + (k === 'head' ? 4 : 0), away.z * rnd(1, 5) + rnd(-2.5, 2.5)), gl > 1 ? rnd(4, 7) : rnd(1.2, 2.1), gl > 1 ? 0.22 : 0.5); }
     this.scene.remove(c.c.root); }; if (gl > 1 && !o.silent && o.head && c.type !== 'boss' && !['wheelie', 'floaty', 'crawler', 'stilts'].includes(c.type) && this.corpses.length < 5) this.headless(c, scatter); else scatter(); if (o.silent) return; if (c.undead) this.zKilled(c);
     if ((o.by ?? this.net.id) !== this.net.id) { if (c.type === 'boss' && !c.undead) this.bossDown(mid); return; } this.prog?.killFx(mid); if (this.z && this.mode === 'zombies') this.zCash(o.head ? 110 : 60); if (c.gold) { UI.banner('JACKPOT', '+75 tokens', '', 1.8); this.earn(75, 'GOLDEN CLOWN'); this.randomDrop(c.pos.x, c.pos.z); } else if (this.mode !== 'zombies' && !this.arc?.quiet && Math.random() < 0.06) this.randomDrop(c.pos.x, c.pos.z); if ((o.head || gl > 2) && !this.net.on && !this.save.calm) this.hs = 0.055; this.track('kill', { air: !this.player.ground, type: c.type, head: !!o.head, gun: o.gid || '', label: o.label || '', undead: c.undead });
     this.spill(mid, c.type === 'boss' ? 60 : (o.head ? 5 : 3) + (this.frenzy > 0 ? 3 : 0) + (c.gold ? 25 : 0), c.type === 'boss' ? 2 : 1); this.stats.kills++; this.kstreak++; UI.hit('kill'); let t = c.d.tok; if (o.head) { t += 5; this.stats.heads++; if (Math.random() < 0.25) this.line('head'); } this.earn(t * (1 + this.heat * 0.1), o.label || (o.head ? 'HEADSHOT' : c.d.name.toUpperCase()));
@@ -282,7 +291,28 @@ class Game {
   bossDown(mid) {
     { this.track('boss', { undead: false }); this.boss = null; this.bossDone = true; UI.boss(null); this.score[0] += 10; this.slowmo(2.5); this.shake(1); this.fx.explosion(mid, 9); UI.banner('GIGGLES RETIRED', '+10 points, +400 tokens', 'teal', 3); this.audio.sfx('crowd'); this.clock = Math.min(this.clock, 4); }
   }
-  boom(pos, r, dmg, self = 0) { this.fx.explosion(pos, r); this.sfxAt('explosion', pos); const d = pos.distanceTo(this.player.pos); this.shake(clamp(0.7 - d * 0.04, 0, 0.6)); if (!this.ghostFx) for (const c of this.mode === 'versus' && !self ? [...this.clowns, ...this.net.mates.values()] : [...this.clowns]) { const q = Math.hypot(c.pos.x - pos.x, c.pos.z - pos.z) - c.r * 0.5; if (q < r) { if (c.wall > 0) c.wall = 0; this.damage(c, dmg * (1 - (q / r) * 0.6), { at: pos }); } } if (self && d < r + 0.5) this.hurt(self * (1 - (d / (r + 0.5)) * 0.6), pos, 'BOMB'); }
+  booth(key){
+    if(this.t<(this.nextCall||0))return;
+    this.nextCall=this.t+4; this.line(key,true);
+  }
+  crowdPlay(z,x=0,kind=1){
+    this.arena.react(x,z,this.save.calm?kind*.3:kind);
+    if(kind>0 && this.t-(this.cheeredAt??-10)>1.5){ this.audio.sfx('crowd',{gain:.58}); this.cheeredAt=this.t; }
+  }
+  rimShow(i,shatter=false,remote=false){
+    const h=this.hoops[i]; h.swish=1.1; this.crowdPlay(h.position.z);
+    if(shatter && h.shatter()){ this.audio.sfx('glass'); this.fx.burst(h.position.clone().setY(3.4),42,{speed:6,up:2,life:1,colors:[new THREE.Color('#bcecff')]}); }
+    if(!remote && this.net.on){
+      const m={t:'rimShow',i,shatter};
+      if(this.isClient())this.net.send(m);else this.sendAll(m);
+    }
+  }
+  boom(pos, r, dmg, self = 0) {
+    this.crowdPlay(pos.z,pos.x,-1);
+    if(!this.isClient()&&r>=3) this.hoops.forEach((h,i)=>{
+      if(!h.broken && Math.hypot(pos.x,pos.z-h.position.z,pos.y-3.4)<2.4)this.rimShow(i,true);
+    });
+     this.fx.explosion(pos, r); this.sfxAt('explosion', pos); const d = pos.distanceTo(this.player.pos); this.shake(clamp(0.7 - d * 0.04, 0, 0.6)); if (!this.ghostFx) for (const c of this.mode === 'versus' && !self ? [...this.clowns, ...this.net.mates.values()] : [...this.clowns]) { const q = Math.hypot(c.pos.x - pos.x, c.pos.z - pos.z) - c.r * 0.5; if (q < r) { if (c.wall > 0) c.wall = 0; this.damage(c, dmg * (1 - (q / r) * 0.6), { at: pos }); } } if (self && d < r + 0.5) this.hurt(self * (1 - (d / (r + 0.5)) * 0.6), pos, 'BOMB'); }
   enemyThrow(c, kind, off = 0) {
     const from = c.headPos(new V3()); from.y += 0.3; const p = this.target(c), to = new V3(p.pos.x + p.vel.x * 0.4, p.pos.y + 1.1, p.pos.z + p.vel.z * 0.4), T = clamp(from.distanceTo(to) / 12, 0.5, 1.5); const v = Ball.solve(from, to, 14 * this.gk, T); if (off) v.applyAxisAngle(UP, off); v.x += rnd(-0.8, 0.8); v.z += rnd(-0.8, 0.8);
     const m = this.mkShot(kind); m.position.copy(from); m.scale.setScalar(c.type === 'boss' ? 1.8 : 1.15); this.scene.add(m); this.shots.push({ m, v, kind, life: 5, who: c.d.name, dmg: c.type === 'boss' ? 16 : c.d.dmg }); this.sendAll({ t: 'shot', k: kind, p: from.toArray(), v: v.toArray(), s: m.scale.x, d: c.type === 'boss' ? 16 : c.d.dmg, w: c.d.name }); this.sfxAt('pie', from, 0.6);
@@ -353,7 +383,7 @@ class Game {
   }
   missed() { const b = this.ball; b.shot.done = true; if (b.shot.by) this.net.to(b.shot.by, { t: 'miss' }); else if (!b.shot.trick) { this.runMakes = 0; this.track('miss'); if (b.shot.d) { this.line('miss'); this.audio.sfx('boo', { gain: 0.35 }); } } b.state = 'free'; b.free = 0; b.shot = null; }
   onScore(H) {
-    const b = this.ball, s = b.shot || { pts: 2 }; this.hoops[HOOPS.indexOf(H)].swish = 1.1; this.audio.sfx('swish'); if (!b.rimmed) this.audio.sfx('swish', { rate: 1.3, gain: 0.5 }); this.fx.burst(new V3(H.x, RIM_Y - 0.3, H.z), 60, { speed: 4, up: 1, life: 2 }); b.state = 'free'; b.free = 0; b.shot = null; this.sendAll({ t: 'swish', h: HOOPS.indexOf(H) }); if (this.mode !== 'match' && H.who === 'clowns') return;
+    const b = this.ball, s = b.shot || { pts: 2 }; this.crowdPlay(H.z); this.hoops[HOOPS.indexOf(H)].swish = 1.1; this.audio.sfx('swish'); if (!b.rimmed) this.audio.sfx('swish', { rate: 1.3, gain: 0.5 }); this.fx.burst(new V3(H.x, RIM_Y - 0.3, H.z), 60, { speed: 4, up: 1, life: 2 }); b.state = 'free'; b.free = 0; b.shot = null; this.sendAll({ t: 'swish', h: HOOPS.indexOf(H) }); if (this.mode !== 'match' && H.who === 'clowns') return;
     if (H.who === 'clowns') { this.score[1] += s.pts || 2; this.line('own', true); UI.banner('WRONG HOOP', `Clowns +${s.pts || 2}`, 'red'); this.audio.sfx('boo'); return; }
     if (s.by) return this.remoteScore(s, b); this.stats.makes++; this.mk = { perfect: !!s.perfect, trick: !!s.trick, deep: s.d > 14 }; if (s.trick) { this.scored(3, 'TRICK SHOT', 70); this.line('trick', true); return; } const deep = s.d > 14; if (s.pts === 3) this.stats.threes++; if (this.player.hot > 0) { this.player.hot = 0; s.pts++; UI.add('+1 ANKLES INCLUDED', 't'); } this.scored(deep ? 4 : s.pts, deep ? 'FROM ANOTHER ZIP CODE' : s.pts >= 3 ? 'THREE POINTER' : s.d < 4.2 ? 'LAYUP LINE' : b.rimmed ? 'BUCKET' : 'NOTHING BUT NET', (deep ? 70 : s.pts === 3 ? 34 : 20) + (s.perfect ? 10 : 0)); this.line(deep ? 'deep' : s.pts === 3 ? 'three' : 'make', deep); if (deep) this.rain('duck'); this.audio.sfx('crowd', { gain: 0.7 });
   }
@@ -362,7 +392,7 @@ class Game {
     if (this.runMakes >= 3 && this.fire <= 0) { this.fire = 14; this.runMakes = 0; UI.banner('ON FIRE', 'Endless ammo. Big damage. Mild smell.', '', 2.2); this.line('fire', true); this.audio.sfx('streak'); } this.arena.setJumbotronText?.(name); if (this.up.magnet) { setTimeout(() => { if (this.isClient()) this.net.send({ t: 'whistle' }); else if (this.ball.state === 'free') { this.ball.state = 'return'; this.ball.ret = null; this.ball.by = null; this.ball.life = 1.5; } }, 450); }
   }
   clownGrab(c) { const b = this.ball; if (b.state !== 'free' || b.carrier) return; b.carrier = c; b.state = 'carried'; UI.add('CLOWN HAS THE BALL', 'r'); this.audio.sfx('laugh', { gain: 0.7 }); }
-  clownDunk(c) { this.ball.reset(0, RIM_Y - 0.4, 13.2); this.ball.vel.set(0, -4, -1.5); this.ball.noPick = 0.3; this.score[1] += 2; c.yv = 7; this.hoops[1].swish = 1; this.sfxAt('dunk', c.pos); this.audio.sfx('horn', { gain: 0.6 }); this.tell('CLOWNS SCORE', '+2 for the big shoes', 'red', 1.5); this.line('clownScore', true); this.runMakes = 0; }
+  clownDunk(c) { this.ball.reset(0, RIM_Y - 0.4, 13.2); this.ball.vel.set(0, -4, -1.5); this.ball.noPick = 0.3; this.score[1] += 2; c.yv = 7; this.rimShow(1); this.sfxAt('dunk', c.pos); this.audio.sfx('horn', { gain: 0.6 }); this.tell('CLOWNS SCORE', '+2 for the big shoes', 'red', 1.5); this.line('clownScore', true); this.runMakes = 0; }
 
   // ---------- streaks and chaos ----------
   useStreak() {
@@ -445,7 +475,7 @@ class Game {
 
   // ---------- frame ----------
   frame(now) {
-    const raw = Math.min(0.1, (now - this.last) / 1000); this.last = now; if (this.manual) return; this.adapt(raw); this.step(Math.min(raw, 0.05)); this.render();
+    const raw = Math.max(0, Math.min(0.1, (now - this.last) / 1000)); this.last = now; if (this.manual) return; this.adapt(raw); this.step(Math.min(raw, 0.05)); this.render();
   }
   adapt(raw) { if (document.hidden || raw <= 0) return; this.ftAvg = lerp(this.ftAvg, raw * 1000, 0.05); this.adT = (this.adT || 0) + raw; if (this.adT > 1.5) { this.adT = 0; const o = this.pr; if (this.ftAvg > 23) this.pr = Math.max(0.55, this.pr * 0.85); else if (this.ftAvg < 14.5 && this.pr < this.prMax) this.pr = Math.min(this.prMax, this.pr * 1.08); if (Math.abs(o - this.pr) > 0.01) this.resize(); } }
   step(dt) {
@@ -460,8 +490,8 @@ class Game {
       if (this.state !== 'play') { I.end(); return; }
       if (this.fire > 0) this.fire -= dt; if (this.heat > 0 && (this.heatT -= dt) <= 0) { this.heat--; this.heatT = 9; } if (this.boss) UI.boss(this.boss.d.name, this.boss.hp / this.boss.max);
     } else if (this.state === 'ending') { this.endT -= rdt; if (this.endT <= 0) return this.afterQuarter(); }
-    for (const c of [...this.clowns]) if (!c.dead) { tickCourt(this,c,dt); if(!c.dead) c.update(dt, this.time); } this.updateGore(dt); this.updateShots(dt); this.placeCam(rdt); this.updateBall(dt); this.fx.update(dt, this.gk); this.hoops.forEach((h) => h.tick(dt, this.t)); this.arena.update(this.t, dt, { intensity: clamp(this.clowns.length / 12 + this.heat * 0.1) }); this.net.tick(rdt); this.audio.setIntensity(clamp(this.clowns.length / 10 + (this.boss ? 0.5 : 0) + this.heat * 0.08));
-    const p = this.player; this.vm.update(rdt, { dx: I.dx, dy: I.dy, bob: p.bob, move: p.moving || 0, ads: p.ads, sprint: p.sprint, reload: this.rl > 0 ? this.rl / this.rlMax : 0, ball: this.holding, dr: this.dr, charge: this.charge >= 0 ? clamp(this.charge) : 0 }); if (this.tick % 2 === 0) { this.refreshHud(); UI.radar(this); } I.end();
+    for (const c of [...this.clowns]) if (!c.dead) { tickCourt(this,c,dt); if(!c.dead) c.update(dt, this.time); } this.updateGore(dt); this.updateShots(dt); this.placeCam(rdt); this.updateBall(dt); this.fx.update(dt, this.gk); this.contacts(this); this.hoops.forEach((h) => h.tick(dt, this.t, this.ball.pos)); this.arena.update(this.t, dt, { intensity: clamp(this.clowns.length / 12 + this.heat * 0.1) }); this.net.tick(rdt); this.audio.setIntensity(clamp(this.clowns.length / 10 + (this.boss ? 0.5 : 0) + this.heat * 0.08));
+    const p = this.player; this.vm.update(rdt, { empty:!this.ammo[this.gun] && this.fire<=0 && !this.pw.ammo, dx: I.dx, dy: I.dy, bob: p.bob, move: p.moving || 0, ads: p.ads, sprint: p.sprint, reload: this.rl > 0 ? this.rl / this.rlMax : 0, ball: this.holding, dr: this.dr, charge: this.charge >= 0 ? clamp(this.charge) : 0 }); if (this.tick % 2 === 0) { this.refreshHud(); UI.radar(this); } I.end();
   }
   /** Clock, spawns and rules for whichever mode is running. */
   stepMode(dt) {
@@ -474,7 +504,7 @@ class Game {
   placeCam(dt) {
     const p = this.player, c = this.cam; this.shk = Math.max(0, this.shk - dt * 1.9); const s = this.shk * this.shk, t = this.t * 38, b = this.save.calm ? 0.3 : 1; c.position.set(p.pos.x, p.pos.y + p.eye - Math.abs(Math.sin(p.bob)) * 0.045 * (p.moving || 0) * b - (p.dip || 0), p.pos.z); c.rotation.set(p.pitch + Math.sin(t) * 0.035 * s, p.yaw + Math.sin(t * 1.3) * 0.035 * s, Math.sin(t * 0.9) * 0.045 * s + (p.hp <= 0 ? 0.7 : p.slide > 0 ? 0.06 : 0) + (p.roll || 0) * 0.3 * b); const f = lerp(this.save.fov, GUNS[this.gun].zoom || this.save.fov * 0.68, p.ads) + p.sprint * 6 + (this.dunk ? 12 : 0); if (Math.abs(c.fov - f) > 0.05) { c.fov = f; c.updateProjectionMatrix(); } c.updateMatrixWorld();
   }
-  render() { const u = this.grade.uniforms, cut = this.state === 'cut' && this.egg; this.hurtV = Math.max(0, this.hurtV - 0.02); u.time.value = this.t % 100; u.real.value = this.save.look === 'cartoon' ? 0 : 1; const low = this.state === 'play' && this.player.hp < this.player.max * 0.35 ? 0.4 + Math.sin(this.t * 6) * 0.12 : 0; u.hurt.value = cut ? 0 : Math.max(this.hurtV, low); u.slow.value = cut ? 0 : clamp(1 - this.ts); u.fire.value = cut || this.state !== 'play' || this.save.calm ? 0 : clamp(this.fire); u.gold.value = cut || this.state !== 'play' ? 0 : (this.goldV || 0) * 0.8; this.rushV = lerp(this.rushV || 0, this.dunk ? 1 : this.player.evade > 0 && this.player.move > 0 ? 0.6 : this.player.slam ? 0.9 : this.pw.speed > 0 ? 0.45 : 0, 0.15); u.rush.value = cut || this.state !== 'play' || this.save.calm ? 0 : this.rushV; u.ab.value = cut || this.save.calm ? 0 : this.shk; this.comp.render(); }
+  render() { const u = this.grade.uniforms, cut = this.state === 'cut' && this.egg; this.hurtV = Math.max(0, this.hurtV - 0.02); u.time.value = this.t % 100; u.real.value = this.save.look === 'cartoon' ? 0 : 1; const low = this.state === 'play' && this.player.hp < this.player.max * 0.35 ? 0.4 + Math.sin(this.t * 6) * 0.12 : 0; u.hurt.value = cut ? 0 : Math.max(this.hurtV, low); u.slow.value = cut ? 0 : clamp(1 - this.ts); u.fire.value = cut || this.state !== 'play' || this.save.calm ? 0 : clamp(this.fire); u.gold.value = cut || this.state !== 'play' ? 0 : (this.goldV || 0) * 0.8; this.rushV = lerp(this.rushV || 0, this.dunk ? 1 : this.player.evade > 0 && this.player.move > 0 ? 0.6 : this.player.slam ? 0.9 : this.pw.speed > 0 ? 0.45 : 0, 0.15); u.rush.value = cut || this.state !== 'play' || this.save.calm ? 0 : this.rushV; u.ab.value = cut || this.save.calm ? 0 : this.shk; this.comp.render();this.tv.frame(this); }
 }
 
 Object.assign(Game.prototype, Zombies, Modes, Arcade, Hoops, Tokens, Weekly);

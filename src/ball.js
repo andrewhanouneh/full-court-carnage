@@ -1,3 +1,4 @@
+import {breakaway} from './glass.js';
 import { LOOK } from './real.js';
 import * as THREE from 'three';
 import { P, merge, C, B, T, clamp, canvasTex } from './util.js';
@@ -37,7 +38,25 @@ export function makeHoop(h) {
   const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   const net = new THREE.LineSegments(ng, new THREE.LineBasicMaterial({ color: '#ffffff' })); g.add(net); const base = Float32Array.from(pos);
   g.position.set(h.x, 0, h.z); g.net = net; g.swish = 0;
-  g.tick = (dt, t) => { if (g.swish <= 0) return; g.swish -= dt; const a = net.geometry.attributes.position, w = Math.max(0, g.swish); for (let i = 0; i < a.count; i++) { const d = (RIM_Y - base[i * 3 + 1]) / 0.48; a.setXYZ(i, base[i * 3] * (1 + Math.sin(t * 24 + d * 5) * 0.4 * w * d), base[i * 3 + 1] + Math.sin(t * 21) * 0.22 * w * d, base[i * 3 + 2] * (1 + Math.cos(t * 22 + d * 5) * 0.4 * w * d)); } a.needsUpdate = true; };
+  breakaway(g,board);
+  g.tick = (dt,t,ball) => {
+    g.tickGlass(dt);
+    const x=ball.x-h.x,z=ball.z-h.z,depth=RIM_Y-ball.y;
+    const touch=depth>-.15 && depth<.72 && Math.hypot(x,z)<.5;
+    if(!touch && !g.swish && !g.flexed)return;
+    g.swish=Math.max(0,g.swish-dt);
+    g.flexed=touch;
+    const a=ng.attributes.position,w=g.swish;
+    for(let i=0;i<a.count;i++){
+      const j=i*3,d=(RIM_Y-base[j+1])/.48;
+      const drag=touch?Math.max(0,1-Math.abs(depth-.48*d)/.34)*d:0;
+      const bulge=1+drag*.47+w*d*.25*Math.sin(t*21-d*4);
+      a.setXYZ(i,base[j]*bulge+x*drag+w*d*.056*Math.sin(t*15),
+        base[j+1]-drag*.11-w*d*.14*Math.sin(t*18-d*2),
+        base[j+2]*bulge+z*drag+w*d*.055*Math.cos(t*16));
+    }
+    a.needsUpdate=true;
+  };
   g.rim = rim; return g;
 }
 
@@ -82,7 +101,7 @@ export class Ball {
         if (this.prev.y >= RIM_Y && p.y < RIM_Y && d < RIM_R - 0.02) { ev.score(H); this.ghost = false; v.x *= 0.18; v.z *= 0.18; v.y *= 0.45; continue; }
         if (this.ghost) continue;
         const bz = H.z + H.side * BOARD_OFF, by = RIM_Y + 0.42;
-        if (Math.abs(p.z - bz) < r + 0.03 && Math.abs(dx) < 0.95 && Math.abs(p.y - by) < 0.62) { const sgn = Math.sign(this.prev.z - bz) || -H.side; p.z = bz + sgn * (r + 0.031); if (v.z * sgn < 0) { v.z *= -0.62; ev.rim(0.7); this.rimmed = true; } }
+        if (!this.hoops?.[H.side<0?0:1]?.broken && Math.abs(p.z - bz) < r + 0.03 && Math.abs(dx) < 0.95 && Math.abs(p.y - by) < 0.62) { const sgn = Math.sign(this.prev.z - bz) || -H.side; p.z = bz + sgn * (r + 0.031); if (v.z * sgn < 0) { v.z *= -0.62; ev.rim(0.7); this.rimmed = true; } }
         if (d > 1e-4) { const rx = H.x + (dx / d) * RIM_R, rz = H.z + (dz / d) * RIM_R, ax = p.x - rx, ay = p.y - RIM_Y, az = p.z - rz, q = Math.hypot(ax, ay, az), m = r + 0.02; if (q < m && q > 1e-5) { const nx = ax / q, ny = ay / q, nz = az / q; p.set(rx + nx * m, RIM_Y + ny * m, rz + nz * m); const vn = v.x * nx + v.y * ny + v.z * nz; if (vn < 0) { v.x -= 1.55 * vn * nx; v.y -= 1.55 * vn * ny; v.z -= 1.55 * vn * nz; if (vn < -0.8) ev.rim(Math.min(1, -vn / 6)); this.rimmed = true; } } }
       }
     }

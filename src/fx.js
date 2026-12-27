@@ -1,3 +1,4 @@
+import {ragdoll} from './ragdoll.js';
 import * as THREE from 'three';
 import { rnd, pick, canvasTex } from './util.js';
 
@@ -7,6 +8,7 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 export class FX {
   constructor(scene, quality) {
+    this.dolls=[];this.limit=quality==='low'?2:5;
     this.scene = scene; this.g = new THREE.Group(); scene.add(this.g);
     const N = this.N = quality === 'low' ? 500 : 1300;
     this.conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.075, 0.12), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), N);
@@ -76,7 +78,20 @@ export class FX {
     this.debris.push({ m: mesh, v: vel, w: new THREE.Vector3(rnd(-12, 12), rnd(-12, 12), rnd(-12, 12)), life, s: mesh.scale.clone(), bouncy });
     while (this.debris.length > 150) this.scene.remove(this.debris.shift().m);
   }
+  tumble(rig,velocity,gravity){
+    const parts={};
+    for(const [key,joint] of Object.entries(rig.p)) if(joint?.mesh && !joint.torn)parts[key]=joint.mesh;
+    if(!parts.head||!parts.torso)return false;
+    if(rig.eyes)parts.head.attach(rig.eyes);
+    if(this.dolls.length>=this.limit)this.dolls.shift().dispose();
+    this.dolls.push(ragdoll(this.scene,parts,velocity,gravity));
+    rig.root.removeFromParent();
+    return true;
+  }
   update(dt, grav = 1) {
+    for(let i=this.dolls.length-1;i>=0;i--){
+      if(!this.dolls[i].step(dt)){this.dolls[i].dispose();this.dolls.splice(i,1);}
+    }
     let live = false;
     for (let i = 0; i < this.N; i++) {
       const q = this.p[i]; if (q.life <= 0) continue; live = true;
@@ -104,5 +119,5 @@ export class FX {
       if (d.life <= 0) { this.scene.remove(d.m); this.debris.splice(i, 1); }
     }
   }
-  clear() { for (const d of this.debris) this.scene.remove(d.m); this.debris.length = 0; for (let i = 0; i < 320; i++) this.dec.setMatrixAt(i, ZERO); this.dec.instanceMatrix.needsUpdate = true; for (const q of this.p) q.life = Math.min(q.life, 0.01); }
+  clear() { for(const d of this.dolls)d.dispose();this.dolls.length=0; for (const d of this.debris) this.scene.remove(d.m); this.debris.length = 0; for (let i = 0; i < 320; i++) this.dec.setMatrixAt(i, ZERO); this.dec.instanceMatrix.needsUpdate = true; for (const q of this.p) q.life = Math.min(q.life, 0.01); }
 }

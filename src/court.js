@@ -185,6 +185,7 @@ export function fireCourt(game, g, muz, o, d, player, by, power, left) {
     } else game.damage(c, g.dmg * power, { by, gun: true, gid: g.id, at });
     game.audio.sfx('boing', { rate: combo ? 1.45 : 0.75 });
   }
+  if(flying)game.booth('airline');
   if (flying)
     UI.banner(flying > 1 ? 'FAMILY SIZE!' : 'CLOWN AIRLINES', flying + ' airborne. No refunds.', 'teal', 1.4);
 }

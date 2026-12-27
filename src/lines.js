@@ -1,5 +1,10 @@
 /** Broadcast booth: Chip Sterling (play by play) and Barb Wyre (colour, zero sympathy). */
 export const LINES = {
+  airline: ['Barb: That is the first checked bag to demand a refund.', 'Chip: A direct flight to the cheap seats! No legroom. Several legs.'],
+  poultry: ['Barb: The referee has reviewed the tape. It was delicious.', 'Chip: Two minutes for unsportsmanlike poultry!'],
+  bus: ['Chip: That is traveling. Fifty-two seats worth.', 'Barb: Please remain seated until the bus stops screaming.'],
+  clockBomb: ['Barb: One second left. Plenty of time to make a terrible decision.', 'Chip: The clock is ticking. Why is it rolling toward us?'],
+  screenMan: ['Chip: A textbook screen! Somebody unplug the air pump.', 'Barb: He is six feet wide and listed as day to day with a slow leak.'],
   tip: ['Chip: And we are underway! The clowns look focused. Mostly on you.', 'Barb: I have seen the scouting report. It is a drawing of a knife.', 'Chip: Tip-off! Remember folks, it is only a foul if the ref survives.'],
   make: ['Chip: Cash! That one paid its taxes.', 'Barb: Nothing but net. And one tooth.', 'Chip: Shooter took the shot, the shot took a clown, everybody got home safe.', 'Barb: Smooth. Like a buttered seal.', 'Chip: Bottom of the net! The crowd honks its approval.'],
   three: ['Chip: From downtown! From a different tax bracket!', 'Barb: Three points. The clowns can count to two, so this will confuse them.', 'Chip: That ball had a boarding pass.'],
