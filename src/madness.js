@@ -201,6 +201,7 @@ export class Madness {
         break;
       case 'end':
         this.winner = m.text;
+        this.won = Array.isArray(m.winners) && m.winners.includes(this.id);
         break;
       case 'secret':
         this.badge('Off the books');
@@ -291,7 +292,13 @@ export class Madness {
   end(text, id) {
     if (!this.host || this.g.state !== 'play' || this.winner) return;
     const name = id === 0 ? this.g.net.name() : this.g.net.mates.get(id)?.name;
-    this.emit('end', { text: name ? name + ' • ' + text : text });
+    const winners = this.list
+      .map(([key]) => key)
+      .filter((key) => {
+        if (this.rule === 16) return this.s.players[key].infected === (text === 'Infected win');
+        return id == null || key === id;
+      });
+    this.emit('end', { winners, text: name ? name + ' • ' + text : text });
     this.g.gameOver(id !== -1);
   }
   speed() {
@@ -467,7 +474,8 @@ export class Madness {
       s.tag = alive.find((id) => id !== s.tag);
       this.emit('blast', { at: (this.list.find(([id]) => s.players[id].out)?.[1].pos || pos).toArray(), r: 4 });
     }
-    if ([1, 3, 8].includes(r) && alive.length <= 1 && this.t > 1) return this.end('Last standing', alive[0]);
+    if ([1, 3, 8].includes(r) && alive.length <= 1 && this.t > 1)
+      return this.end(alive.length ? 'Last standing' : 'Double elimination', alive[0] ?? -1);
     if (r === 16) {
       if (ids.every((id) => s.players[id].infected) && this.t > 1) return this.end('Infected win');
       if (g.clock < 0.2) return this.end('Survivors win');
@@ -516,7 +524,7 @@ export class Madness {
     $('ovXp').append(reel);
     this.highlights();
     this.destroy();
-    this.victory();
+    if (win) this.victory();
     g.persist();
   }
   update(dt) {
