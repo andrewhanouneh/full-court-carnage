@@ -46,7 +46,20 @@ body:is([data-screen=play],[data-screen=none]):has(#broadcast:not([hidden])) #pr
 #broadcast[data-mode=replay] #tvTag{color:var(--gold)}
 #film{display:block;width:100%}#filmTime{height:3px;background:var(--gold);transform-origin:left}
 @media(max-height:570px),(max-width:760px){#broadcast{width:clamp(125px,21vw,185px);left:9px;top:109px}#tvTag,#tvTitle{font-size:10px;padding:3px 6px}#tvName{font-size:13px;padding:3px 6px}}
-@media(orientation:portrait){.touch #broadcast{top:34%;width:38vw}}
+@media(orientation:landscape){
+  .touch #hud:has(#broadcast:not([hidden])) #cap{left:57%;max-width:38vw}
+  .touch #broadcast{left:125px;top:10px;width:clamp(108px,calc(50vw - 242px),170px)}
+  .touch #tvTag,.touch #tvTitle{font-size:10px;padding:3px 6px}
+  .touch #broadcast #tvName{font-size:13px;padding:3px 6px}
+  .touch #broadcast[data-mode=replay] #tvName{display:none}
+  .touch #radar{width:92px;height:92px}
+}
+@media(orientation:landscape) and (max-width:695px){
+  .touch #broadcast{left:95px;width:clamp(85px,calc(50vw - 200px),116px)}
+  .touch #radar{width:72px;height:72px}
+  .touch #tvTag{font-size:9px;letter-spacing:0}
+}
+@media(orientation:portrait){.touch #broadcast{top:auto;bottom:28%;width:36vw}}
 
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5;display:none;text-shadow:0 2px 6px #000b}body[data-screen=play] #hud{display:block}
 .bug{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:12px;overflow:hidden;font-family:var(--disp);box-shadow:0 5px 20px #0008;text-shadow:none}
@@ -78,7 +91,7 @@ body:is([data-screen=play],[data-screen=none]):has(#broadcast:not([hidden])) #pr
 #touch{position:fixed;z-index:6;display:none;touch-action:none}.touch[data-screen=play] #touch{display:block}#touch [data-a]{position:absolute;width:62px;height:62px;border-radius:50%;background:#ffffff2e;border:2px solid #ffffff80;font-size:15px;padding:0}#touch .on{background:#ffd23f99}#stick{position:absolute;left:96px;top:calc(100% - 120px);width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid #fff6;background:#0003}#nub{position:absolute;inset:30px;border-radius:50%;background:#fff9}
 .touch .am{bottom:auto;top:62px;right:16px}.touch #gunNote,.touch #slots,.touch #eggNext{display:none}.touch .am #gunName{font-size:13px}.touch .am b{font-size:28px}.touch .am span{font-size:18px}.touch #feed{top:126px;font-size:16px}.touch .fd{font-size:16px}.touch .hpw{bottom:auto;top:108px;width:92px}.touch .hpw b{font-size:26px}.touch #lives{font-size:14px}.touch .mid{bottom:6px;width:26vw}.touch #streak{display:none}.touch #streak.ready{display:block;font-size:14px}.touch #cap{bottom:auto;top:66px;max-width:46vw;font-size:15px;line-height:1.2;padding:5px 10px}.touch #capWho{font-size:12px}.touch #banner{top:32%}
 @media(orientation:portrait){.touch #cap{top:216px;max-width:80vw}.touch .bug div{padding:4px 6px}.touch .bug .m{min-width:58px}.touch #radar{width:76px;height:76px;top:62px}.touch .hpw{top:142px}.touch .tk{top:62px}.touch .am{top:104px}.touch #feed{top:176px}.touch #goal{top:174px;width:max-content;max-width:92vw;font-size:14px}.touch #banner{margin-top:62px}.touch .mid{width:40vw;bottom:4px}}
-@media(max-width:760px),(max-height:430px){#radar{width:92px;height:92px}.bug div{padding:4px 8px;font-size:0}.bug b{font-size:21px}.tk{width:132px}.tk b{font-size:25px}.tk small{font-size:14px}.touch .hpw{top:108px}.am b{font-size:34px}.am #gunName{font-size:14px}.keys{font-size:15px}label.set{grid-template-columns:110px 1fr 44px}#boss{top:70px}}
+@media(max-width:760px),(max-height:430px){#radar{width:92px;height:92px}.bug div{padding:4px 8px;font-size:0}.bug b{font-size:21px}.tk{width:132px}.tk b{font-size:25px}.tk small{font-size:14px}.am b{font-size:34px}.am #gunName{font-size:14px}.keys{font-size:15px}label.set{grid-template-columns:110px 1fr 44px}#boss{top:70px}}
 @media(max-width:760px) and (orientation:portrait){.mwrap>p,.keys{display:none!important}#menu{align-items:flex-end;background:linear-gradient(0deg,rgba(20,6,38,.96) 48%,transparent 78%)}.mwrap{margin:auto 0 0}#menu .row{width:max-content;max-width:min(92vw,900px)}h1{font-size:15vw}}
 @media(max-height:430px){h1{font-size:14vh;margin-bottom:10px}h1 span{display:inline-block;margin-right:.25em}.mwrap{max-width:62vw;padding:18px 28px}#menu .row{width:max-content;max-width:min(92vw,900px)}.mwrap p{font-size:18px;margin-bottom:12px}.keys{display:none}.big{padding:12px 26px;font-size:22px}}
 @media(prefers-reduced-motion:reduce){#streak.ready,#heat.fire::before{animation:none}}
