@@ -113,35 +113,44 @@ export const Overtime = {
     }
   },
   finale(c) {
+    const hero = c.hero;
+    if (!hero) return;
+    hero.exiting = true;
     const doll = group(this.root);
     doll.position.copy(c.pos);
-    doll.position.y = 1;
-    const color = [black, '#bf64db', '#ff7420', gold, red, mint, '#108a44', '#b43ad4', black][c.variant - 100];
-    for (let j = 0; j < 8; j++) {
-      const face = group(doll);
-      face.position.set(Math.sin(j * 2.4), j * 0.5, Math.cos(j * 2.4));
-      shape(face, color, 0, 0, 0, 1, 1, 1, 1);
-      shape(face, red, 0, 0, 0.55, 0.31, 0.31, 0.31, 1);
-      for (const x of [-0.2, 0.2]) shape(face, white, x, 0.15, 0.4, 0.19, 0.19, 0.19, 1);
-    }
+    doll.add(hero.root);
     this.ends ??= [];
-    this.ends.push({ doll, t: this.t });
+    this.ends.push({
+      hero,
+      doll,
+      t: this.t,
+      i: c.variant - 100,
+      angle: c.c.root.rotation.y,
+      y: c.pos.y,
+      scale: c.c.root.scale.x,
+    });
   },
   fly() {
     if (!this.ends) return;
-    this.ends = this.ends.filter(({ doll, t }) => {
-      const u = (this.t - t) / 1.8;
-      if (u > 1) {
+    this.ends = this.ends.filter(({ hero, doll, t, i, angle, y, scale }) => {
+      const u = Math.max(0, (this.t - t) / 1.8);
+      if (u >= 1) {
+        hero.dispose();
         doll.removeFromParent();
         return false;
       }
-      doll.rotation.y = u * 9;
-      doll.position.y = 1 + Math.sin(Math.PI * u) * 6;
-      doll.scale.setScalar(1 - u);
-      doll.children.forEach((m, i) => {
-        m.rotation.z = u * (i - 3) * 2;
-        m.position.x = Math.sin(i * 2.4) * (1 + u * 7);
-      });
+      hero.animate(this.t, 0, 1 - u, 3);
+      const arc = Math.sin(Math.PI * u),
+        spin = this.g.save.calm ? 0 : Math.PI * u;
+      doll.rotation.set(
+        [1, 0, 0, -2, 1, 0.5, 0, 1, 0][i] * spin,
+        angle + spin * [2, 4, 1, 2, 0, 1, 3, 2, 5][i],
+        spin * [0, 1, 2, 0, -1, 0, 1, 2, 0][i],
+      );
+      doll.position.y = y + arc * [5, 3, 4, 8, 3, 1, 4, 6, 7][i] + (i === 8 ? u * 7 : 0);
+      doll.scale.setScalar(scale * (1 - u * u));
+      if (i === 2 || i === 5) doll.scale.y *= 1 - arc * 0.84;
+      if (i === 8) doll.scale.y *= 1 + arc * 1.6;
       return true;
     });
   },

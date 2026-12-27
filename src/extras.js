@@ -224,7 +224,7 @@ export const Arsenal = {
         for (let a = 0; a < 3; a++) shape(mesh, gold, 0, 0, 0, 0.19, 1.18, 0.22).rotation.z = (a * Math.PI) / 3;
         shape(mesh, mint, 0, 0, 0, 1.5, 1.5, 1.5, 2);
       }
-      mesh.position.set(item[0], 1 + Math.sin(this.t * 4 + j) * 0.18, item[1]);
+      mesh.position.set(item[0], (g.arena.terrain?.height(item[0],item[1])||0)+1 + Math.sin(this.t * 4 + j) * 0.18, item[1]);
       mesh.rotation.y = this.t * 2;
       if (dist(p.pos, mesh.position) < 4) this.prompt = powers[item[2]];
     }

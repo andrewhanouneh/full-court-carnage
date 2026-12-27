@@ -82,7 +82,9 @@ const assert = require('node:assert/strict');
       }
       if (rule === 17) {
         await host.evaluate(() => (__FCC.z.wait = 0.04));
-        await guest.waitForFunction(() => __FCC.boss?.variant === 100);
+        await guest.waitForFunction(() => __FCC.boss?.variant === 100 && __FCC.boss.hero && __FCC.arena.terrain);
+        await host.evaluate(()=>{__FCC.boss.c.scale=3.3;__FCC.mad.attackAt=0});
+        await guest.waitForFunction(()=>__FCC.boss?.c.scale===3.3 && __FCC.mad.patternRoot?.children.length>0);
         await host.evaluate(() => {
           const g = __FCC;
           g.boss.hp = 1;

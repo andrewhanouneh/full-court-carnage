@@ -193,7 +193,7 @@ export function fireCourt(game, g, muz, o, d, player, by, power, left) {
 // Each floor or wall bank increases blast radius and damage. Third contact detonates.
 export function bank(game, s) {
   const p = s.m.position;
-  let banked = false;
+  let banked = (game.arena.terrain?.contact(p,s.v,.26,s.prev,.96)||0)>0;
   for (const [axis, edge] of [
     ['x', 11],
     ['z', 18],

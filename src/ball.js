@@ -85,7 +85,7 @@ export class Ball {
     this.halo = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.42, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb020').multiplyScalar(2), transparent: true, depthWrite: false })); scene.add(this.halo);
     this.pos = this.mesh.position; this.vel = new THREE.Vector3(); this.prev = new THREE.Vector3(); this.reset();
   }
-  reset(x = 0, y = 3, z = 0) { this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.state = 'free'; this.carrier = null; this.free = 0; this.shot = null; this.bean = 0; this.ghost = false; this.noPick = 0; this.rimmed = false; this.size = 1; }
+  reset(x = 0, y = 3, z = 0) { this.spinX=this.spinZ=null; this.pos.set(x, y, z); this.vel.set(0, 0, 0); this.state = 'free'; this.carrier = null; this.free = 0; this.shot = null; this.bean = 0; this.ghost = false; this.noPick = 0; this.rimmed = false; this.size = 1; }
   /** Launch so the ball passes through target after T seconds. */
   static solve(from, to, G, T) { return new THREE.Vector3((to.x - from.x) / T, (to.y - from.y) / T + 0.5 * G * T, (to.z - from.z) / T); }
   step(dt, G, ev) {
@@ -93,7 +93,18 @@ export class Ball {
     for (let i = 0; i < n; i++) {
       this.prev.copy(p); v.y -= G * h; p.addScaledVector(v, h);
       const r = BR;
-      if (p.y < r) { p.y = r; if (v.y < -1) ev.bounce(Math.min(1, -v.y / 9)); v.y = Math.abs(v.y) < 0.7 ? 0 : -v.y * 0.74; v.x *= 0.985; v.z *= 0.985; if (v.y === 0) { v.x *= 1 - 1.2 * h; v.z *= 1 - 1.2 * h; } }
+      const hit=this.terrain?.contact(p,v,r,this.prev);
+      if(hit>1)ev.bounce(Math.min(1,hit/9));
+      if(p.y<r){
+        p.y=r;
+        if(v.y < -1)ev.bounce(Math.min(1,-v.y/9));
+        if(v.y<0)v.y=v.y>-.7?0:-v.y*(this.terrain?.bounce??.74);
+        const drag=Math.exp(-(this.terrain?.friction??1)*(v.y===0?4.8*h:.015));
+        v.x*=drag;v.z*=drag;
+      }
+      if(p.y<=r||hit){
+        this.spinX=v.z/r;this.spinZ=-v.x/r;
+      }
       if (Math.abs(p.x) > 10.8) { p.x = clamp(p.x, -10.8, 10.8); v.x *= -0.6; } if (Math.abs(p.z) > 17.6) { p.z = clamp(p.z, -17.6, 17.6); v.z *= -0.6; }
       for (const H of HOOPS) {
         const dx = p.x - H.x, dz = p.z - H.z; if (Math.abs(dz) > 1.6 || Math.abs(dx) > 1.6 || p.y < 2.2 || p.y > 4.6) continue;
@@ -105,6 +116,9 @@ export class Ball {
         if (d > 1e-4) { const rx = H.x + (dx / d) * RIM_R, rz = H.z + (dz / d) * RIM_R, ax = p.x - rx, ay = p.y - RIM_Y, az = p.z - rz, q = Math.hypot(ax, ay, az), m = r + 0.02; if (q < m && q > 1e-5) { const nx = ax / q, ny = ay / q, nz = az / q; p.set(rx + nx * m, RIM_Y + ny * m, rz + nz * m); const vn = v.x * nx + v.y * ny + v.z * nz; if (vn < 0) { v.x -= 1.55 * vn * nx; v.y -= 1.55 * vn * ny; v.z -= 1.55 * vn * nz; if (vn < -0.8) ev.rim(Math.min(1, -vn / 6)); this.rimmed = true; } } }
       }
     }
-    this.mesh.rotation.x += v.z * dt * 3; this.mesh.rotation.z -= v.x * dt * 3;
+    this.mesh.rotateOnWorldAxis(axisX,(this.spinX??v.z*3)*dt);
+    this.mesh.rotateOnWorldAxis(axisZ,(this.spinZ??-v.x*3)*dt);
   }
 }
+
+const axisX=new THREE.Vector3(1,0,0),axisZ=new THREE.Vector3(0,0,1);

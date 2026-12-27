@@ -113,6 +113,17 @@ body:is([data-screen=play],[data-screen=none]):has(#broadcast:not([hidden])) #pr
 #touch #madTouch button{top:36%;left:4%;width:48px;height:48px;background:#32165aab}
 #touch #madTouch button+button{left:calc(4% + 52px)}
 @media(orientation:portrait){.touch #madHud{bottom:27%;left:36%;max-width:56vw}#touch #madTouch button{top:52%}}
+@media(orientation:portrait) and (max-width:600px){
+ .touch #boss{width:45vw;top:63px;left:48%}
+ .touch #bossName{font-size:clamp(12px,3.4vw,18px);line-height:1.13}
+ .touch #boss .bar{height:9px;margin-top:3px}
+ .touch .tk{width:24vw;right:8px}
+ .touch .tk b{font-size:19px}
+ .touch #banner{margin:0;top:36%;padding:0 12px;transform:none}
+ .touch #bT{font-size:clamp(19px,5.7vw,30px);-webkit-text-stroke:1px #5a0830}
+ .touch #bS{font-size:16px;line-height:1.1;margin:7px auto 0;max-width:88vw;text-wrap:balance}
+ .touch #cap{top:25%;width:80vw;max-width:80vw}
+}
 </style>
 </head>
 <body data-screen="menu">

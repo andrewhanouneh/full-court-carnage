@@ -12,6 +12,26 @@ Choose **Absolute Madness** on the title screen. Pick a venue, rule set, opening
 - Hot Ball passes on hits. Human Basketball awards five points for launching a rival through the central ring. Infected players hunt at close range. The online referee cycles disasters with J and calls them with H.
 - Open Trophies & prestige inside Absolute Madness. Boss trophies, mastery, XP and cosmetics are stored on this device. Clips must be enabled for local tour highlights. Calm mode and system reduced motion disable replay capture.
 
+## Boss Rush scouting report
+
+The ring at a boss’s feet contracts during the windup. Watch the boss and the court together.
+
+| Headliner | How to survive |
+| --- | --- |
+| The Final Referee | Stop moving at the whistle. Save a basket for the finish. |
+| Grandma Ruthless | Sidestep the slippers and watch for their return. |
+| The Ballfather | Move sideways when the gold stripes appear. He grows with each charge. |
+| Chicken Supreme | Leave the egg circles before the shells land. Expect a smaller, faster target in the last phase. |
+| Coach Cardiac | Jump the expanding shockwave. |
+| The Dunkin’ Dead | Avoid the green hands and kill his reinforcements before he feeds. |
+| The Negotiator | Dodge the spinning bills and save ammo for the administrative fees. |
+| The Entire Audience | Jump the line of foam fingers. |
+| The Silent Partner | Step between the rotating chains or jump over them. |
+
+The twelve tour courts have different grip and rebound. Run up a striped incline to reach a deck. Bank bazooka shots off the slope. The factory belts and food court escalators carry you, while the ocean, highway, inferno and orbital decks move vertically. Repair sites and loot follow the surface.
+
+On High graphics with clips enabled, highlights can cut to a courtside view during a boss windup. Clips stay local. Reduced motion disables recording. Reload all players before joining a room after the update.
+
 ## Checks
 
 Run `npm run build` and `npm run site`. With Chrome installed and playwright-core and peer on the Node module path, run each file under tests with Node, passing `dist/site/play/index.html`. The two-client tests use loopback matchmaking by default. The objective checks use controlled positions, damage and clocks to exercise transitions.
