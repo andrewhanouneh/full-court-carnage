@@ -106,7 +106,7 @@ export function vehicle(p, c) {
   shape(p, '#176085', 0.56, 1.5, 0, 1.38, 0.4, 1.44);
   for (const x of [-1, 1]) for (const z of [-0.7, 0.7]) shape(p, black, x, 0.36, z, 0.72, 0.72, 0.4, 1);
 }
-export function decorate(k, idx) {
+export function decorate(k, idx, batch) {
   const g = k.group,
     [name, , c, b] = venues[idx],
     m = group(g),
@@ -244,4 +244,5 @@ export function decorate(k, idx) {
     box(red, 0, 15, -30, 6, 6, 6, 1);
     for (const s of sides) box(gold, s * 6, 17, -30, 3, 9, 3, 3).rotation.z = -s * 0.4;
   }
+  batch(m);
 }

@@ -26,7 +26,7 @@ export const Zombies = {
     UI.banner('SUDDEN DEATH OVERTIME', 'The clowns got back up', 'red', 3); this.audio.playMusic('moon'); UI.say('Barb: Good news, we buried them. Bad news, we buried them here.');
   },
   zMood(on) {
-    if (!on && !this.zOn) return; this.zOn = on; this.grade.uniforms.dead.value = on ? 1 : 0; this.r.toneMappingExposure = on ? 0.86 : 0.98; if (on) { this.zLight ||= new THREE.HemisphereLight('#c9ffd0', '#40604a', 0.35); this.scene.add(this.zLight); } else if (this.zLight) this.scene.remove(this.zLight); if (on) { this.scene.fog = new THREE.FogExp2('#1b2620', 0.026); }
+    if (!on && !this.zOn) return; this.zOn = on; const tour=!!this.arena?.terrain; this.grade.uniforms.dead.value = on ? (tour?.4:1) : 0; this.r.toneMappingExposure = on ? 0.86 : 0.98; if (on) { this.zLight ||= new THREE.HemisphereLight('#c9ffd0', '#40604a', 0.35); this.scene.add(this.zLight); } else if (this.zLight) this.scene.remove(this.zLight); if (on) { this.scene.fog = tour?this.arena.fog:new THREE.FogExp2('#1b2620', 0.026); }
     if (!on) { for (const s of this.stations || []) { this.scene.remove(s.m); s.tex.dispose(); } this.stations = []; }
   },
   buildStations() {

@@ -99,6 +99,10 @@ export class Madness {
       if (this.z) g.zMood(true);
     }
     this.map = this.s.map;
+    g.ball.terrain = g.arena.terrain;
+    g.arena.terrain?.tick(this.t);
+    const pos = g.player.pos;
+    pos.y = Math.max(pos.y, g.arena.terrain?.height(pos.x, pos.z) || 0);
     this.buildMap();
     this.backroom();
     if (this.rule === 18) this.dark();
@@ -109,6 +113,9 @@ export class Madness {
     g.r.toneMappingExposure = 0.44;
   }
   destroy() {
+    for (const e of this.ends || []) e.hero.dispose();
+    this.reelTarget?.dispose();
+    this.g.ball.terrain = null;
     $('headliner').hidden = true;
     this.g.hoops[0].visible = true;
     this.dance?.removeFromParent();
@@ -540,6 +547,7 @@ export class Madness {
     }
     this.rules(dt);
     if (g.state !== 'play') return;
+    this.g.arena.terrain?.tick(this.t);
     this.world(dt);
     if (g.state !== 'play') return;
     this.enemies(dt);

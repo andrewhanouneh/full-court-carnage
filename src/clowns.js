@@ -211,8 +211,9 @@ export class Clown {
     if (hit) g.hurtPlayer(pl, this.d.dmg, this.pos, this.d.name, this); if (hit || this.atk >= 1 || Math.abs(this.pos.x) >= 12.9 || Math.abs(this.pos.z) >= 17.3) { this.atk = 0; this.cd = rnd(1.6, 2.6) / g.diff.speed; this.stun = 1.6; this.vel.set(0, 0, 0); g.sfxAt('squeak', this.pos, 0.6); }
   }
   get r() { return 0.42 * this.c.scale; }
-  headPos(o) { return this.c.p.head.getWorldPosition(o); }
+  headPos(o) { return (this.hero?.head||this.c.p.head).getWorldPosition(o); }
   hitTest(o, d) {
+    if(this.hero)return this.hero.hit(o,d);
     const s = this.c.scale, H = this.headPos(HP); let head = raySph(o, d, H.x, H.y + 0.03 * s, H.z, 0.31 * s * this.big), best = Infinity, part = null;
     if (head < Infinity) { best = head; part = 'head'; }
     const y0 = this.pos.y + 0.3 * s, y1 = H.y - 0.35 * s, n = this.c.stilt ? 6 : 4;
@@ -231,7 +232,9 @@ export class Clown {
     if (this.dummy && !(this.stun > 0)) { poseClown(c, { mode: 'dance', t }, dt); this.pos.y = 0; return; }
     if (this.gold && (this.gold -= dt) <= 0) { g.fx.burst(this.pos.clone().setY(1), 40); g.clowns.splice(g.clowns.indexOf(this), 1); this.dead = true; this.remove(); return; }
     if ((g.mod === 'dance' || g.pw.party > 0) && this.type !== 'boss') { poseClown(c, { mode: 'dance', t }, dt); this.pos.addScaledVector(this.kick, dt); this.kick.multiplyScalar(Math.exp(-5 * dt)); this.bounds(); return; }
-    if (this.stun > 0) { this.stun -= dt; if (this.type === 'barrel') this.atk = 0; if (!this.lift && this.type !== 'floaty' && (this.yv || this.pos.y > 0)) { this.yv -= 22 * dt; this.pos.y = Math.max(0, this.pos.y + this.yv * dt); if (!this.pos.y) this.yv = 0; } this.pos.addScaledVector(this.kick, dt); this.kick.multiplyScalar(Math.exp(-4 * dt)); this.bounds(); poseClown(c, { t, stun: true, undead: this.undead }, dt); return; }
+    const floor=this.type==='floaty'?0:g.arena.terrain?.height(this.pos.x,this.pos.z)||0;
+    if(!this.lift&&this.pos.y<floor){this.pos.y=floor;if(this.yv<0)this.yv=0}
+    if (this.stun > 0) { this.stun -= dt; if (this.type === 'barrel') this.atk = 0; if (!this.lift && this.type !== 'floaty' && (this.yv || this.pos.y > floor)) { this.yv -= 22 * dt; this.pos.y = Math.max(floor, this.pos.y + this.yv * dt); if (this.pos.y<=floor) this.yv = 0; } this.pos.addScaledVector(this.kick, dt); this.kick.multiplyScalar(Math.exp(-4 * dt)); this.bounds(); poseClown(c, { t, stun: true, undead: this.undead }, dt); return; }
     const carrying = g.ball.carrier === this; let tx = pl.pos.x, tz = pl.pos.z, sp = this.speed * (this.pin > 0 ? 0.25 : 1), stop = this.d.range * 0.8;
     if (this.gold) { const ax = this.pos.x - tx, az = this.pos.z - tz, l = Math.hypot(ax, az) || 1; tx = clamp(this.pos.x + (ax / l) * 5 + Math.sin(t * 1.3) * 4, -9, 9); tz = clamp(this.pos.z + (az / l) * 5 + Math.cos(t * 1.1) * 4, -14, 14); stop = 0.2; if (l < 2.6) sp *= 1.25; }
     if (carrying) { tx = 0; tz = 12.2; sp *= 0.92; stop = 0.9; }
@@ -247,7 +250,7 @@ export class Clown {
     const barrel = this.type === 'barrel' && this.atk > 0; if (barrel) this.roll(dt, pl);
     this.pos.x += (this.vel.x + this.kick.x) * dt; this.pos.z += (this.vel.z + this.kick.z) * dt; this.kick.multiplyScalar(Math.exp(-6 * dt)); this.bounds();
     if (this.type === 'floaty') this.pos.y = damp(this.pos.y, 3.0 + Math.sin(t * 1.4 + this.wob) * 0.6, 2, dt);
-    else if (this.yv || this.pos.y > 0) { this.yv -= 22 * dt; this.pos.y += this.yv * dt; if (this.pos.y <= 0) { this.pos.y = 0; this.yv = 0; if (this.type === 'boss') g.bossSlam(this); } }
+    else if (this.yv || this.pos.y > floor) { this.yv -= 22 * dt; this.pos.y += this.yv * dt; if (this.pos.y <= floor) { this.pos.y = floor; this.yv = 0; if (this.type === 'boss' && (!this.hero||this.leaping)) g.bossSlam(this); this.leaping=false; } }
     const face = barrel ? this.dir : carrying ? Math.atan2(this.vel.x, this.vel.z) : Math.atan2(pl.pos.x - this.pos.x, pl.pos.z - this.pos.z); c.root.rotation.y += angDiff(c.root.rotation.y, face) * (1 - Math.exp(-(this.type === 'mime' ? 2.6 : 8) * dt));
     this.cd -= dt;
     if (this.undead && Math.random() < dt * 0.05) g.sfxAt('laugh', this.pos, 0.35, 0.45);
@@ -278,11 +281,21 @@ export class Clown {
   }
   bossThink(pd) {
     const g = this.g, pl = g.target(this); if (pd < this.d.range) { this.patt = 0; this.atk = 0.01; return; }
+    if(this.hero){
+      // Tour headliners keep their own signature attack clock at range.
+      this.cd=.65;
+      if([102,104,105].includes(this.variant)&&pd>8&&Math.random()<.28){
+        this.leaping=true;this.yv=10;
+        this.kick.set(pl.pos.x-this.pos.x,0,pl.pos.z-this.pos.z).multiplyScalar(3).clampLength(0,28)
+        this.cd=2.8
+      }
+      return
+    }
     const r = Math.random(); if (r < 0.42) { this.patt = 1; this.atk = 0.01; g.audio.sfx('laugh', { rate: 0.6 }); }
     else if (r < 0.75) { this.yv = 12; const dx = pl.pos.x - this.pos.x, dz = pl.pos.z - this.pos.z; this.kick.set(dx * 2.6, 0, dz * 2.6).clampLength(0, 26); this.cd = 2.6; g.audio.sfx('boing', { rate: 0.6 }); }
     else if (this.undead) { this.patt = 1; this.atk = 0.01; } else { g.bossSummon(this); this.cd = 2.8; }
   }
-  remove() { this.g.scene.remove(this.c.root); this.c.mat.dispose(); this.c.eyes.material.dispose(); }
+  remove() { if(!this.hero?.exiting)this.hero?.dispose(); this.g.scene.remove(this.c.root); this.c.mat.dispose(); this.c.eyes.material.dispose(); }
 }
 const DIRT = ['#3b2a1c', '#5a4330', '#241a12'].map((x) => new THREE.Color(x));
 const CLOTH = ['#b08d57', '#8f6e3e', '#4a3520'].map((x) => new THREE.Color(x)), WOOD = ['#7a4a22', '#8d5a2b', '#2c1807'].map((x) => new THREE.Color(x));

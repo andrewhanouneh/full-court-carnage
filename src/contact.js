@@ -37,15 +37,18 @@ export function floorContacts(scene) {
   mesh.count = 0;
   scene.add(mesh);
   const matrix = new T.Matrix4();
+  let terrain;
   function stamp(p, size) {
-    if (mesh.count >= 64 || p.y > 3 || p.y < -0.1) return;
-    const span = size * (1 + 0.12 * p.y);
-    matrix.makeScale(span, Math.max(0.01, 1 - p.y * 0.33), span * 0.78).setPosition(p.x, 0.016, p.z);
+    const y=terrain?.height(p.x,p.z)||0,h=p.y-y;
+    if (mesh.count >= 64 || h > 3 || h < -0.1) return;
+    const span = size * (1 + 0.12 * h);
+    matrix.makeScale(span, Math.max(0.01, 1 - h * 0.33), span * 0.78).setPosition(p.x, y+0.023, p.z);
     mesh.setMatrixAt(mesh.count++, matrix);
   }
   return (game) => {
     mesh.count = 0;
     if (game) {
+      terrain=game.arena?.terrain;
       for (const c of game.clowns) stamp(c.pos, 1.7 * c.c.scale);
       for (const m of game.net.mates.values()) stamp(m.pos, 1.55);
       for (const o of game.streakObjs)

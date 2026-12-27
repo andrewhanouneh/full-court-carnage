@@ -1,3 +1,5 @@
+import {surface,terrain} from './terrain.js';
+import {landmarks,batch} from './landmarks.js';
 import {venues,decorate} from './tour.js';
 // FULL COURT CARNAGE: arenas. Everything here is procedural: canvas textures, merged primitives, small shaders.
 import * as THREE from 'three';
@@ -377,6 +379,7 @@ function buildFloor(k, o) {
   // apron
   fillBoth(o.apron, (q) => { q.beginPath(); q.rect(-FW / 2, -FH / 2, FW, FH); q.rect(8, -15, -16, 30); }, o.apronA ?? 0.93, 70);
   g.save(); g.beginPath(); g.rect(-FW / 2, -FH / 2, FW, FH); g.rect(8, -15, -16, 30); g.clip('evenodd'); o.apronArt?.(g, R); g.restore();
+  o.paint?.(g);
   // painted keys + centre circle + arc tint
   const arcPath = (q, s, close) => { q.beginPath(); q.moveTo(-6.6, s * 15); q.lineTo(-6.6, s * (13.2 - 1.415)); const a = atan2(1.415, 6.6); if (s > 0) q.arc(0, 13.2, 6.75, PI + a, TAU - a); else q.arc(0, -13.2, 6.75, PI - a, a, true); q.lineTo(6.6, s * 15); if (close) q.closePath(); };
   for (const s of [-1, 1]) { fillBoth(o.arc, (q) => arcPath(q, s, true), o.arcA ?? 0.5, 74); fillBoth(o.key, rect(-2.45, s > 0 ? 9.2 : -15, 4.9, 5.8), o.keyA ?? 0.95, 56); }
@@ -390,11 +393,13 @@ function buildFloor(k, o) {
   if (o.lineGlow) { g.save(); g.shadowColor = o.lineGlow; g.shadowBlur = S * 0.25; strokes(g, o.line, 0.075); g.restore(); }
   strokes(g, o.line, 0.075); strokes(rg, '#404040', 0.075);
   if (eg) { eg.save(); eg.shadowColor = o.neon; eg.shadowBlur = S * 0.16; strokes(eg, o.neon, 0.075); eg.restore(); }
+  if(o.logo)o.logo(g);else{
   drawSkull(g, 0, 0.1, 1.75, o.skull); if (eg) { eg.globalAlpha = 0.1; drawSkull(eg, 0, 0.1, 1.75, o.skull); eg.globalAlpha = 1; }
   for (const s of [-1, 1]) drawSkull(g, 0, s * 11.4, 0.85, { ...o.skull, back: false });
+  }
   // lettering
   const word = (q, t, x, z, size, col, rot = 0, sp = 0, outline) => { q.save(); q.translate(x, z); q.rotate(rot); q.font = `${size}px ${FONT}`; if ('letterSpacing' in q) q.letterSpacing = `${sp}px`; q.textAlign = 'center'; q.textBaseline = 'middle'; if (outline) { q.strokeStyle = outline; q.lineWidth = size * 0.14; q.lineJoin = 'round'; q.strokeText(t, 0, 0); } q.fillStyle = col; q.fillText(t, 0, 0); q.restore(); };
-  for (const q of eg ? [g, eg] : [g]) { const a = q === eg ? 0.38 : 1; q.globalAlpha = a; word(q, 'FULL COURT CARNAGE', 0, -16.55, 1.75, o.text, 0, 0.12, o.textO); word(q, 'FULL COURT CARNAGE', 0, 16.55, 1.75, o.text, PI, 0.12, o.textO); word(q, o.side[0], -9.7, 0, 1.5, o.text, PI / 2, 0.14, o.textO); word(q, o.side[1], 9.7, 0, 1.5, o.text, -PI / 2, 0.14, o.textO); q.globalAlpha = 1; }
+  for (const q of eg ? [g, eg] : [g]) { const a = q === eg ? 0.38 : 1; q.globalAlpha = a; word(q, o.title||'FULL COURT CARNAGE', 0, -16.55, 1.75, o.text, 0, 0.12, o.textO); word(q, o.title||'FULL COURT CARNAGE', 0, 16.55, 1.75, o.text, PI, 0.12, o.textO); word(q, o.side[0], -9.7, 0, 1.5, o.text, PI / 2, 0.14, o.textO); word(q, o.side[1], 9.7, 0, 1.5, o.text, -PI / 2, 0.14, o.textO); q.globalAlpha = 1; }
   // wear: scuffs, big shoe prints, sneaker streaks
   for (let i = 0; i < 160; i++) { const x = (R() - 0.5) * 18, z = (R() - 0.5) * 32, l = 0.2 + R() * 0.8, a = R() * TAU; g.strokeStyle = `rgba(20,8,10,${0.04 + R() * 0.08})`; g.lineWidth = 0.02 + R() * 0.03; g.beginPath(); g.moveTo(x, z); g.quadraticCurveTo(x + cos(a) * l * 0.5 + 0.1, z + sin(a) * l * 0.5, x + cos(a) * l, z + sin(a) * l); g.stroke(); rg.strokeStyle = 'rgba(190,190,190,.35)'; rg.lineWidth = 0.05; rg.beginPath(); rg.moveTo(x, z); rg.lineTo(x + cos(a) * l, z + sin(a) * l); rg.stroke(); }
   for (let i = 0; i < 70; i++) { const x = (R() - 0.5) * 20, z = (R() - 0.5) * 32, r = 0.6 + R() * 2; const gr = rg.createRadialGradient(x, z, 0, x, z, r); const v = R() > 0.5 ? 230 : 0; gr.addColorStop(0, `rgba(${v},${v},${v},.16)`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`); rg.fillStyle = gr; rg.fillRect(x - r, z - r, r * 2, r * 2); }
@@ -588,12 +593,17 @@ function bigtop(k) {
   const g = k.group, b = k.stat, R = k.R;
   k.makeEnv([[-1, '#3a1408', 0.5], [-0.05, '#5a1a18', 0.8], [0.25, '#8a2a22', 0.9], [1, '#3a1020', 0.7]], [{ d: [0, 0.5, -1], c: '#ffd9a0', i: 7, k: 40 }, { d: [1, 0.55, -0.4], c: '#ffb0d0', i: 9, k: 90 }, { d: [-1, 0.55, -0.4], c: '#a0d8ff', i: 9, k: 90 }, { d: [0.5, 0.6, 1], c: '#ffe0b0', i: 9, k: 90 }, { d: [-0.5, 0.6, 1], c: '#ffe0b0', i: 9, k: 90 }, { d: [0.45, 0.42, -1], c: '#fff0d0', i: 14, k: 200 }, { d: [-0.45, 0.42, -1], c: '#fff0d0', i: 14, k: 200 }]);
   const fogC = '#2b0d1c',pal=k.id.startsWith('mad')?venues[+k.id.slice(3)]:null; k.sky(pal?{top:'#090a22',mid:pal[3],hor:pal[2],low:pal[3],stars:1,cloud:k.id==='mad9'?0:.35,cloudA:'#ffd6ac',cloudB:pal[3]}:{ top: '#16060f', mid: '#2b0d1c', hor: '#3a1220', low: '#1a0710' });
-  const L = lights(k, { hemi: ['#ffd9b8', '#7a2c3c', 1.55], sun: { c: '#fff0d2', i: 2.0, p: [9, 26, 13] }, pts: [['#ff9a4a', 220, [0, 9, -14], 50], ['#ff4f8a', 260, [-17, 9, -4], 45], ['#46b8ff', 260, [17, 9, -4], 45], ['#ffb562', 220, [0, 10, 21], 50]] });
-  buildFloor(k, { wood: ['#d99a55', '#e2a864', '#cf8d49', '#dba05c', '#e8b372', '#c98745'], apron: '#a3121f', arc: '#f7c56a', arcA: 0.22, key: '#c8152a', centre: '#1c3f9e', rays: ['rgba(200,21,42,.85)', 'rgba(255,240,210,.85)'], line: '#fffaf0', trim: '#e8b23a', text: '#ffe9b0', textO: '#5a0612', side: ['NO REFUNDS. NO SURVIVORS.', 'PLEASE DO NOT FEED THE REF'], skull: { eye: '#ffd23e' }, rough: 0.68, envI: 0.75, tone: 0.72,
+  const L = lights(k, pal?{
+    hemi:['#fffaff',pal[3],1.42],sun:{c:[2,4,7,11].includes(+k.id.slice(3))?'#ffdbac':'#e6f4ff',i:1.86,p:[-9,21,13]},
+    pts:[[pal[2],310,[0,9,-14],45],[pal[2],210,[-14,6,5],42],[pal[3],300,[14,7,-5],42],['#ffdeba',185,[0,10,17],46]]
+  }:{ hemi: ['#ffd9b8', '#7a2c3c', 1.55], sun: { c: '#fff0d2', i: 2.0, p: [9, 26, 13] }, pts: [['#ff9a4a', 220, [0, 9, -14], 50], ['#ff4f8a', 260, [-17, 9, -4], 45], ['#46b8ff', 260, [17, 9, -4], 45], ['#ffb562', 220, [0, 10, 21], 50]] });
+  buildFloor(k, pal?surface(+k.id.slice(3)):{ wood: ['#d99a55', '#e2a864', '#cf8d49', '#dba05c', '#e8b372', '#c98745'], apron: '#a3121f', arc: '#f7c56a', arcA: 0.22, key: '#c8152a', centre: '#1c3f9e', rays: ['rgba(200,21,42,.85)', 'rgba(255,240,210,.85)'], line: '#fffaf0', trim: '#e8b23a', text: '#ffe9b0', textO: '#5a0612', side: ['NO REFUNDS. NO SURVIVORS.', 'PLEASE DO NOT FEED THE REF'], skull: { eye: '#ffd23e' }, rough: 0.68, envI: 0.75, tone: 0.72,
     apronArt: (q) => { q.fillStyle = 'rgba(255,214,120,.9)'; const star = (x, y, r) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = i * PI / 5 - PI / 2, rr = i % 2 ? r * 0.42 : r; q.lineTo(x + cos(a) * rr, y + sin(a) * rr); } q.fill(); }; for (let z = -17; z <= 17; z += 1.7) for (const s of [-1, 1]) star(s * 11, z, 0.2); for (let x = -10; x <= 10; x += 1.7) for (const s of [-1, 1]) star(x, s * 17.95, 0.2); } });
   if(k.id.startsWith('mad')){
     const i=+k.id.slice(3),[name,,c,bg]=venues[i]
-    decorate(k,i)
+    decorate(k,i,batch)
+    landmarks(k,i,c,bg)
+    k.terrain=terrain(k,i)
     const board=makeBoard(k,name.toUpperCase(),{a:c,b:'#ff4e69',y:'#ffd95a',bg0:bg,bg1:'#160921'})
     boardMesh(k,board,9,4.5,[0,10,-18],0,g,.15)
     boardMesh(k,board,9,4.5,[0,10,18],PI,g,.15)
@@ -967,7 +977,7 @@ export function buildArena(id, { quality = 'high' } = {}) {
   // A single moving key light follows the scoring end without another shadow pass.
   const key = k.qi===2 ? new THREE.SpotLight(0xffddb2,100,32,.48,.72,2) : null;
   if(key){ key.position.set(-4,12,-8);key.target.position.set(0,0,-12);k.group.add(key,key.target); }
-  const api = {
+  const api = { terrain:k.terrain,
     react(x,z,kind){const v=k.reaction.value;if(v.z<.65 && kind<0)return;v.set(x,z,0,kind);},
     id: k.id, group: k.group, background: r.background, fog: r.fog, env: k.env, spawns: SPAWNS(), sun: r.L.sun, shootables: k.shoot,
     update(t, dt = 0.016, { intensity = 0 } = {}) { dt = clamp(dt, 0, 0.1); k.t = t; k.uT.value = t;

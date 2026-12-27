@@ -1,3 +1,5 @@
+import { pattern } from './signatures.js';
+import { attach } from './showdown.js';
 import { cabinet } from './cabinet.js';
 import { Vector3 as V } from 'three';
 import { $, UI } from './ui.js';
@@ -51,7 +53,9 @@ export const Enemies = {
       this.dress(c, 100 + i);
       if (this.rule === 17) c.hp = c.max = Math.round((680 + this.g.z.round * 95) * (0.5 + 0.5 * this.g.np()));
       this.emit('boss', { i });
-      this.attackAt = this.t + 4;
+      this.s.pattern = null;
+      this.s.strike = -10;
+      this.s.windup = this.attackAt = this.t + 4;
     } else if (this.z) this.dress(c, (this.index++ + this.map) % 12);
   },
   dress(c, v) {
@@ -60,6 +64,7 @@ export const Enemies = {
     if (!Number.isInteger(v) || !(boss ? bosses : types)[i]) return;
     c.variant = v;
     c.d = { ...c.d, name: boss ? bosses[i] : types[i] };
+    if (boss) return attach(c, i);
     const top = group(c.c.p.head),
       body = c.c.root;
     const color = [
@@ -77,70 +82,6 @@ export const Enemies = {
       '#5fdf70',
     ][i];
     shape(top, color, 0, 0.31, 0, 0.72, 0.17, 0.68);
-    if (boss) {
-      if (i === 0) {
-        shape(top, black, 0, 0.57, 0, 0.54, 0.52, 0.55);
-        shape(top, white, 0, 0.43, 0, 0.88, 0.07, 0.86);
-        for (let j = -2; j <= 2; j++) shape(body, j % 2 ? black : white, j * 0.12, 1.05, 0.24, 0.12, 0.59, 0.12);
-        shape(body, gold, 0, 1.35, 0.45, 0.26, 0.15, 0.2);
-      }
-      if (i === 1) {
-        for (const x of [-0.2, 0.2]) shape(top, gold, x, 0.04, 0.35, 0.35, 0.35, 0.3, 2);
-        shape(top, white, 0, 0.48, 0, 0.64, 0.5, 0.64, 1);
-        vehicle(group(body, 0, 0.25, 0), red);
-      }
-      if (i === 2) {
-        shape(top, color, 0, 0.05, 0, 0.97, 0.97, 0.97, 1);
-        shape(top, black, 0, 0.04, 0.04, 0.94, 0.95, 0.85, 2);
-        shape(top, black, 0, 0.62, 0, 0.84, 0.38, 0.74);
-        shape(body, red, 0, 1.3, 0.35, 0.46, 0.14, 0.1);
-      }
-      if (i === 3) {
-        const hen = group(top, 0, 0.1, 0);
-        bird(hen);
-        hen.rotation.y = -Math.PI / 2;
-        shape(hen, red, 0.4, 1.4, 0, 0.27, 0.4, 0.5, 1);
-      }
-      if (i === 4) {
-        shape(top, red, 0, 0.12, 0, 0.76, 0.12, 0.76);
-        shape(body, black, 0, 2.35, 0, 2.5, 0.1, 0.1);
-        for (const x of [-1, 1]) shape(body, black, x, 2.35, 0, 0.34, 0.82, 0.82);
-      }
-      if (i === 5) {
-        for (let j = 0; j < 6; j++)
-          shape(
-            body,
-            j % 2 ? mint : white,
-            Math.cos(j) * 0.54,
-            0.93 + Math.sin(j) * 0.3,
-            0.38,
-            0.32,
-            0.38,
-            0.28,
-            1,
-          );
-      }
-      if (i === 6) {
-        shape(body, '#683022', 0.6, 0.92, 0.27, 0.72, 0.54, 0.22);
-        shape(body, gold, 0.6, 1, 0.42, 0.19, 0.1, 0.08);
-        shape(top, black, 0, 0.02, 0.32, 0.72, 0.2, 0.15);
-      }
-      if (i === 7)
-        for (let j = 0; j < 18; j++)
-          shape(
-            body,
-            [red, mint, gold][j % 3],
-            Math.cos(j * 2.4) * 0.68,
-            0.56 + j * 0.085,
-            Math.sin(j * 2.4) * 0.62,
-            0.46,
-            0.46,
-            0.46,
-            1,
-          );
-      if (i === 8) shape(top, black, 0, 0, 0, 0.88, 0.92, 0.88, 1);
-      return;
-    }
     c.next = this.t + 2 + i * 0.22;
     if (i === 0) c.speed *= 1.8;
     if (i === 2) shape(body, red, 0, 1, 0, 1.2, 1.1, 1.2, 1);
@@ -277,6 +218,7 @@ export const Enemies = {
       }
       if (v === 10) g.enemyThrow(c, 'bomb');
     }
+    pattern(this, b);
     this.zoom = 0;
     if (this.t >= this.introUntil) $('headliner').hidden = true;
     if (!b || b.dead || b.variant == null) return;
@@ -289,10 +231,22 @@ export const Enemies = {
     }
 
     if (!this.host || this.t < this.attackAt) return;
-    this.attackAt = this.t + 6 - phase;
+    this.s.strike = this.t;
+    this.s.windup = this.attackAt = this.t + 6 - phase;
     const targets = this.list.filter(([, p]) => p.hp > 0);
     if (!targets.length) return;
     const [, p] = targets[Math.floor(Math.random() * targets.length)];
+    this.s.pattern = [
+      i,
+      this.t,
+      b.pos.x,
+      b.pos.z,
+      Math.atan2(p.pos.x - b.pos.x, p.pos.z - b.pos.z),
+      phase,
+      p.pos.x,
+      p.pos.z,
+    ];
+    pattern(this, b);
     this.emit('news', {
       text: attacks[i] + ' • ' + phase,
       sub: i === 0 && f <= 0.15 ? 'Finish with a basket!' : quotes[i],
@@ -314,7 +268,6 @@ export const Enemies = {
       if (phase === 3) summon('grunt', 3);
     }
     if (i === 1) {
-      for (let j = -phase; j <= phase; j++) g.enemyThrow(b, j ? 'pie' : 'bomb', j * 0.18);
       if (phase > 1) summon('grunt', 2);
       if (phase === 3) b.speed = 7;
     }
@@ -324,15 +277,12 @@ export const Enemies = {
       summon('grunt', phase);
     }
     if (i === 3) {
-      for (let j = 0; j < phase * 2; j++) g.enemyThrow(b, 'bomb', (j - phase) * 0.17);
       if (phase === 3) {
         b.c.scale = 0.84;
         b.speed = 8;
       }
     }
     if (i === 4) {
-      for (const [to, x] of targets)
-        if (x.ground !== false && x.pos.y < 0.3) this.emit('impact', { to, d: 15, kick: [0, 10, phase * 3] });
       b.speed = p.vel.length() < 2 ? 8 : 4;
     }
     if (i === 5) {
@@ -341,7 +291,6 @@ export const Enemies = {
         g.killClown(x, { silent: true });
         b.hp = Math.min(b.max, b.hp + 70);
       } else summon('grunt', 2);
-      if (phase > 1) this.emit('impact', { to: targets[0][0], kick: [1, 14, -12] });
     }
     if (i === 6) {
       if (phase === 3 && !b.fees) {
@@ -353,12 +302,9 @@ export const Enemies = {
       summon('grunt', phase);
     }
     if (i === 7) {
-      this.blast(b.pos, 8 + phase * 3, 15);
-      for (const [to] of targets) this.emit('impact', { to, kick: [0, phase * 5, 10] });
       summon('grunt', phase);
     }
     if (i === 8) {
-      this.emit('impact', { lock: 2 });
       this.roll();
     }
   },

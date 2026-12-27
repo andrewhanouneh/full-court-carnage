@@ -154,9 +154,11 @@ export const Environment = {
     this.lastEvent = null;
   },
   floor(x, z, y) {
-    return this.pads.some((o) => Math.abs(o.position.x - x) < 2 && Math.abs(o.position.z - z) < 2 && y > 0.48)
+    const surface = this.g.arena.terrain?.height(x, z) || 0;
+    const pad = this.pads.some((o) => Math.abs(o.position.x - x) < 2 && Math.abs(o.position.z - z) < 2 && y > 0.48)
       ? 0.8
       : 0;
+    return Math.max(pad, y >= surface - 0.42 ? surface : 0);
   },
   blast(pos, r, d) {
     this.emit('blast', { at: pos.toArray(), r });
@@ -233,7 +235,17 @@ export const Environment = {
     }
     this.secret.visible = !s.secret;
     this.secret.rotation.y = t * 2;
-    this.crates.forEach((box, j) => (box.visible = !(s.broken & (1 << j))));
+    const rest = (o) => (o.position.y = g.arena.terrain?.height(o.position.x, o.position.z) || 0);
+    this.crates.forEach((box, j) => {
+      box.visible = !(s.broken & (1 << j));
+      rest(box);
+    });
+    rest(this.goal);
+    if (this.z) {
+      this.walls.forEach(rest);
+      rest(this.shop);
+      rest(this.beacon);
+    }
     const e = s.disaster;
     if (e !== this.lastEvent) {
       this.special.clear();
@@ -273,14 +285,15 @@ export const Environment = {
     }
     const run = [2, 3, 4, 5, 6, 8, 10].includes(i);
     this.runner.position.set(phase * 28 - 14, 0, lane);
+    rest(this.runner);
     this.runner.scale.setScalar(i === 10 ? 2 : 1.5);
     if (i === 4) this.runner.rotation.z = -t * 4;
-    if (i === 4 && p.ground) p.pos.z += Math.sign(p.pos.x) * dt * 3;
+
     if (i === 3) {
       g.hoops[0].visible = a < 9;
       if (a >= 9 && this.host && !g.hoops[0].broken) g.rimShow(0, true);
     } else g.hoops[0].visible = true;
-    if (i === 10 && p.ground) p.pos.addScaledVector(p.vel, dt * 0.38);
+
     if (i === 0) this.hatch.position.y = a < 8 ? 0 : Math.min(5, (a - 8) * 7);
     if (i === 1) {
       this.vortex.visible = a > 7;
@@ -322,6 +335,7 @@ export const Environment = {
 
     this.warn.visible = i === 11;
     this.warn.position.set(Math.sin(Math.floor(t / 3) * 12) * 6, 0, lane);
+    rest(this.warn);
     this.warn.scale.y = t % 3 > 2 ? 1 : 0.025;
     if (this.host && this.pulse <= 0) {
       if (i === 4 && this.t > 5 && Math.floor(this.t) % 12 === 11 && this.fridgeAt !== Math.floor(this.t)) {
@@ -382,6 +396,7 @@ export const Environment = {
         this.goal.position.set(r === 19 ? Math.sin(f * 16) * 5 : 0, 0, 10 - 24 * (1 - Math.abs(1 - f)));
       }
       if (this.host) {
+        rest(this.goal);
         if (r !== 15 && this.list.some(([, x]) => near(x.pos, this.goal.position, 4))) s.progress += dt / 23;
         for (const c of g.clowns) if (near(c.pos, this.goal.position, 2.6)) s.hp -= dt * 3;
         if (s.hp <= 0) this.end('Defense failed', -1);
