@@ -32,6 +32,22 @@ h1 span{display:block}.mwrap p{margin:0 0 22px;font-size:22px;max-width:34ch}
 label.set{display:grid;grid-template-columns:200px 1fr 60px;gap:16px;align-items:center;margin:14px 0;font-size:21px}input[type=range]{accent-color:var(--gold);width:100%;height:32px}select{font:700 19px var(--txt);background:#35195e;color:#fff;border:0;border-radius:8px;padding:10px;min-height:44px}
 #load{align-items:center;justify-content:center;text-align:center;background:#140a26}#load h2{font:400 clamp(34px,7vw,86px)/1 var(--disp);color:var(--gold);margin:0}
 /* hud */
+#broadcast{position:absolute;top:152px;left:16px;width:clamp(180px,21vw,310px);isolation:isolate;overflow:hidden;color:#fff;background:#150d22;box-shadow:0 5px 20px #10061944;border-left:4px solid var(--teal);text-align:left;border-radius:2px 9px 9px 2px}
+#playerArt{position:absolute;width:100%;height:100%;inset:0;z-index:-2}
+body:is([data-screen=play],[data-screen=none]):has(#broadcast:not([hidden])) #progToast{left:auto;right:14px;top:39%;max-width:42vw;transition:opacity .2s}
+#broadcast::before{content:"";position:absolute;inset:0;background:linear-gradient(95deg,#100815f5,#10081566);z-index:-1}
+#tvTag,#tvTitle{font-size:clamp(12px,1.1vw,16px);font-weight:800;letter-spacing:.06em}
+#tvTag{color:var(--teal);padding:8px 11px 4px}
+#tvName,#tvTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 11px 7px}
+#tvName{font:400 clamp(15px,1.53vw,24px)/1.1 var(--disp)}
+#broadcast[data-mode=intro] :is(#film,#filmTime),#broadcast[data-mode=replay] :is(#playerArt,#tvTitle){display:none}
+#broadcast[data-mode=replay]{border-color:var(--gold)}
+#broadcast[data-mode=replay] #tvName{white-space:normal;padding-top:7px;font-size:clamp(13px,1.2vw,18px)}
+#broadcast[data-mode=replay] #tvTag{color:var(--gold)}
+#film{display:block;width:100%}#filmTime{height:3px;background:var(--gold);transform-origin:left}
+@media(max-height:570px),(max-width:760px){#broadcast{width:clamp(125px,21vw,185px);left:9px;top:109px}#tvTag,#tvTitle{font-size:10px;padding:3px 6px}#tvName{font-size:13px;padding:3px 6px}}
+@media(orientation:portrait){.touch #broadcast{top:34%;width:38vw}}
+
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5;display:none;text-shadow:0 2px 6px #000b}body[data-screen=play] #hud{display:block}
 .bug{position:absolute;top:14px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:12px;overflow:hidden;font-family:var(--disp);box-shadow:0 5px 20px #0008;text-shadow:none}
 .bug div{padding:7px 14px;display:flex;align-items:center;gap:10px;font-size:15px}.bug b{font-size:28px;font-weight:400;min-width:1.4em;text-align:center}.bug .y{background:var(--teal);color:#05262b}.bug .k{background:var(--red)}.bug .m{background:#160b2b;flex-direction:column;gap:0;justify-content:center;line-height:1.1;min-width:86px}.bug .m strong{font-size:22px;font-weight:400}.bug .m small{font:700 14px var(--txt);color:var(--gold)}
@@ -71,6 +87,12 @@ label.set{display:grid;grid-template-columns:200px 1fr 60px;gap:16px;align-items
 <body data-screen="menu">
 <canvas id="c" tabindex="0" aria-label="Full Court Carnage game view"></canvas>
 <div id="hud">
+  <aside id="broadcast" hidden>
+    <canvas id="playerArt" width="560" height="180"></canvas>
+    <div id="tvTag"></div>
+    <canvas id="film" width="320" height="180"></canvas><div id="filmTime"></div>
+    <div id="tvName"></div><div id="tvTitle"></div>
+  </aside>
   <div id="splats"></div>
   <canvas id="radar" width="256" height="256"></canvas>
   <div class="bug"><div class="y"><span id="lblA">YOU</span> <b id="sYou">0</b></div><div class="m"><strong id="sClock">1:30</strong><small id="sQ">1st</small></div><div class="k"><b id="sClown">0</b> <span id="lblB">CLOWNS</span></div></div>

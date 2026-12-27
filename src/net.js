@@ -102,6 +102,9 @@ export class Net {
     const g = this.g, b = g.ball; if (!g.clowns) return;
     switch (m.t) {
       case 'p': this.put(x, m.a); x.kills = num(m.a?.[10], 0, 1e5); break;
+      case 'rimShow': if(g.state==='play' && m.i===0 && x.hp>0 && x.tp.distanceTo(g.hoops[0].position)<10){
+        g.rimShow(0,!!m.shatter,true);this.cast({t:'rimShow',i:0,shatter:!!m.shatter},x);
+      } break;
       case 'court': receiveCourt(this,x,m); break;
       case 'dmg': { const c = g.clowns.find((c) => c.id === m.i); if (c && !c.dead) { g.damage(c, num(m.d, 0, 1e5), { head: !!m.h, label: m.l ? clean(m.l, 24) : undefined, gun: !!m.g, gid: m.g ? clean(m.g, 12) : undefined, by: x.id, at: m.at ? vec(m.at) : undefined }); if (!c.dead && m.s) c.stun = Math.max(c.stun, num(m.s, 0, 3)); } break; }
       case 'wall': { const c = g.clowns.find((c) => c.id === m.i); if (c) c.wall -= num(m.q, 0, 1000); break; }
@@ -136,7 +139,8 @@ export class Net {
       case 'ball': g.holding = false; g.ball.state = 'free'; g.pickup(true); break;
       case 'made': g.madeRemote(m); break;
       case 'miss': g.runMakes = 0; break;
-      case 'swish': { const h = g.hoops[num(m.h, 0, 1) | 0]; h.swish = 1.1; g.audio.sfx('swish'); g.fx.burst(new V3(HOOPS[num(m.h, 0, 1) | 0].x, 2.7, HOOPS[num(m.h, 0, 1) | 0].z), 60, { speed: 4, up: 1, life: 2 }); break; }
+      case 'rimShow': if(g.state==='play')g.rimShow(m.i===1?1:0,!!m.shatter,true); break;
+      case 'swish': {g.crowdPlay(m.h===1?13.2:-13.2); const h = g.hoops[num(m.h, 0, 1) | 0]; h.swish = 1.1; g.audio.sfx('swish'); g.fx.burst(new V3(HOOPS[num(m.h, 0, 1) | 0].x, 2.7, HOOPS[num(m.h, 0, 1) | 0].z), 60, { speed: 4, up: 1, life: 2 }); break; }
       case 'hurt': g.hurt(num(m.d, 0, 200), vec(m.f), clean(m.w, 24), true); break;
       case 'slam': g.slamFx(vec(m.p), clean(m.w, 24)); break;
       case 'court': receiveCourt(this,this.mates.get(m.id),m); break;

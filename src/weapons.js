@@ -52,11 +52,14 @@ export function gun(id, hands=true) {
       P(B(0.045, 0.12, 0.055), D, { p: [0, -0.1, 0.03], r: [0.22, 0, 0] }), P(B(0.05, 0.002, 0.08), '#fff8ea', { p: [0, 0.083, -0.05], r: [0.07, 0, 0] }), ...[0, 1, 2].map((i) => P(B(0.036, 0.003, 0.004), D, { p: [0, 0.0845 + i * 0.0013, -0.03 - i * 0.018], r: [0.07, 0, 0] })));
     for (const x of [-1, 1]) G.push(P(B(0.004, 0.012, 0.32), '#fff', { p: [x * 0.028, 0.008, -0.14] }));
   }
-  if (['bazooka','netbow','board'].includes(id)) courtModel(id,L,G);
+  // Split moving pieces before the remaining static body is merged.
+  const moving=[], lit=[];
+  if (['bazooka','netbow','board'].includes(id)) courtModel(id,L,G,hands?moving:null);
   if (GUNS.find(g=>g.id===id).special) {
     // Each power is carried as a tiny courtside toy on an illuminated base.
     L.push(P(B(.19,.042,.22),D,{p:[0,-.044,-.106]}),P(B(.048,.115,.16),M,{p:[0,-.08,-.09]}));
     G.push(P(B(.16,.006,.014),'#fff',{p:[0,-.026,-.009]}));
+    const fixed=L.length;
     if(id==='bus'){
       L.push(P(B(.19,.124,.09),'#d88126',{p:[0,.04,-.11]}));
       for(const x of [-.068,.068]) L.push(P(B(.014,.13,.1),D,{p:[x,.04,-.11]}),P(B(.021,.022,.013),'#ffd228',{p:[x,.064,-.056]}));
@@ -77,9 +80,15 @@ export function gun(id, hands=true) {
         L.push(P(B(.016,.004,.006),'#ffd02a',{p:[0,.068,-.043]}),P(S(.027),'#eee5f8',{p:[0,.15,-.15]}));
       }
     }
+    if(hands){moving.push(...L.splice(fixed));lit.push(...G.splice(1));}
+  }
+  if(hands){
+    // Slide, stick magazine, twin barrels, rails, bell, nozzle and staple arm.
+    const travel={pistol:[0,1],smg:[3,1],shotgun:[0,4],rail:[1,2],launcher:[1,2],blower:[1,1],stapler:[0,1]};
+    if(travel[id])moving.push(...L.splice(...travel[id]));
   }
   if(hands)L.push(...hand(0.0, -0.085, 0.05)); if (hands && id !== 'pistol') L.push(...hand(-0.01, -0.055, id === 'launcher' ? -0.26 : -0.22, 0.4));
-  return [merge(L), merge(G)];
+  return [merge(L), merge(G), ...(moving.length?[merge(moving)]:[]), ...(lit.length?[merge(lit)]:[])];
 }
 const MUZ = { bazooka:[0,0,-.54], netbow:[0,0,-.45], board:[0,0,-.26], pistol: [0, 0.03, -0.24], smg: [0, 0.015, -0.46], shotgun: [0, 0.03, -0.55], rail: [0, 0.01, -0.7], launcher: [0, 0.03, -0.5], blower: [0, 0.01, -0.57], stapler: [0, 0.018, -0.38] };
 
@@ -88,8 +97,15 @@ export class ViewModel {
     this.root = new THREE.Group(); camera.add(this.root); this.models = {};
     const mat = this.mat = realize(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.25 }));
     for (const g of GUNS) {
-      const [a, b] = gun(g.id), o = new THREE.Group(), body = new THREE.Mesh(a, mat), glow = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ color: new THREE.Color(g.color).multiplyScalar(1.7) }));
-      o.add(body, glow); o.muz = new THREE.Object3D(); o.muz.position.set(...(MUZ[g.id] || [0,0,-.24])); o.add(o.muz); o.visible = false; this.root.add(o); o.special=!!g.special; o.court=!!g.court; this.models[g.id] = o; o.glow = glow;
+      const [a, b, moving, lit] = gun(g.id), o = new THREE.Group(), body = new THREE.Mesh(a, mat), glow = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ color: new THREE.Color(g.color).multiplyScalar(1.7) }));
+      o.add(body, glow);
+      if(moving){
+        const part=o.part=new THREE.Group();
+        part.add(new THREE.Mesh(moving,mat));
+        if(lit)part.add(new THREE.Mesh(lit,glow.material));
+        o.add(part);
+      }
+      o.muz = new THREE.Object3D(); o.muz.position.set(...(MUZ[g.id] || [0,0,-.24])); o.add(o.muz); o.visible = false; this.root.add(o); o.special=!!g.special; o.court=!!g.court; this.models[g.id] = o; o.glow = glow;
     }
     this.flash = new THREE.Mesh(merge([P(K(0.05, 0.22, 7), '#fff', { p: [0, 0, -0.1], r: [-Math.PI / 2, 0, 0] }), P(K(0.03, 0.26, 4), '#fff', { p: [0, 0, 0], r: [0, 0, Math.PI / 2] }), P(K(0.03, 0.26, 4), '#fff', { p: [0, 0, 0], r: [0, 0, -Math.PI / 2] }), P(K(0.03, 0.2, 4), '#fff')]), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc34d').multiplyScalar(5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.flash.visible = false; this.root.add(this.flash);
@@ -97,8 +113,8 @@ export class ViewModel {
     this.root.traverse((o) => { o.frustumCulled = false; o.castShadow = false; });
     this.kick = 0; this.sx = 0; this.sy = 0; this.swap = 0; this.cur = 'pistol'; this.ft = 0;
   }
-  show(id) { this.cur = id; this.swap = 1; }
-  fire(k, flash) { this.kick = Math.min(1.6, this.kick + k * 14); this.ft = 0.045; this.flash.rotation.z = Math.random() * 6; this.flash.scale.setScalar(flash); }
+  show(id) { this.action=0; this.cur = id; this.swap = 1; }
+  fire(k, flash) { this.action=1; this.kick = Math.min(1.6, this.kick + k * 14); this.ft = 0.045; this.flash.rotation.z = Math.random() * 6; this.flash.scale.setScalar(flash); }
   muzzle(o) { return (this.models[this.cur] || this.root).muz.getWorldPosition(o); }
   update(dt, s) {
     this.kick *= Math.exp(-13 * dt); this.swap = Math.max(0, this.swap - dt * 4.5); this.ft -= dt; const e = 1 - Math.exp(-10 * dt);
@@ -108,6 +124,38 @@ export class ViewModel {
     this.root.position.set(x, y, THREE.MathUtils.lerp(-0.42, -0.36, a) + this.kick * 0.06);
     const rl = s.reload > 0 ? Math.sin(s.reload * Math.PI) : 0;
     this.root.rotation.set(this.kick * 0.13 - rl * 0.75 - this.swap * 0.6 - s.sprint * 0.25, s.sprint * 0.5 + this.sx * 2, rl * 0.6 + this.sx * 3);
+    this.action=Math.max(0,(this.action||0)-dt*4.4);
+    const model=this.models[this.cur], part=model?.part;
+    if(part&&!s.ball){
+      const id=this.cur, pulse=Math.sin(this.action*Math.PI), seat=Math.sin(Math.PI*s.reload), load=1-s.reload;
+      part.position.set(0,0,0);part.rotation.set(0,0,0);part.scale.setScalar(1);
+      if(model.special){
+        const ready=s.reload>0?THREE.MathUtils.smoothstep(load,.32,.9):(s.empty?0:1);
+        part.scale.setScalar(Math.max(.001,ready));
+        part.position.y=(1-ready)*.08+pulse*.05;
+        if(id==='bus')part.rotation.y=(1-ready)*Math.PI;
+        if(id==='chicken')part.rotation.z=Math.sin(load*19)*seat*.38;
+        if(id==='inflatable')part.scale.y*=.75+ready*.25+seat*.25;
+        if(id==='clock')part.rotation.x=-seat*.7;
+        if(id==='ankles')part.position.x=Math.sin(load*12)*seat*.08;
+        this.root.rotation.x+=seat*.7-pulse*.25;
+        this.root.rotation.z-=seat*.87;
+      }else if(id==='bazooka'){
+        part.position.set(-seat*.11,seat*.085,seat*.073-pulse*.14);
+        part.rotation.x=seat*1.6; this.root.rotation.x+=seat*.62;
+        this.root.position.z+=pulse*.038;
+      }else if(id==='netbow'){
+        part.position.z=-pulse*.27-(s.reload>0?.22*s.reload:0);
+        part.rotation.x=seat*.35;
+        this.root.rotation.z-=seat*1.1;
+      }else if(id==='shotgun'){part.rotation.x=-seat*.55;part.position.z=pulse*.05;this.root.rotation.x+=seat*.62;}
+      else if(id==='smg'){part.position.y=-seat*.19;part.rotation.z=seat*.35;this.root.rotation.x+=seat*.85;}
+      else if(id==='stapler')part.rotation.x=-pulse*.15+seat*.45;
+      else if(id==='blower')part.rotation.z=(1-this.action)*Math.PI*2+seat*Math.PI;
+      else if(id==='launcher'){part.position.z=pulse*.065-seat*.06;part.rotation.z=seat*Math.PI;}
+      else if(id==='rail'){part.position.z=.09*pulse-.065*seat;part.position.y=seat*.034;}
+      else part.position.z=.052*pulse+.044*seat;
+    }
     for (const k in this.models) this.models[k].visible = !s.ball && k === this.cur; this.hands.visible = s.ball;
     if (s.ball) { this.root.position.set(this.sx * 1.5, -0.27 + this.sy + s.charge * 0.3 - Math.abs(Math.sin(b)) * 0.02 * s.move, -0.5 + s.charge * 0.05); this.root.rotation.set(s.charge * 0.5, 0, this.sx); const D = s.dr, o = D?.on || 0; this.hands.children.forEach((h, i) => { h.visible = o < 0.5 || (i ? -1 : 1) === D.side; }); if (o > 0) { this.root.position.x += o * (D.x * 0.33 - (D.x > 0 ? 0.17 : -0.17)); this.root.position.y += o * (-0.12 + Math.min(0.12, (D.h - 0.9) * 0.45)); this.root.rotation.x -= o * 0.45; } }
     this.swing=Math.max(0,(this.swing||0)-dt);
@@ -120,7 +168,7 @@ export class ViewModel {
     this.flash.visible = !this.models[this.cur]?.special && this.cur!=='board' && this.ft > 0 && !s.ball; if (this.flash.visible) this.flash.position.copy(this.models[this.cur].muz.position);
   }
 }
-function courtModel(id, L, G) {
+function courtModel(id, L, G, moving) {
   const H = Math.PI / 2,
     TAU = Math.PI * 2;
   const add = (g, c, p, r = [0, 0, 0], a = L) => a.push(P(g, c, { p, r }));
@@ -165,6 +213,7 @@ function courtModel(id, L, G) {
   if (id === 'bazooka') {
     const cy = 0.046;
     ball(0, cy, 0.062, 0.057, '#ff7814');
+    if(moving)moving.push(...L.splice(-5));
     add(T(0.057, 0.004, 6, 24), '#ffc644', [0, cy, 0.077]);
     add(C(0.068, 0.056, 0.044, 18), '#232830', [0, cy, 0.052], [H, 0, 0]);
     add(C(0.054, 0.048, 0.014, 16), '#0e1014', [0, cy, 0.068], [H, 0, 0]);
@@ -290,6 +339,7 @@ function courtModel(id, L, G) {
     }
     add(B(0.028, 0.016, 0.02), '#4a2e1b', [0, 0.032, -0.068]);
     ball(0, 0.052, -0.104, 0.03, '#e05318');
+    if(moving)moving.push(...L.splice(-6));
     add(B(0.026, 0.018, 0.038), '#b8141c', [0, 0.062, -0.376]);
     seg([-0.024, 0.022, -0.358], [-0.012, 0.064, -0.382], 0.006, 0.006, '#232830', 6);
     seg([0.024, 0.022, -0.358], [0.012, 0.064, -0.382], 0.006, 0.006, '#232830', 6);

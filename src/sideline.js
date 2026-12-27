@@ -32,6 +32,8 @@ function countdown(n) {
 }
 
 export function sideline(game, gun, origin, aim, power, { player, by, local, active, targets, left }) {
+  const call={chicken:'poultry',clock:'clockBomb',bus:'bus',inflatable:'screenMan'}[gun.id];
+  if(local&&call)game.booth(call);
   const note = (...args) => {
     if (local) UI.add(...args);
   };

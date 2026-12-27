@@ -220,6 +220,7 @@ class Kit {
     this.id = id; this.q = quality; this.qi = quality === 'low' ? 0 : quality === 'med' ? 1 : 2;
     this.group = new THREE.Group(); this.group.name = 'arena:' + id;
     this.uT = { value: 0 }; this.uPx = { value: 900 }; this.uCheer = { value: 0.3 };
+    this.reaction = { value: new THREE.Vector4(0,0,10,0) };
     this.tex = []; this.upd = []; this.shoot = []; this.mats = {}; this.env = null; this.t = 0; this.R = rng(id.length * 977 + id.charCodeAt(0));
     this.G = { P: [], C: [], S: [] }; this.wires = []; this.cones = [];
     this.stat = new Batch(this, this.group);
@@ -402,7 +403,19 @@ function buildFloor(k, o) {
   ng.putImageData(id, 0, 0);
   const m = new THREE.MeshStandardMaterial({ map: k.texture(c, { aniso: 16 }), roughnessMap: k.texture(rc, { srgb: false }), normalMap: k.texture(nc, { srgb: false, repeat: [19, 15] }), envMap: k.env, envMapIntensity: o.envI ?? 1, roughness: o.rough ?? 0.72, metalness: 0.0 });
   m.normalScale.set(0.35, 0.35); m.color.setScalar(o.tone ?? 0.8);
-  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular=min(reflectedLight.directSpecular*.5,vec3(.3)); reflectedLight.indirectSpecular=min(reflectedLight.indirectSpecular,vec3(.4));'); };
+  m.onBeforeCompile = (s) => {
+    // Trace the reflected view ray to the overhead light banks through the plank normals.
+    const panels=k.qi===0?'':`
+      vec3 beam=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      vec3 wp=(-vViewPosition * mat3(viewMatrix))+cameraPosition;
+      vec2 ceiling=wp.xz+beam.xz*(11.-wp.y)/max(.08,beam.y);
+      vec2 panel=max(abs(abs(ceiling)-vec2(6.,9.))-vec2(2.8,.32),vec2(0.));
+      vec3 tint=mix(vec3(.24,.8,.95),vec3(1.,.48,.26),smoothstep(-2.,2.,ceiling.y));
+      reflectedLight.indirectSpecular+=tint*.32*(1.-roughnessFactor)*exp(-.35*dot(panel,panel));`;
+    s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      reflectedLight.directSpecular=min(reflectedLight.directSpecular*.5,vec3(.45));
+      reflectedLight.indirectSpecular=min(reflectedLight.indirectSpecular,vec3(.4));`+panels);
+  };
   if (ec) { m.emissiveMap = k.texture(ec); m.emissive.set('#ffffff'); m.emissiveIntensity = o.neonK ?? 1.6; k.upd.push((t, dt, I) => { m.emissiveIntensity = (o.neonK ?? 1.6) * (0.85 + 0.12 * sin(t * 3.2) + I * 0.35); }); }
   const ge = new THREE.PlaneGeometry(FW, FH); ge.rotateX(-PI / 2); const me = new THREE.Mesh(ge, m); me.receiveShadow = true; me.name = 'court'; k.group.add(me);
   // slab edge trim
@@ -489,11 +502,28 @@ function clownSeat(b, lod) {
 }
 function crowdMat(k) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, envMap: k.env, envMapIntensity: 0.6 });
-  m.onBeforeCompile = (s) => { s.uniforms.uT = k.uT; s.uniforms.uCheer = k.uCheer;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aX; attribute vec3 aI; attribute vec3 aC1; attribute vec3 aC2; uniform float uT,uCheer;')
+  m.onBeforeCompile = (s) => { s.uniforms.uT = k.uT; s.uniforms.uCheer = k.uCheer; s.uniforms.uPlay=k.reaction;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aX; attribute vec3 aI; attribute vec3 aC1; attribute vec3 aC2; uniform float uT,uCheer; uniform vec4 uPlay;')
       .replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb*=aX.x>1.5?aC2:(aX.x>.5?aC1:vec3(1.));')
       .replace('#include <begin_vertex>', `vec3 transformed=vec3(position); float wv=smoothstep(.72,1.,sin(aI.z*2.-uT*1.5)); float am=clamp(uCheer*aI.y+wv,0.,1.); float b=sin(uT*(5.+aI.y*3.)+aI.x);
-        if(aX.y>.5){ float kk=mix(-.75,.55+.45*sin(uT*7.+aI.x),am); transformed.y=.5+(transformed.y-.5)*kk; } transformed.y+=(max(b,0.)*.16*am+wv*.22); float sw=sin(uT*1.7+aI.x)*.06*transformed.y; transformed.x+=sw; `); };
+        float dist = length(instanceMatrix[3].xz-uPlay.xy);
+        float age = uPlay.z - dist*.021 - aI.y*.13;
+        float pulse = smoothstep(0.,.22,age)*(1.-smoothstep(.48,1.65,age));
+        float rise = pulse*max(uPlay.w,0.);
+        float scatter = pulse*max(-uPlay.w,0.)*(1.-smoothstep(5.,21.,dist));
+        am = max(am,rise);
+        if(aX.y>.5){
+          float angle=mix(2.65,.35+.4*sin(uT*7.+aI.x),am);
+          float h=transformed.y-.5;
+          transformed.y=.5+h*cos(angle);
+          transformed.z+=h*sin(angle);
+        }
+        transformed.y+=max(b,0.)*.16*am+wv*.16+rise*.32*smoothstep(.0,.5,position.y);
+        transformed.x+=sin(uT*1.7+aI.x)*.06*transformed.y;
+        transformed.x+=scatter*sign(sin(aI.x))*(.32+.45*aI.y);
+        transformed.z-=scatter*(.3+aI.y*.58);
+        transformed.y+=scatter*(abs(b)*.23-.16*transformed.y);
+        `); };
   return m;
 }
 function crowd(k, seats, geoFn, c1, c2, extraMat) {
@@ -921,9 +951,21 @@ export function buildArena(id, { quality = 'high' } = {}) {
   const k = new Kit(BUILD[id] ? id : 'bigtop', quality), r = (BUILD[id] || bigtop)(k);
   k.finish();
   let err = 0;
+  // A single moving key light follows the scoring end without another shadow pass.
+  const key = k.qi===2 ? new THREE.SpotLight(0xffddb2,100,32,.48,.72,2) : null;
+  if(key){ key.position.set(-4,12,-8);key.target.position.set(0,0,-12);k.group.add(key,key.target); }
   const api = {
+    react(x,z,kind){const v=k.reaction.value;if(v.z<.65 && kind<0)return;v.set(x,z,0,kind);},
     id: k.id, group: k.group, background: r.background, fog: r.fog, env: k.env, spawns: SPAWNS(), sun: r.L.sun, shootables: k.shoot,
-    update(t, dt = 0.016, { intensity = 0 } = {}) { dt = clamp(dt, 0, 0.1); k.t = t; k.uT.value = t; const I = clamp(intensity || 0); for (const f of k.upd) { try { f(t, dt, I); } catch (e) { if (!err++) console.error('arena update', e); } } },
+    update(t, dt = 0.016, { intensity = 0 } = {}) { dt = clamp(dt, 0, 0.1); k.t = t; k.uT.value = t;
+      const ev=k.reaction.value;ev.z+=dt;
+      if(key){
+        const goal=ev.w>0 ? Math.sign(ev.y||-1)*12 : key.target.position.z;
+        key.target.position.z=lerp(key.target.position.z,goal,1-Math.exp(-dt*6));
+        key.position.z=key.target.position.z*.65;
+        key.intensity=100+Math.max(0,ev.w)*420*Math.exp(-ev.z*1.9);
+      }
+       const I = clamp(intensity || 0); for (const f of k.upd) { try { f(t, dt, I); } catch (e) { if (!err++) console.error('arena update', e); } } },
     setScore: (h, a, c, q) => r.board.setScore(h, a, c, q), setJumbotronText: (s) => r.board.setText(s),
     dispose() { k.dispose(); },
   };
