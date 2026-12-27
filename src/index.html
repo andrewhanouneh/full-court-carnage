@@ -95,11 +95,29 @@ body:is([data-screen=play],[data-screen=none]):has(#broadcast:not([hidden])) #pr
 @media(max-width:760px) and (orientation:portrait){.mwrap>p,.keys{display:none!important}#menu{align-items:flex-end;background:linear-gradient(0deg,rgba(20,6,38,.96) 48%,transparent 78%)}.mwrap{margin:auto 0 0}#menu .row{width:max-content;max-width:min(92vw,900px)}h1{font-size:15vw}}
 @media(max-height:430px){h1{font-size:14vh;margin-bottom:10px}h1 span{display:inline-block;margin-right:.25em}.mwrap{max-width:62vw;padding:18px 28px}#menu .row{width:max-content;max-width:min(92vw,900px)}.mwrap p{font-size:18px;margin-bottom:12px}.keys{display:none}.big{padding:12px 26px;font-size:22px}}
 @media(prefers-reduced-motion:reduce){#streak.ready,#heat.fire::before{animation:none}}
+#headliner{position:absolute;left:14px;top:39%;width:clamp(130px,19vw,260px);border:2px solid var(--gold);border-radius:9px}
+.touch #headliner{display:none}
+#mdOpen,#mdRoom{background:#b9ff41;color:#181033}
+#festival{box-sizing:border-box;width:min(740px,96vw);max-height:94dvh;margin:auto;text-align:left;color:#fff6df;background:linear-gradient(125deg,#281346,#110d29);border:2px solid #b9ff41;border-radius:20px;padding:clamp(16px,3vw,36px);overflow:auto}
+#festival::backdrop{background:#06021bd9}
+#festival form{float:right}#festival small,#festival summary{color:#b9ff41;font-weight:800;letter-spacing:.08em}
+#festival h2{font-size:clamp(24px,4vw,46px);margin:10px 0 22px}
+.mdFields{display:flex;gap:12px;flex-wrap:wrap}
+.mdFields label{display:block;flex:1 1 155px;color:#45e4d2;text-transform:uppercase;font-size:16px;font-weight:800}
+.mdFields select{display:block;box-sizing:border-box;width:100%;margin-top:5px;font:700 18px var(--body,sans-serif);background:#392661;color:white;padding:9px 6px;border:1px solid #826da6;border-radius:6px}
+#festival p{font-size:20px;line-height:1.2;margin:16px 0}
+#festival #mdHelp{color:#e6d8ff;font-size:17px}
+#festival details{margin-top:20px;cursor:pointer}#mdShelf{white-space:pre-wrap;margin:10px 0}#festival :focus-visible{outline:3px solid #ffdb46}
+#madHud{position:absolute;left:16px;bottom:22%;padding:6px 10px;background:#140925e6;color:#b9ff41;border-left:3px solid currentColor;max-width:24vw;font-weight:800;white-space:pre-line;font-size:clamp(13px,1.15vw,18px);line-height:1.15}
+.touch #madHud{bottom:10%;left:34%;max-width:30vw;font-size:11px;padding:3px}
+#touch #madTouch button{top:36%;left:4%;width:48px;height:48px;background:#32165aab}
+#touch #madTouch button+button{left:calc(4% + 52px)}
+@media(orientation:portrait){.touch #madHud{bottom:27%;left:36%;max-width:56vw}#touch #madTouch button{top:52%}}
 </style>
 </head>
 <body data-screen="menu">
 <canvas id="c" tabindex="0" aria-label="Full Court Carnage game view"></canvas>
-<div id="hud">
+<div id="hud"><canvas id="headliner" width="320" height="190" hidden></canvas><div id="madHud" hidden></div>
   <aside id="broadcast" hidden>
     <canvas id="playerArt" width="560" height="180"></canvas>
     <div id="tvTag"></div>
@@ -122,7 +140,7 @@ body:is([data-screen=play],[data-screen=none]):has(#broadcast:not([hidden])) #pr
   <div id="banner"><div id="bT"></div><div id="bS"></div></div>
   <div id="cap" role="status"><span id="capWho"></span><span id="capTxt"></span></div>
 </div>
-<div id="touch"><div id="stick"><div id="nub"></div></div>
+<div id="touch"><div id="madTouch" hidden><button data-a="bonus">GEAR</button><button data-a="change">NEXT</button></div><div id="stick"><div id="nub"></div></div>
   <button data-a="fire" style="right:26px;bottom:96px;width:88px;height:88px;background:#ff2e6377">SHOOT</button><button data-a="alt" style="right:124px;bottom:78px">AIM/<br>BEAN</button><button data-a="jump" style="right:30px;bottom:12px;width:74px;height:74px;background:#0f8f8a99">JUMP</button><button data-a="use" style="right:104px;bottom:148px">BALL</button><button data-a="slide" style="right:174px;bottom:66px;width:54px;height:54px;font-size:13px">MOVE</button><button data-a="reload" style="right:118px;bottom:8px">LOAD/<br>DUNK</button><button data-a="swap" style="right:26px;bottom:192px;width:54px;height:54px">SWAP</button><button data-a="streak" style="right:178px;bottom:134px;width:58px;height:58px;font-size:13px">STREAK</button><button data-a="pause" style="left:calc(50% - 160px);top:auto;bottom:8px;width:44px;height:44px">II</button></div>
 
 <section class="screen on" id="menu"><div class="mwrap">
@@ -130,14 +148,14 @@ body:is([data-screen=play],[data-screen=none]):has(#broadcast:not([hidden])) #pr
   <h1><span>Full</span><span>Court</span><span>Carnage</span></h1>
   <p>Shoot clowns. Shoot threes. Earn enough tokens and an 84 year old point guard sings to you.</p>
   <div id="profile"></div>
-  <div class="row" style="margin-bottom:12px"><button class="big" id="bPlay">Tip off</button><button class="big z" id="bZombies">Zombies</button><button class="big o" id="bOnline">Play online</button><button class="big m" id="bModes">All modes</button></div>
+  <div class="row" style="margin-bottom:12px"><button class="big" id="bPlay">Tip off</button><button class="big z" id="bZombies">Zombies</button><button class="big o" id="bOnline">Play online</button><button id="mdOpen" class="big">Absolute Madness</button><button class="big m" id="bModes">All modes</button></div>
   <div class="row" style="margin-bottom:14px"><button class="alt" id="bCareer">Career and shop</button><button class="alt" id="bTheatre">Absurdity vault</button><button class="alt" id="bSettings">Settings</button></div>
   <div class="row gr" id="gores" role="group" aria-label="Gore"></div><div class="row" id="diffs" role="group" aria-label="Difficulty"></div>
   <div class="keys" id="keys"></div>
 </div></section>
 <section class="screen" id="lobby"><div class="panel" style="max-width:780px"><h2>Play online</h2>
   <div id="lbOut"><p>Up to 4 players. One person opens a room and shares the code.</p><div class="row"><button class="big" id="bCreate">Open a room</button><label class="lbj"><span>Room code</span><input id="lbIn2" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE"></label><button class="alt" id="bJoin">Join</button></div></div>
-  <div id="lbIn" hidden><div class="row"><div id="lbCode"></div><button class="alt" id="lbCopy">Copy invite</button></div><div id="lbList"></div><div class="row" id="lbModes" role="group" aria-label="Game mode"><button class="alt" data-m="coop">Co-op match</button><button class="alt" data-m="zombies">Co-op zombies</button><button class="alt" data-m="versus">Versus</button></div><div class="row" style="margin-top:18px"><button class="big" id="bGo">Start</button><button class="alt" id="bLeave">Leave room</button><span id="lbWait"></span></div></div>
+  <div id="lbIn" hidden><div class="row"><div id="lbCode"></div><button class="alt" id="lbCopy">Copy invite</button></div><div id="lbList"></div><button class="alt" id="mdRoom">Absolute Madness</button><span id="mdRoomLabel"></span><div class="row" id="lbModes" role="group" aria-label="Game mode"><button class="alt" data-m="coop">Co-op match</button><button class="alt" data-m="zombies">Co-op zombies</button><button class="alt" data-m="versus">Versus</button></div><div class="row" style="margin-top:18px"><button class="big" id="bGo">Start</button><button class="alt" id="bLeave">Leave room</button><span id="lbWait"></span></div></div>
   <p id="lbMsg" role="status"></p><button class="alt" id="bLbBack">Back</button></div></section>
 <section class="screen" id="modes"><div class="panel"><h2>Pick a mode</h2><div class="grid" id="mdGrid"></div><button class="alt" id="bMdBack">Back</button></div></section>
 <section class="screen" id="ask"><div class="panel"><h2>First time here?</h2><p>Clown School teaches you to move, shoot, dribble and dunk in about two minutes. Nothing can hurt you in there.</p><div class="row"><button class="big" id="bAskY">Teach me</button><button class="big b2" id="bAskN">Skip, just play</button></div></div></section>

@@ -68,14 +68,14 @@ export const Zombies = {
     if (z.left <= 0) { this.track('round', { n: z.round }); this.sendAll({ t: 'zend', n: z.round }); this.zCash(100 + z.round * 25, 'ROUND SURVIVED'); this.audio.sfx('crowd'); z.wait = 7; UI.banner(`ROUND ${z.round} SURVIVED`, 'Go shopping', 'teal', 2.4); return; }
     this.spawnT -= dt; const cap = Math.min(this.quality === 'low' ? 12 : 18, 3 + z.round * 1.4 + n * 2); if (this.spawnT > 0 || z.toSpawn <= 0 || this.clowns.length >= cap) return; this.spawnT = Math.max(0.3, 2.5 - z.round * 0.2) / Math.sqrt(n); z.toSpawn--;
     const R = z.round, W = { walker: 8, runner: R > 2 ? Math.min(9, (R - 2) * 1.5) : 0, crawler: R > 1 ? 2 : 0, stilts: R > 3 ? 1 : 0, bloater: R > 4 ? 0.7 + R * 0.05 : 0 }; let r = rnd(Object.values(W).reduce((a, b) => a + b, 0)), type = 'walker'; for (const k in W) { r -= W[k]; if (r <= 0) { type = k; break; } }
-    if (R % 5 === 0 && !z.bossed) { z.bossed = true; type = 'boss'; this.audio.sfx('laugh', { rate: 0.5 }); this.audio.sfx('thunder'); this.tell('GIGGLES, TWICE DEAD', 'He brought his own coffin', 'red', 3); }
+    if ((R % 5 === 0 || this.mad?.rule===17) && !z.bossed) { z.bossed = true; type = 'boss'; this.audio.sfx('laugh', { rate: 0.5 }); this.audio.sfx('thunder'); if(!this.mad)this.tell('GIGGLES, TWICE DEAD', 'He brought his own coffin', 'red', 3); }
     const T = pick([this.player, ...this.net.mates.values()]).pos; let s = pick(this.arena.spawns); for (let i = 0; i < 5 && Math.hypot(s.x - T.x, s.z - T.z) < 6; i++) s = pick(this.arena.spawns); const inner = Math.random() < 0.3 && type !== 'boss';
-    const c = this.spawn(type, inner ? new V3(rnd(-7, 7), 0, rnd(-13, 13)) : new V3(s.x + rnd(-0.8, 0.8), 0, s.z + rnd(-0.8, 0.8))); if (type === 'boss') { this.boss = c; }
+    const c = this.spawn(type, type==='boss'&&this.mad ? new V3(0,0,-9) : inner ? new V3(rnd(-7, 7), 0, rnd(-13, 13)) : new V3(s.x + rnd(-0.8, 0.8), 0, s.z + rnd(-0.8, 0.8))); if (type === 'boss') { this.boss = c; }
   },
   zRound(n) {
-    const z = this.z; z.round = n; z.bossed = false; z.toSpawn = Math.round((3 + n * 3) * (1 + (this.np() - 1) * 0.55)); this.spawnT = 1; this.sendAll({ t: 'zround', n }); this.zRoundFx(n);
+    const z = this.z; z.round = n; z.bossed = false; z.toSpawn = Math.round((3 + n * 3) * (1 + (this.np() - 1) * 0.55)); if(this.mad?.rule===17)z.toSpawn=1; this.spawnT = 1; this.sendAll({ t: 'zround', n }); this.zRoundFx(n);
   },
-  zRoundFx(n) { const z = this.z; z.round = n; UI.banner('ROUND ' + n, pick(ROUND_LINES), 'red', 2.8); this.audio.sfx(n % 5 === 0 ? 'thunder' : 'laugh', { rate: 0.6 }); if (this.player.hp <= 0 && this.net.on) this.zUp(1); },
+  zRoundFx(n) { const z = this.z; z.round = n; this.mad?.round(n); UI.banner('ROUND ' + n, pick(ROUND_LINES), 'red', 2.8); this.audio.sfx(n % 5 === 0 ? 'thunder' : 'laugh', { rate: 0.6 }); if (this.player.hp <= 0 && this.net.on) this.zUp(1); },
   /** Runs on every machine: stations, power-ups, timers. */
   zLocal(dt) {
     const z = this.z, p = this.player.pos; 
@@ -90,7 +90,9 @@ export const Zombies = {
   },
   /** Online only: lie on the floor until a friend helps or the round ends. */
   zDown(dt) {
-    const p = this.player; p.eye = damp(p.eye, 0.4, 5, dt); if (this.downT > 0) { this.downT -= dt; let help = null; for (const m of this.net.mates.values()) if (m.hp > 0 && Math.hypot(m.pos.x - p.pos.x, m.pos.z - p.pos.z) < 2.2) help = m; this.revT = help ? this.revT + dt : Math.max(0, this.revT - dt); UI.prompt(help ? `${help.name} is patching you up  ${Math.round(clamp(this.revT / 2.6) * 100)}%` : `Down! A teammate has ${Math.ceil(this.downT)}s to stand next to you`); if (this.revT > 2.6) { this.net.on && this.net.relay({ t: 'saved', to: help.id, n: this.net.name() }); this.zUp(0.6); } if (this.downT <= 0) UI.banner('OUT COLD', 'You are back next round', 'red', 3); }
+    const p = this.player;
+    if(this.mad&&this.downT>0){const [x,y]=this.input.move(),k=dt*1.2;p.pos.x=clamp(p.pos.x+k*(x*Math.cos(p.yaw)-y*Math.sin(p.yaw)),-10,10);p.pos.z=clamp(p.pos.z-k*(x*Math.sin(p.yaw)+y*Math.cos(p.yaw)),-17,17)}
+    p.eye = damp(p.eye, 0.4, 5, dt); if (this.downT > 0) { this.downT -= dt; let help = null; for (const m of this.net.mates.values()) if (m.hp > 0 && Math.hypot(m.pos.x - p.pos.x, m.pos.z - p.pos.z) < 2.2) help = m; this.revT = help ? this.revT + dt : Math.max(0, this.revT - dt); UI.prompt(help ? `${help.name} is patching you up  ${Math.round(clamp(this.revT / 2.6) * 100)}%` : `Down! A teammate has ${Math.ceil(this.downT)}s to stand next to you`); if (this.revT > 2.6) { this.net.on && this.net.relay({ t: 'saved', to: help.id, n: this.net.name() }); this.zUp(0.6); } if (this.downT <= 0) UI.banner('OUT COLD', 'You are back next round', 'red', 3); }
     else UI.prompt('Out cold. You are back next round');
   },
   zUp(f) { const p = this.player; p.hp = p.max * f; this.downed = false; this.revT = 0; this.downT = 0; this.hurtT = 0; UI.prompt(''); this.fx.ring(p.pos, 5, '#2ee6d6'); UI.banner('BACK UP', '', 'teal', 1.4); this.audio.sfx('streak'); },

@@ -1,3 +1,4 @@
+import {settings,lobby} from './festival.js';
 /**
  * Online play, up to 4 people. Browsers talk directly to each other (WebRTC); the room's host simulates clowns, ball and score,
  * everyone simulates their own movement and aim. A small signalling server only introduces players to each other.
@@ -15,7 +16,7 @@ import { wrapVisual } from './court.js';
 import { POWER } from './arcade.js';
 import { UI, $ } from './ui.js';
 import { clamp, damp, angDiff, raySphere } from './util.js';
-const V3 = THREE.Vector3, VER = 3, PRE = 'fcc-v2-', MAX = 4, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
+const V3 = THREE.Vector3, VER = 4, PRE = 'fcc-v2-', MAX = 4, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
 const r2 = (x) => Math.round(x * 100) / 100, num = (x, lo = -1e4, hi = 1e4) => clamp(Number.isFinite(+x) ? +x : 0, lo, hi), vec = (a) => new V3(num(a?.[0]), num(a?.[1]), num(a?.[2])), arr = (v) => [r2(v.x), r2(v.y), r2(v.z)];
 export const clean = (s, n = 14) => String(s ?? '').replace(/[^\p{L}\p{N} _.'!-]/gu, '').trim().slice(0, n) || 'Player';
 const card = (c) => ({ n: clean(c?.n), t: c?.t ? clean(c.t, 28) : '', l: num(c?.l, 1, 999) | 0, o: c?.o ? clean(c.o, 30) : '', h: c?.h ? clean(c.h, 30) : '', c: /^#[0-9a-f]{6}$/i.test(c?.c) ? c.c : '', b: c?.b ? clean(c.b, 30) : '', s: Number.isInteger(c?.s) ? clamp(c.s, 0, 99) : undefined });
@@ -28,7 +29,7 @@ export class Mate {
   show() { if (this.rig) return; this.rig = makeBaller(this.card); this.c = { color: this.rig.color || new THREE.Color('#2ee6d6'), scale: 1, mat: this.rig.mat }; this.g.scene.add(this.rig.root); }
   hide() { if (!this.rig) return; this.g.scene.remove(this.rig.root); this.rig.dispose?.(); this.rig = null; this.gunShown = undefined; }
   hitTest(o, d) {
-    if (this.hp <= 0) return null; const h = this.pos.y + 1.68, H = raySphere(o, d, this.pos.x, h, this.pos.z, 0.2); let t = H, part = 'head'; for (const y of [0.35, 0.75, 1.15]) { const q = raySphere(o, d, this.pos.x, this.pos.y + y, this.pos.z, 0.34); if (q < t) { t = q; part = 'body'; } } return t < Infinity ? { t, part, clown: this } : null;
+    if (this.hp <= 0) return null; const size=this.rig?.root.scale.x||1,h = this.pos.y + 1.68*size, H = raySphere(o, d, this.pos.x, h, this.pos.z, 0.2*size); let t = H, part = 'head'; for (const y of [0.35, 0.75, 1.15]) { const q = raySphere(o, d, this.pos.x, this.pos.y + y*size, this.pos.z, 0.34*size); if (q < t) { t = q; part = 'body'; } } return t < Infinity ? { t, part, clown: this } : null;
   }
   update(dt) {
     this.show(); this.t += dt; const ox = this.pos.x, oz = this.pos.z; this.pos.x = damp(this.pos.x, this.tp.x, 14, dt); this.pos.y = damp(this.pos.y, this.tp.y, 16, dt); this.pos.z = damp(this.pos.z, this.tp.z, 14, dt); if (this.pos.distanceTo(this.tp) > 6) this.pos.copy(this.tp); this.yaw += angDiff(this.yaw, this.ty) * (1 - Math.exp(-16 * dt));
@@ -74,14 +75,14 @@ export class Net {
   lost(P) { if (this.peer !== P || !this.on) return; const g = this.g; this.close(); g.toMenu(); this.status('The host left, so that room is closed.', true); this.lobby(); UI.show('lobby'); }
   close() { clearTimeout(this.joinT); for (const m of this.mates.values()) m.hide(); this.mates.clear(); this.links.clear(); const p = this.peer; this.peer = null; this.up = null; this.on = this.host = this.playing = false; this.id = 0; this.wasHold = false; try { p?.destroy(); } catch { /* already gone */ } }
   // ---------- lobby ----------
-  roster() { const L = [{ id: 0, c: this.me() }, ...[...this.mates.values()].map((m) => ({ id: m.id, c: m.card }))]; this.cast({ t: 'ros', L, mode: this.mode }); this.lobby(); }
+  roster() { const L = [{ id: 0, c: this.me() }, ...[...this.mates.values()].map((m) => ({ id: m.id, c: m.card }))]; this.cast({ t:'ros',config:this.g.tourConfig,L,mode: this.mode }); this.lobby(); }
   setMode(m) { this.mode = m; this.roster(); }
-  lobby() {
+  lobby() { lobby(this.g);
     $('lbOut').hidden = this.on; $('lbIn').hidden = !this.on; if (!this.on) return; $('lbCode').textContent = this.code; const all = [{ n: this.me().n, l: this.me().l, id: this.id }, ...[...this.mates.values()].map((m) => ({ n: m.name, l: m.card.l, id: m.id }))].sort((a, b) => a.id - b.id);
     $('lbList').replaceChildren(...Array.from({ length: MAX }, (_, i) => { const e = document.createElement('div'), p = all[i]; e.className = 'lbp' + (p ? '' : ' empty'); e.textContent = p ? `${p.n}  level ${p.l}${p.id === 0 ? '  (host)' : ''}${p.id === this.id ? '  (you)' : ''}` : 'Open spot'; return e; }));
     for (const b of $('lbModes').children) { b.setAttribute('aria-pressed', b.dataset.m === this.mode); b.disabled = !this.host; } $('bGo').hidden = !this.host; const need = this.mode === 'versus' && all.length < 2; $('bGo').disabled = need; $('lbWait').textContent = !this.host ? 'Waiting for the host to start' : need ? 'Versus needs at least 2 players' : '';
   }
-  start() { if (!this.host || this.playing) return; this.playing = true; const m = { coop: 'match', zombies: 'zombies', versus: 'versus' }[this.mode]; this.g.newMatch(m); }
+  start() { if (!this.host || this.playing) return; this.playing = true; const m = { coop: 'match', zombies: 'zombies', versus: 'versus' }[this.mode]; this.g.newMatch(m,null,this.g.tourConfig); }
   // ---------- sending ----------
   send(m) { try { if (this.up?.open) this.up.send(m); } catch { /* closing */ } }
   cast(m, not) { if (!this.on || !this.host) return; for (const x of this.mates.values()) if (x !== not) this.to(x, m); }
@@ -93,7 +94,7 @@ export class Net {
     if (this.host) for (const m of [...this.mates.values()]) if (performance.now() - m.last > 20000) { try { m.conn.close(); } catch { /* gone */ } this.links.delete(m.conn); this.drop(m); }
     this.acc += dt; if (this.acc < HZ) return; this.acc %= HZ; const p = g.player, me = [0, r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r2(p.yaw), r2(p.pitch), Math.round(p.hp), g.gun, g.holding ? 1 : 0, g.pts || 0, g.stats.kills || 0, p.max];
     if (!this.host) { this.send({ t: 'p', a: me }); return; }
-    const b = g.ball, s = { t: 's', P: [me, ...[...this.mates.values()].map((m) => [m.id, r2(m.tp.x), r2(m.tp.y), r2(m.tp.z), r2(m.ty), r2(m.pitch), Math.round(m.hp), m.gun, m.hold ? 1 : 0, m.pts, m.kills, m.max])], c: g.clowns.map((c) => [c.id, TK.indexOf(c.type), c.seed, r2(c.pos.x), r2(c.pos.y), r2(c.pos.z), r2(c.c.root.rotation.y), r2(c.atk), r2(Math.hypot(c.vel.x, c.vel.z)), Math.round(clamp(c.hp / c.max) * 100), (c.stun > 0 ? 1 : 0) | (c.wall > 0 ? 2 : 0) | (c.wrapped > 0 ? 4 : 0), r2(c.c.root.rotation.z)]), b: [...arr(b.pos), BS.indexOf(b.state), b.carrier?.id || 0], sc: g.score, ck: r2(Math.min(g.clock, 9999)), m: g.mod || 0, z: g.z && g.mode === 'zombies' ? [g.z.round, g.z.left] : 0 };
+    const b = g.ball, s = { t:'s',tour:g.mad?.sync(),P: [me, ...[...this.mates.values()].map((m) => [m.id, r2(m.tp.x), r2(m.tp.y), r2(m.tp.z), r2(m.ty), r2(m.pitch), Math.round(m.hp), m.gun, m.hold ? 1 : 0, m.pts, m.kills, m.max])], c: g.clowns.map((c) => [c.id, TK.indexOf(c.type), c.seed, r2(c.pos.x), r2(c.pos.y), r2(c.pos.z), r2(c.c.root.rotation.y), r2(c.atk), r2(Math.hypot(c.vel.x, c.vel.z)), Math.round(clamp(c.hp / c.max) * 100), (c.stun > 0 ? 1 : 0) | (c.wall > 0 ? 2 : 0) | (c.wrapped > 0 ? 4 : 0), r2(c.c.root.rotation.z),c.variant]), b: [...arr(b.pos), BS.indexOf(b.state), b.carrier?.id || 0], sc: g.score, ck: r2(Math.min(g.clock, 9999)), m: g.mod || 0, z: g.z && g.mode === 'zombies' ? [g.z.round, g.z.left,g.z.wait] : 0 };
     for (const m of this.mates.values()) if ((m.conn.dataChannel?.bufferedAmount || 0) < 60000) this.to(m, s);
   }
   put(m, a) { m.tp.set(num(a[1], -14, 14), num(a[2], -1, 20), num(a[3], -19, 19)); m.ty = num(a[4]); m.pitch = num(a[5], -1.6, 1.6); m.hp = num(a[6], -100, 999); m.gun = num(a[7], 0, GUNS.length - 1) | 0; m.hold = !!a[8]; m.max = num(a[11], 1, 999); }
@@ -101,6 +102,7 @@ export class Net {
   fromClient(m, x) {
     const g = this.g, b = g.ball; if (!g.clowns) return;
     switch (m.t) {
+      case 'bonus': if(g.state==='play')g.mad?.request(m,x);break;
       case 'p': this.put(x, m.a); x.kills = num(m.a?.[10], 0, 1e5); break;
       case 'rimShow': if(g.state==='play' && m.i===0 && x.hp>0 && x.tp.distanceTo(g.hoops[0].position)<10){
         g.rimShow(0,!!m.shatter,true);this.cast({t:'rimShow',i:0,shatter:!!m.shatter},x);
@@ -112,7 +114,7 @@ export class Net {
       case 'whistle': if (b.state === 'free') { b.state = 'return'; b.life = 1.6; b.ret = x; } break;
       case 'rel': if (b.holder !== x) break; b.holder = null; b.carrier = null; b.pos.copy(vec(m.p)); b.prev.copy(b.pos); b.vel.copy(vec(m.v)); b.state = ['free', 'shot', 'bean'].includes(m.st) ? m.st : 'free'; b.ghost = !!m.gh; b.free = 0; b.noPick = 0.8; b.rimmed = false; b.by = x; b.bean = num(m.bn, 0, 12); b.hit = new Set(); b.life = 3.2; b.shot = m.sh ? { pts: num(m.sh.pts, 0, 4), d: num(m.sh.d, 0, 60), perfect: !!m.sh.perfect, by: x } : null; break;
       case 'scored': g.addPts(x, num(m.pts, 0, 4), clean(m.n, 30)); break;
-      case 'died': UI.add(`${x.name} ${g.mode === 'zombies' ? 'IS DOWN' : 'GOT BENCHED'}`, 'r'); this.cast({ t: 'feed', x: `${x.name} ${g.mode === 'zombies' ? 'IS DOWN' : 'GOT BENCHED'}`, c: 'r' }, x); if (g.mode === 'match') g.score[1] += 3; if (g.mode === 'versus' && m.by !== undefined) this.fragged(num(m.by), x); if (g.ball.holder === x) { g.ball.holder = null; g.ball.state = 'free'; g.ball.pos.copy(x.pos).y += 1; g.ball.free = 0; } break;
+      case 'died': g.mad?.death(x.id,m.by); UI.add(`${x.name} ${g.mode === 'zombies' ? 'IS DOWN' : 'GOT BENCHED'}`, 'r'); this.cast({ t: 'feed', x: `${x.name} ${g.mode === 'zombies' ? 'IS DOWN' : 'GOT BENCHED'}`, c: 'r' }, x); if (g.mode === 'match') g.score[1] += 3; if (g.mode === 'versus' && m.by !== undefined) this.fragged(num(m.by), x); if (g.ball.holder === x) { g.ball.holder = null; g.ball.state = 'free'; g.ball.pos.copy(x.pos).y += 1; g.ball.free = 0; } break;
       case 'streak': g.runStreak(m.s, x); break;
       case 'puget': g.zTake(num(m.i), x.id); break;
       case 'f': this.gunFx(x, m); this.cast({ ...m, id: x.id }, x); break;
@@ -127,10 +129,11 @@ export class Net {
   fromHost(m) {
     const g = this.g;
     switch (m.t) {
+      case 'tour': if(g.state==='play')g.mad?.event(m);break;
       case 'ok': this.on = true; this.host = false; this.id = num(m.id, 1, 9); clearTimeout(this.joinT); this.status(''); this.lobby(); break;
       case 'no': { const w = clean(m.why, 90); this.close(); this.status(w, true); this.lobby(); break; }
-      case 'ros': { this.mode = ['coop', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'coop'; const seen = new Set(); for (const r of m.L || []) { const id = num(r.id, 0, 9); if (id === this.id) continue; seen.add(id); if (!this.mates.has(id)) this.mates.set(id, new Mate(g, id, r.c)); } for (const x of [...this.mates.values()]) if (!seen.has(x.id)) this.drop(x); this.lobby(); break; }
-      case 'start': this.playing = true; g.netDiff = clean(m.d, 10); g.newMatch(['match', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'match', clean(m.a, 12)); break;
+      case 'ros': {g.tourConfig=settings(m.config); this.mode = ['coop', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'coop'; const seen = new Set(); for (const r of m.L || []) { const id = num(r.id, 0, 9); if (id === this.id) continue; seen.add(id); if (!this.mates.has(id)) this.mates.set(id, new Mate(g, id, r.c)); } for (const x of [...this.mates.values()]) if (!seen.has(x.id)) this.drop(x); this.lobby(); break; }
+      case 'start': this.playing = true; g.netDiff = clean(m.d, 10); g.newMatch(['match', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'match', clean(m.a, 12),settings(m.config)); break;
       case 'q': g.startQuarter(num(m.q, 0, 99) | 0); break;
       case 'endq': if (g.state === 'play') g.endQuarter(); break;
       case 'over': if (Array.isArray(m.sc)) g.score = [num(m.sc[0]), num(m.sc[1])]; if (g.z && m.r) g.z.round = num(m.r); g.gameOver(!!m.done); break;
@@ -158,15 +161,15 @@ export class Net {
       case 'saved': case 'pvp': this.event(m); break;
     }
   }
-  snap(s) {
+  snap(s) { this.g.mad?.receive(s.tour);
     const g = this.g; for (const a of s.P) { const id = num(a[0]); if (id === this.id) { g.pts = num(a[9]); continue; } const m = this.mates.get(id); if (m) { this.put(m, a); m.pts = num(a[9]); m.kills = num(a[10]); } }
     const live = new Set(); for (const a of s.c) {
       const id = num(a[0], 0, 1e9); live.add(id); let c = g.clowns.find((c) => c.id === id); if (!c) { const type = TK[num(a[1], 0, TK.length - 1) | 0]; c = new Clown(g, type, new V3(num(a[3]), num(a[4]), num(a[5])), num(a[2], 0, 1e9) | 0); c.id = id; c.net = { p: new V3() }; c.max = 100; g.clowns.push(c); if (type === 'boss') g.boss = c; }
-      const n = c.net; n.p.set(num(a[3]), num(a[4]), num(a[5])); n.ry = num(a[6]); n.atk = num(a[7], 0, 1); n.sp = num(a[8], 0, 30); c.hp = num(a[9], 0, 100); c.stun = a[10] & 1 ? 0.2 : 0; if (!(a[10] & 2)) c.wall = 0; wrapVisual(c,!!(a[10]&4)); c.c.root.rotation.z=num(a[11],-1.5,1.5);
+      if(Number.isInteger(a[12])&&c.variant===undefined)g.mad?.dress(c,a[12]);const n = c.net; n.p.set(num(a[3]), num(a[4]), num(a[5])); n.ry = num(a[6]); n.atk = num(a[7], 0, 1); n.sp = num(a[8], 0, 30); c.hp = num(a[9], 0, 100); c.stun = a[10] & 1 ? 0.2 : 0; if (!(a[10] & 2)) c.wall = 0; wrapVisual(c,!!(a[10]&4)); c.c.root.rotation.z=num(a[11],-1.5,1.5);
     }
     for (const c of [...g.clowns]) if (!live.has(c.id)) { c.remove(); g.clowns.splice(g.clowns.indexOf(c), 1); if (g.boss === c) { g.boss = null; UI.boss(null); } }
     const b = g.ball; if (!g.holding) { (b.tp ||= new V3()).copy(vec(s.b)); if (!(b.localT > 0)) { b.state = BS[num(s.b[3], 0, 5) | 0] || 'free'; b.carrier = s.b[4] ? g.clowns.find((c) => c.id === s.b[4]) || null : null; } }
-    if (g.mode !== 'versus') g.score = [num(s.sc[0]), num(s.sc[1])]; g.clock = num(s.ck, -1, 9999); const md = s.m || null; if (md !== g.mod) { g.mod = md; g.modFx(md); } if (s.z && g.z) { g.z.round = num(s.z[0]); g.z.left = num(s.z[1]); }
+    if (g.mode !== 'versus') g.score = [num(s.sc[0]), num(s.sc[1])]; g.clock = num(s.ck, -1, 9999); const md = s.m || null; if (md !== g.mod) { g.mod = md; g.modFx(md); } if (s.z && g.z) { g.z.round = num(s.z[0]); g.z.left = num(s.z[1]);if(g.mad)g.z.wait=num(s.z[2],0,10); }
   }
   gunFx(x, m) { const g = this.g, gun = GUNS[num(m.g, 0, GUNS.length - 1) | 0], y = x.yaw, o = new V3(x.pos.x - Math.sin(y) * 0.8 + Math.cos(y) * 0.2, x.pos.y + 1.35, x.pos.z - Math.cos(y) * 0.8 - Math.sin(y) * 0.2); g.fx.tracer(o, vec(m.e), gun.color, 0.02); g.fx.flash(o, gun.color, 8); g.sfxAt(gun.sfx, x.pos, 0.55); }
 }

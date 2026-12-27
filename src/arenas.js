@@ -1,3 +1,4 @@
+import {venues,decorate} from './tour.js';
 // FULL COURT CARNAGE: arenas. Everything here is procedural: canvas textures, merged primitives, small shaders.
 import * as THREE from 'three';
 
@@ -9,6 +10,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 export const ARENAS = [
+ ...venues.map(([name,blurb],i)=>({id:'mad'+i,name,blurb,music:['moon','pier','bigtop','canyon','market'][i%5],gravity:i===9?.48:1})),
   { id: 'bigtop', name: 'The Big Flop', gravity: 1, music: 'bigtop', blurb: 'A sold-out circus tent. The crowd paid to see somebody get hurt, and they are not picky.' },
   { id: 'canyon', name: 'Rim Rattler Mesa', gravity: 1, music: 'canyon', blurb: 'Sunset on the edge of the Grand Canyon. Out of bounds is one mile down.' },
   { id: 'pier', name: 'Regret Pier', gravity: 1, music: 'pier', blurb: 'Neon, funnel cake and something with tentacles. All tickets are final.' },
@@ -585,10 +587,21 @@ const GAPS = DOORS.map((d) => ({ x: d.x, z: d.z, w: 1.4 })); const FARGAP = { x:
 function bigtop(k) {
   const g = k.group, b = k.stat, R = k.R;
   k.makeEnv([[-1, '#3a1408', 0.5], [-0.05, '#5a1a18', 0.8], [0.25, '#8a2a22', 0.9], [1, '#3a1020', 0.7]], [{ d: [0, 0.5, -1], c: '#ffd9a0', i: 7, k: 40 }, { d: [1, 0.55, -0.4], c: '#ffb0d0', i: 9, k: 90 }, { d: [-1, 0.55, -0.4], c: '#a0d8ff', i: 9, k: 90 }, { d: [0.5, 0.6, 1], c: '#ffe0b0', i: 9, k: 90 }, { d: [-0.5, 0.6, 1], c: '#ffe0b0', i: 9, k: 90 }, { d: [0.45, 0.42, -1], c: '#fff0d0', i: 14, k: 200 }, { d: [-0.45, 0.42, -1], c: '#fff0d0', i: 14, k: 200 }]);
-  const fogC = '#2b0d1c'; k.sky({ top: '#16060f', mid: '#2b0d1c', hor: '#3a1220', low: '#1a0710' });
+  const fogC = '#2b0d1c',pal=k.id.startsWith('mad')?venues[+k.id.slice(3)]:null; k.sky(pal?{top:'#090a22',mid:pal[3],hor:pal[2],low:pal[3],stars:1,cloud:k.id==='mad9'?0:.35,cloudA:'#ffd6ac',cloudB:pal[3]}:{ top: '#16060f', mid: '#2b0d1c', hor: '#3a1220', low: '#1a0710' });
   const L = lights(k, { hemi: ['#ffd9b8', '#7a2c3c', 1.55], sun: { c: '#fff0d2', i: 2.0, p: [9, 26, 13] }, pts: [['#ff9a4a', 220, [0, 9, -14], 50], ['#ff4f8a', 260, [-17, 9, -4], 45], ['#46b8ff', 260, [17, 9, -4], 45], ['#ffb562', 220, [0, 10, 21], 50]] });
   buildFloor(k, { wood: ['#d99a55', '#e2a864', '#cf8d49', '#dba05c', '#e8b372', '#c98745'], apron: '#a3121f', arc: '#f7c56a', arcA: 0.22, key: '#c8152a', centre: '#1c3f9e', rays: ['rgba(200,21,42,.85)', 'rgba(255,240,210,.85)'], line: '#fffaf0', trim: '#e8b23a', text: '#ffe9b0', textO: '#5a0612', side: ['NO REFUNDS. NO SURVIVORS.', 'PLEASE DO NOT FEED THE REF'], skull: { eye: '#ffd23e' }, rough: 0.68, envI: 0.75, tone: 0.72,
     apronArt: (q) => { q.fillStyle = 'rgba(255,214,120,.9)'; const star = (x, y, r) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = i * PI / 5 - PI / 2, rr = i % 2 ? r * 0.42 : r; q.lineTo(x + cos(a) * rr, y + sin(a) * rr); } q.fill(); }; for (let z = -17; z <= 17; z += 1.7) for (const s of [-1, 1]) star(s * 11, z, 0.2); for (let x = -10; x <= 10; x += 1.7) for (const s of [-1, 1]) star(x, s * 17.95, 0.2); } });
+  if(k.id.startsWith('mad')){
+    const i=+k.id.slice(3),[name,,c,bg]=venues[i]
+    decorate(k,i)
+    const board=makeBoard(k,name.toUpperCase(),{a:c,b:'#ff4e69',y:'#ffd95a',bg0:bg,bg1:'#160921'})
+    boardMesh(k,board,9,4.5,[0,10,-18],0,g,.15)
+    boardMesh(k,board,9,4.5,[0,10,18],PI,g,.15)
+    const seats=[]
+    for(const s of [-1,1])for(let j=0;j<34;j++)seats.push({x:s*11.95,y:.8,z:j-16,ry:-s*PI/2,s:1})
+    crowd(k,seats,q=>clownSeat(q,1),[c,bg,'#fff6db','#eb3433'],[c,'#fff19c'])
+    return {L,board,background:new THREE.Color(bg),fog:new THREE.FogExp2(bg,.014)}
+  }
   // sawdust ground
   { const [c, q] = canvas(512, 512); q.fillStyle = '#7a4526'; q.fillRect(0, 0, 512, 512); for (let i = 0; i < 5000; i++) { q.fillStyle = `rgba(${R() > 0.5 ? '220,160,90' : '50,20,10'},.25)`; q.fillRect(R() * 512, R() * 512, 1 + R() * 3, 1 + R() * 2); } const ge = new THREE.CircleGeometry(46, 40); ge.rotateX(-PI / 2); const m = new THREE.Mesh(ge, new THREE.MeshStandardMaterial({ map: k.texture(c, { repeat: [14, 14] }), roughness: 1 })); m.position.y = -0.05; g.add(m); }
   ledRing(k, ['HONK IF YOU CAN SMELL COTTON CANDY AND FEAR', 'BIG SHOE BANK: WE STEP ON DEBT', 'PIE INSURANCE. YOU WILL NEED IT', 'REGRET DOGS: 50% DOG, 50% REGRET', 'LOST CHILD AT BOOTH 4. HE IS WINNING'], [...GAPS, FARGAP], { frame: '#5a0c1c', glow: '#ffb01f', bg: '#12051a' });
@@ -946,7 +959,7 @@ function market(k) {
 }
 
 /* ================================================================ entry */
-const BUILD = { bigtop, canyon, pier, moon, market };
+const BUILD = { ...Object.fromEntries(venues.map((v,i)=>["mad"+i,bigtop])), bigtop, canyon, pier, moon, market };
 export function buildArena(id, { quality = 'high' } = {}) {
   const k = new Kit(BUILD[id] ? id : 'bigtop', quality), r = (BUILD[id] || bigtop)(k);
   k.finish();

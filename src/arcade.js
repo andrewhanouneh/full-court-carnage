@@ -104,7 +104,7 @@ export const Arcade = {
   goal(t) { if (this._goal !== t) { this._goal = t; $('goal').textContent = t; } },
 
   // ---------- floor, jumping, trampolines ----------
-  floorAt(x, z, y) { return this.arc?.floor ? this.arc.floor(this, x, z, y) : 0; },
+  floorAt(x, z, y) { if(this.mad)return this.mad.floor(x,z,y); return this.arc?.floor ? this.arc.floor(this, x, z, y) : 0; },
   buildPads() {
     this.padG ||= merge([P(T(0.95, 0.12, 12, 48), '#ff2e63', { p: [0, 0.2, 0], r: [Math.PI / 2, 0, 0] }), ...[0, 1, 2, 3, 4, 5].map((i) => P(C(0.05, 0.07, 0.2, 10), '#8d93a6', { p: [Math.cos(i * 1.047) * 0.95, 0.1, Math.sin(i * 1.047) * 0.95], m: 2 }))]); this.padM ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4 });
     this.padT ||= canvasTex(256, 256, (c) => { c.fillStyle = '#10333a'; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#2ee6d6'; c.lineWidth = 15; for (const y of [70, 125, 180]) { c.beginPath(); c.moveTo(68, y + 24); c.lineTo(128, y - 24); c.lineTo(188, y + 24); c.stroke(); } }); this.padD ||= new THREE.MeshBasicMaterial({ map: this.padT, color: new THREE.Color(1.5, 1.5, 1.5) });
