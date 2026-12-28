@@ -1593,7 +1593,9 @@ function b11(root) {
 
 const BUILDERS = [b0, b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11];
 
+import {extraRig} from './extraRig.js'
 export function raidRig(i) {
+  if(i>=12)return extraRig(i-12)
   const n = Number.isFinite(i) ? Math.floor(i) : 0;
   const idx = ((n % 12) + 12) % 12;
   return buildRig(BUILDERS[idx]);

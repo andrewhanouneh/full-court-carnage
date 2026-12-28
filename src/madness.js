@@ -250,6 +250,7 @@ export class Madness {
   }
   request(m, x) {
     if (!this.host || !this.s.players[x.id] || this.s.players[x.id].out) return;
+    if(m.op==='echo'&&this.apoc?.mode===59)return this.apoc.echo(x.id);
     if(m.op==='steer')return this.apoc?.controls(x.id,m);
     if(m.op==='league')return this.apoc?.action(x.id,m);
     if(x.hp<=0)return;
@@ -354,6 +355,7 @@ export class Madness {
     return d;
   }
   saveLife() {
+    if(this.apoc?.mode===59&&this.apoc.rewindLife())return true;
     if (!this.active(24)) return false;
     this.powers[24] = 0;
     this.g.player.hp = 1;

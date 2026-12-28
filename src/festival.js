@@ -1,3 +1,4 @@
+import { booth } from './snapshot.js'
 import { leagueMenu,settingsLeague } from './leagueMenu.js'
 import { modes,places,arms } from './leagueData.js'
 import {blueprint} from './blueprint.js'
@@ -96,7 +97,7 @@ export function setup(g) {
       shelf();
     }
   };
-  let room = false;
+  booth(g);let room = false;
   const tab=leagueMenu(g,dialog,()=>room);
   function refresh() {
     const { rule, map } = read(),
@@ -128,6 +129,13 @@ export function setup(g) {
   $('mdRate').value = 2;
   $('mdOpen').onclick = () => open(false);
   $('leagueOpen').onclick=()=>{open(false);tab(true)};
+  const launch=r=>{open(false);tab(true);tab.select(r)}
+  $('worldOpen').onclick=()=>launch(17)
+  const key=new URLSearchParams(location.search).get('series')
+  if(key&&/^\d+$/.test(key)&&modes[+key]){
+    const ready=()=>{if(g.state==='menu')launch(+key);else if(g.state!=='play')setTimeout(ready,150)}
+    setTimeout(ready,200)
+  }
   $('mdRoom').onclick = () => open(true);
   $('mdClear').onclick = () => {
     g.tourConfig = null;

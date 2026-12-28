@@ -17,7 +17,7 @@ export const City = {
     for (let i = 0; i < 7; i++)
       shape(this.vendor, i % 2 ? white : black, 0.44 + i * 0.15, 0.3 + i * 0.17, 0, 0.34, 0.32, 0.34, 1);
     this.layers = [];
-    const count = [4, 2, 3, 3, 5, 2, 4, 20, 2, 2, 3, 2, 3, 5, 4][s.place];
+    const count = [17, 64].includes(this.mode) ? 0 : [4, 2, 3, 3, 5, 2, 4, 20, 2, 2, 3, 2, 3, 5, 4][s.place];
     for (let i = 0; i < count; i++) {
       const a = (i * Math.PI) / 2 + (Math.PI * (s.place % 2)) / 2,
         x = Math.round(6 * Math.cos(a)),
@@ -50,6 +50,13 @@ export const City = {
   },
   floor(x, z, y) {
     let top = this.towerFloor(x, z, y);
+    if (
+      this.island?.visible &&
+      y >= this.island.position.y - 0.3 &&
+      Math.abs(x - this.island.position.x) < 2.5 &&
+      Math.abs(z - this.island.position.z) < 2.5
+    )
+      top = Math.max(top, this.island.position.y + 0.17);
     for (const a of this.layers || [])
       if (a.root.visible && y >= a.y - 0.48 && Math.abs(x - a.x) < 3 && Math.abs(z - a.z) < 3)
         top = Math.max(top, a.y);
@@ -171,7 +178,7 @@ export const City = {
             ? Math.min(6, t * 0.04)
             : Math.max(-0.6, Math.sin(t * 0.5) * 1.4)
           : -10;
-    this.water.position.y = flood - 0.25;
+    if (s.why?.task !== 20) this.water.position.y = flood - 0.25;
     if (flood > 0 && p.pos.y < flood - 0.08 && t > (this.burn || 0)) {
       this.burn = t + 1;
       g.hurt(9, p.pos.clone(), 'FLOOD');
@@ -279,6 +286,8 @@ export const City = {
     );
   },
   hurt(d, by) {
+    if (this.mode === 44 && this.s.why.owner === this.m.id) d *= 0.48;
+    if (this.mode === 60 && this.m.host && this.g.net.on) return 0;
     if (this.has(13) && this.me.loan > this.t) return 0;
     if (this.has(8)) this.g.player.vel.y = this.has(14) ? 18 : 10;
     if (this.has(15)) d *= 0.65;
@@ -316,6 +325,7 @@ export const City = {
     const u = this.m.s.players[id];
     if (!u) return;
     this.s.scored = true;
+    if (this.mode >= 17) this.whyScore(id);
     u.cash += n * 15;
     u.points += n;
     if (this.mode === 5) {
@@ -326,6 +336,7 @@ export const City = {
     if (this.mode === 6 && u.cash > 250) this.signal('honor', { to: id, title: 'Financially Irresponsible' });
   },
   death(id, by) {
+    if (this.mode >= 17) this.whyDeath(id, by);
     const s = this.s;
     if (s.owner === id && this.m.s.players[by]) s.owner = by;
     if (this.mode === 4 && id === 0) this.finish('President down', by ?? -1);
@@ -431,7 +442,7 @@ export const City = {
   },
   direct(dt) {
     const { g, m, s, t, mode: r } = this;
-    if (!m.z && !m.pvp && !this.raidStarted && t > 2) {
+    if (r < 17 && !m.z && !m.pvp && !this.raidStarted && t > 2) {
       this.raidStarted = true;
       g.spawnBoss();
     }

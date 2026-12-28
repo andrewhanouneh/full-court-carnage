@@ -38,6 +38,9 @@ export const UI = {
     g.mad?.wild?.radar(x,X,Z);
     const league=g.mad?.apoc;
     if(league){
+      const goal=league.s.why
+      if(goal?.icon>=0)dot(goal.x,goal.z,'#48ff79',10)
+      if(league.downtown)for(const h of league.helpers)if(h.visible)dot(h.position.x,h.position.z,'#ffd54d',6)
       for(const [i,o] of league.tunnels.entries())dot(o.position.x,o.position.z,i<2?'#ff4eaa':'#4affc6',5);
       for(const b of league.towers)if(!league.s.falls[b.i])dot(b.x,b.z,'#ffca4a',4);
       dot(league.s.ride[0],league.s.ride[2],'#fdfcff',6);

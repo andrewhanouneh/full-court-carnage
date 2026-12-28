@@ -1,6 +1,6 @@
 # Apocalypse League
 
-Choose **Apocalypse League** on the title screen. For a private room choose **Play online**, create a room, open **Absolute Madness**, then **Play Apocalypse League**. Apply the setup before starting. Every player needs room version 8. There are up to four seats.
+Choose **Apocalypse League** on the title screen. For a private room choose **Play online**, create a room, open **Absolute Madness**, then **Play Apocalypse League**. Apply the setup before starting. Every player needs room version 9. There are up to four seats.
 
 ## First game
 

@@ -1,5 +1,7 @@
 import { bossScore } from './score.js';
-import voices from './voices.json';
+import original from './voices.json';
+import bonus from './bonus.json';
+const voices=original.concat(bonus);
 import { campaign, chapters, missions, raids } from './leagueData.js';
 const cache = new WeakMap();
 export const Broadcast = {
@@ -31,7 +33,7 @@ export const Broadcast = {
       const src = (this.spoken = ctx.createBufferSource()),
         gain = ctx.createGain();
       src.buffer = clip;
-      src.playbackRate.value = [1.06, 0.9, 0.92, 1.14, 0.71, 1, 0.82, 1, 0.83, 0.78, 1, 1.24][i];
+      src.playbackRate.value = [1.06, 0.9, 0.92, 1.14, 0.71, 1, 0.82, 1, 0.83, 0.78, 1, 1.24][i%12];
       gain.gain.value = 0.64;
       src.connect(gain).connect(sfxBus);
       if ([1, 4, 6, 8, 9].includes(i)) {

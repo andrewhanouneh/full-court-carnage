@@ -1,4 +1,5 @@
 import { arms, modes, places, rides, mutations, raids, bases, leagueCfg, campaign } from './leagueData.js';
+import { works } from './works.js';
 import { footprint } from './footprint.js';
 import { $ } from './ui.js';
 export function settingsLeague(v) {
@@ -63,8 +64,12 @@ export function leagueMenu(g, dialog, host) {
     ).append(row);
   }
   selectors.rate.value = 2;
+  const editor = works(g, panel, selectors, stats, refresh);
   function values() {
-    return settingsLeague(Object.fromEntries(Object.entries(selectors).map(([k, s]) => [k, +s.value])));
+    return settingsLeague({
+      ...Object.fromEntries(Object.entries(selectors).map(([k, s]) => [k, +s.value])),
+      ...editor.values(),
+    });
   }
   function refresh() {
     const c = values().league,
@@ -76,7 +81,8 @@ export function leagueMenu(g, dialog, host) {
     if (c.mode === 4) selectors.ride.value = 0;
     selectors.boss.parentElement.hidden = mode === 'versus';
     selectors.ride.parentElement.hidden = campaign(c);
-    selectors.ride.disabled = c.mode === 4;
+    editor.update(c);
+    hostButton.hidden = host() || c.mode < 17 || mode === 'versus' || c.mode === 60;
     $('lpTitle').textContent = places[c.place] + '  /  ' + (mode === 'versus' ? rides[c.ride] : raids[c.boss]);
     const plan = footprint(bases[c.place], c.place);
     const ctx = $('lpMap').getContext('2d');
@@ -97,7 +103,7 @@ export function leagueMenu(g, dialog, host) {
     $('lpHint').textContent = hint + ' • ' + (plan.end - plan.start) + ' m long';
     $('lpPlay').textContent = host()
       ? 'Apply to room'
-      : mode === 'versus' || c.mode === 11
+      : mode === 'versus' || c.mode === 11 || c.mode === 60
         ? 'Create online room'
         : 'Play ' + n;
     const level = Math.min(100, 1 + Math.floor(stats.xp / 100));
@@ -151,6 +157,20 @@ export function leagueMenu(g, dialog, host) {
     }
     dialog.scrollTop = 0;
   }
+  const hostButton = document.createElement('button');
+  hostButton.className = 'alt';
+  hostButton.textContent = 'Host this event';
+  hostButton.id = 'whyHost';
+  $('lpPlay').after(hostButton);
+  hostButton.onclick = () => {
+    const cfg = values(),
+      kind = modes[cfg.league.mode][1];
+    dialog.close();
+    g.openLobby();
+    g.tourConfig = cfg;
+    g.net.mode = kind === 'match' ? 'coop' : kind;
+    g.net.create();
+  };
   tab.onclick = () => show(panel.hidden);
   panel.onchange = (e) => {
     e.stopPropagation();
@@ -163,13 +183,14 @@ export function leagueMenu(g, dialog, host) {
     if (host()) {
       g.tourConfig = cfg;
       g.net.setMode(mode === 'match' ? 'coop' : mode);
-    } else if (mode === 'versus' || cfg.league.mode === 11) {
+    } else if (mode === 'versus' || cfg.league.mode === 11 || cfg.league.mode === 60) {
       g.openLobby();
       g.tourConfig = cfg;
-      g.net.mode = mode === 'match' ? 'coop' : 'versus';
+      g.net.mode = mode === 'match' ? 'coop' : mode;
       g.net.create();
     } else g.newMatch(mode, null, cfg);
   };
   show(false);
+  show.select = editor.select;
   return show;
 }

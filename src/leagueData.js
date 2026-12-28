@@ -1,3 +1,4 @@
+import { series, rogues, isTown, rideFor, recipe } from './whyData.js';
 const list = (s) => s.split('|');
 export const modes = [
   [
@@ -26,6 +27,7 @@ export const modes = [
     'A branching route. Spend cash on rescues and mutations to change your ending.',
   ],
 ];
+modes.push(...series);
 export const places = list(
   'Flying Shopping Mall|Inside a Giant Body|Endless Supermarket|Cruise Ship from Hell|World’s Largest Toilet|Suburban Apocalypse|Angry Volcano|Infinite Staircase|Interdimensional Airport|The Backyard|Basketball Moon|Moving Train|Retirement Home|Impossible Hotel|Meat Dimension',
 );
@@ -40,6 +42,7 @@ export const route = [8, 0, 11, 12, 3, 5, 2, 1, 10, 13, 14, 6];
 export const raids = list(
   'Grandma Apocalypse|The Entire Audience|The IRS|Matryoshka Mascot|The Basketball That Ate Earth|Lunch Lady|The Refrigerator|Final Final Referee|Four Horsemen|Almighty Toilet|The Developer|Server Hamster',
 );
+raids.push(...rogues);
 export const dead = list(
   'Flopper|Traveler|Sixth Man|Inflatable Tube Man|Centipass|Karen|Scalper|Referee|Benchwarmer|Dunk Tank|Divorce Lawyer|Mascot Parasite',
 );
@@ -81,5 +84,15 @@ export function leagueCfg(v) {
     c.boss = 1;
   }
   if (c.mode === 4) c.ride = 0;
+  if (isTown(c.mode)) {
+    c.place = 5;
+    c.boss = 23;
+  }
+  if (rideFor[c.mode] != null) c.ride = rideFor[c.mode];
+  if (c.mode === 62) {
+    c.work = recipe(v.work);
+    c.boss = c.work[5];
+  }
+  if (c.mode >= 17) c.pet = Number.isInteger(v.pet) && v.pet >= 0 && v.pet <= 3 ? v.pet : 0;
   return c;
 }
