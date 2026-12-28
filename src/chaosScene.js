@@ -29,9 +29,10 @@ export const ChaosScene = {
   },
   buildChaos() {
     const { world: w, mode: r } = this;
-    if (r === 137 || r === 138) this.buildWrong();
+    if ([137, 138, 155, 156].includes(r)) this.buildWrong();
+    if (r >= 155) this.buildEncore();
     this.vendor.visible = false;
-    const { prop } = routeFor(r),
+    const prop = r >= 157 ? this.s.why.chief : routeFor(r).prop,
       color = palette[prop % 6];
     this.setPiece = spectacle(prop);
     const landmark = this.setPiece.root;

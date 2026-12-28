@@ -1,9 +1,10 @@
 import { Vector3 as V } from 'three';
+import { Encore } from './encore.js';
 import { routeFor, titans, weapons, perks } from './unnecessaryData.js';
 import { ChaosCombat } from './chaosCombat.js';
 import { ChaosScene } from './chaosScene.js';
 const near = (p, x, z, r = 3) => Math.hypot(p.x - x, p.z - z) < r;
-const city = (r) => r === 137 || r === 138;
+const city = (r) => [137, 138, 155, 156].includes(r);
 const gifts = ['hoop', 'turret', 'wall', 'pad', 'fence'];
 const events = [
   'Chair cyclone',
@@ -57,6 +58,7 @@ const instructions = [
   'Battery',
 ];
 export const Chaos = {
+  ...Encore,
   ...ChaosCombat,
   ...ChaosScene,
   openChaos() {
@@ -118,6 +120,7 @@ export const Chaos = {
       u.crowns = 0;
     }
     this.nextRing();
+    if (r >= 155) this.beginEncore();
   },
   nextRing() {
     const q = this.s.why,
@@ -162,6 +165,7 @@ export const Chaos = {
         u.crowns +
         '/5 KOs'
       );
+    if (r >= 155) return this.encoreHUD();
     if (r === 154 && u.recruited)
       return 'Undead • L send runner • ' + Math.max(0, Math.ceil((u.haunt || 0) - t)) + 's';
     const name = city(r)
@@ -218,6 +222,7 @@ export const Chaos = {
   chaosKill(c, id, boss) {
     const { s, mode: r, t } = this,
       q = s.why;
+    if (r >= 155) return this.encoreKill(c, id, boss);
     if (boss != null) {
       q.bossDown = true;
       if (r === 135 && q.stage < 2) {
@@ -234,6 +239,7 @@ export const Chaos = {
       u = m.s.players[id],
       p = this.who(id).pos;
     const center = near(p, 0, 0, 2.6);
+    if (r >= 155 && !center) return this.encoreUse(id, arm);
     if (r === 153 && id === q.crown) {
       u.useAt = t + 3;
       this.signal('flash', { pos: p.toArray(), r: 9, color: '#ffa128' });
@@ -345,7 +351,8 @@ export const Chaos = {
     u.gift = (u.gift + 1 + Math.floor(Math.random() * 10)) % 11;
     u.expire = t + 14;
     u.cover = 1;
-    this.say(events[act], weapons[u.gun] + ' + ' + perks[u.gift]);
+    this.triggerWeather(events[act]);
+    this.say(events[act] + ' + ' + this.weatherName(), weapons[u.gun] + ' + ' + perks[u.gift]);
     this.signal('flash', { pos: [0, 1, 0], r: 7, color: '#ff2460' });
     this.signal('radio', { i: n % 2 ? 2 : 10 });
     if (act === 1) for (const a of Object.values(m.s.players)) a.cash = Math.floor(a.cash * 0.7);
@@ -376,6 +383,8 @@ export const Chaos = {
       p = g.player;
     if (city(r)) this.wrongTick(dt);
     this.renderChaos();
+    this.weatherTick(dt);
+    if (r >= 155) return this.encoreTick(dt);
     const h = rule.prop;
     if (r === 98 && q.team < 3 && p.pos.y < 0.3 && q.stock < 50) p.vel.z += dt * 9;
     if (r === 102 && q.team < 3 && q.stock < 60) p.vel.multiplyScalar(Math.pow(0.12, dt));

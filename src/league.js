@@ -203,7 +203,9 @@ export class League {
     if (e.op === 'heal') g.player.hp = Math.min(g.player.max, g.player.hp + e.n);
     if (e.op === 'turn') g.player.yaw += Math.PI;
     if (e.op === 'lift') g.player.vel.y = e.v;
+    if (e.op === 'scene') this.playScene(e.index);
     if (e.op === 'raid') {
+      if (this.mode >= 157) return;
       if (this.mode >= 85) this.radioLine(16 + (this.s.why.chief % 20));
       else this.line(e.i, 0);
       if (e.i >= 24) this.intro = this.t;
@@ -217,6 +219,8 @@ export class League {
     }
   }
   raidRound(n) {
+    if (this.mode === 158) return true;
+    if (this.mode === 156) return n % 3 === 0;
     if (this.mode >= 85) return n === 3;
     if (this.mode >= 74 && this.mode <= 79) return this.mode === 79 ? n % 2 === 0 : n === 3;
     return this.mode === 62 || campaign(this.c) || n === 1 || n % 3 === 0;
@@ -257,6 +261,9 @@ export class League {
   }
   build() {
     const s = this.s;
+    this.rain?.geometry.dispose();
+    this.rain?.material.dispose();
+    this.rain = null;
     this.world = group(this.m.stage);
     this.built = s.place;
     this.models = new Map();

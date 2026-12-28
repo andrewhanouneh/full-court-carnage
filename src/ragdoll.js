@@ -68,7 +68,7 @@ function radiusOf(mesh, key) {
   return RAD[key] || 0.12;
 }
 
-export function ragdoll(scene, parts, launch, gravity = 19) {
+export function ragdoll(scene, parts, launch, gravity = 19, court = null) {
   const g = Math.abs(gravity ?? 19);
   const nodes = [];
   const map = Object.create(null);
@@ -214,7 +214,41 @@ export function ragdoll(scene, parts, launch, gravity = 19) {
   let shrinkT = 0;
   let alive = true;
   const SHRINK_DUR = 0.45;
-  const MAX_BEFORE_SHRINK = 1.55;
+  const MAX_BEFORE_SHRINK = 2.6;
+  // Project joint cones with mass-weighted corrections. Flexion is measured
+  // between successive segments, so zero means a straight limb.
+  const joints = [];
+  function joint(a, b, c, min, max) {
+    if (map[a] && map[b] && map[c])
+      joints.push([map[a], map[b], map[c], (min * Math.PI) / 180, (max * Math.PI) / 180]);
+  }
+  for (const side of ['L', 'R']) {
+    joint('torso', 'arm' + side, 'fore' + side, 5, 138);
+    joint('torso', 'leg' + side, 'shin' + side, 3, 116);
+    joint('head', 'torso', 'leg' + side, 0, 89);
+    joint('head', 'torso', 'arm' + side, 22, 151);
+  }
+  const upper = new THREE.Vector3(),
+    lower = new THREE.Vector3(),
+    axis = new THREE.Vector3();
+  function constrainAngles() {
+    for (const [a, b, c, min, max] of joints) {
+      upper.subVectors(b.p, a.p);
+      lower.subVectors(c.p, b.p);
+      if (upper.lengthSq() < 1e-7 || lower.lengthSq() < 1e-7) continue;
+      const angle = upper.angleTo(lower);
+      const correction = (THREE.MathUtils.clamp(angle, min, max) - angle) * 0.62;
+      if (Math.abs(correction) < 0.0001) continue;
+      axis.crossVectors(upper, lower);
+      if (axis.lengthSq() < 1e-9) axis.set(1, 0, 0);
+      axis.normalize();
+      const weight = a.invM / (a.invM + c.invM);
+      upper.applyAxisAngle(axis, -weight * correction);
+      lower.applyAxisAngle(axis, (1 - weight) * correction);
+      a.p.copy(b.p).sub(upper);
+      c.p.copy(b.p).add(lower);
+    }
+  }
 
   function step(dt) {
     if (!alive) return false;
@@ -275,11 +309,23 @@ export function ragdoll(scene, parts, launch, gravity = 19) {
           b.p.z -= dz * corr * b.invM;
         }
 
+        constrainAngles();
         for (const n of nodes) {
           const rad = n.r * scaleK;
-          if (n.p.y < rad) {
-            n.p.y = rad;
+          const ground = court ? court.floor(n.p.x, n.p.z, n.prev.y + rad) : 0;
+          const limit = Number.isFinite(ground) && ground <= n.prev.y + 0.35 ? ground : 0;
+          if (n.p.y < limit + rad) {
+            n.p.y = limit + rad;
             n.hitY = 1;
+          }
+          if (court?.terrain?.plan) {
+            const x = n.p.x,
+              z = n.p.z;
+            if (court.terrain.plan.confine(n.p, null, rad)) {
+              n.hitX = Math.sign(n.p.x - x);
+              n.hitZ = Math.sign(n.p.z - z);
+            }
+            continue;
           }
           const bx = 11 - rad;
           if (n.p.x > bx) {

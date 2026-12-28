@@ -31,12 +31,12 @@ const checkpoint = (v = {}) => ({
   trust: Array.from({ length: 6 }, (_, i) => limit(Math.floor(v.trust?.[i]), -3, 5)),
 });
 const models = new Map();
-const key = (r) => ([82, 138].includes(r) ? 'nightCity' : 'dayCity');
+const key = (r) => ([82, 138, 156].includes(r) ? 'nightCity' : 'dayCity');
 export const Metro = {
   startMetro() {
     const { s, m, mode: r } = this,
       q = s.why;
-    const save = m.host && [81, 82, 137, 138].includes(r) ? this.stats[key(r)] : null;
+    const save = m.host && [81, 82, 137, 138, 155, 156].includes(r) ? this.stats[key(r)] : null;
     Object.assign(q, checkpoint(save || {}), {
       fleet: parking.map(([x, z]) => ({
         x,
@@ -72,7 +72,7 @@ export const Metro = {
   },
   saveMetro() {
     const { m, mode: r, s } = this;
-    if (!m.host || ![81, 82, 137, 138].includes(r)) return;
+    if (!m.host || ![81, 82, 137, 138, 155, 156].includes(r)) return;
     const data = checkpoint({ ...s.why, credit: m.s.players[0].cash });
     const json = JSON.stringify(data);
     if (this.savedCity !== json) {
@@ -199,6 +199,7 @@ export const Metro = {
           vel = new V(e.vx, 0, e.vz),
           speed = vel.length();
         let smash = g.arena.terrain.plan.confine(pos, vel, 1, 0.42);
+        if (this.mode >= 155 && this.blockCollision(pos, vel, 1)) smash = true;
         if (laneWall(pos, vel, stops, 0.94)) smash = true;
         const old = pos.clone();
         m.wild.wall(pos, 0.86);

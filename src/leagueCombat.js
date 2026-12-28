@@ -32,6 +32,13 @@ export const Combat = {
     )
       return;
     if (key === 15) {
+      if (s.why.loads && s.seats.includes(id)) {
+        if (t >= (u.hitchAt || 0)) {
+          u.hitchAt = t + 0.35;
+          this.hitch(id);
+        }
+        return;
+      }
       u.gun = (u.gun + 1) % 17;
       u.actionAt = t + 0.12;
       return;

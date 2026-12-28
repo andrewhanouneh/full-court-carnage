@@ -57,10 +57,10 @@ const assert = require('node:assert/strict');
       clients.push(p);
     }
     const all = (f) => Promise.all(clients.map(f));
-    for (const mode of Array.from({ length: 138 }, (_, i) => i + 17).filter(
+    for (const mode of Array.from({ length: 142 }, (_, i) => i + 17).filter(
       (n) =>
         n >= +(process.env.START || 17) &&
-        n <= +(process.env.END || 154) &&
+        n <= +(process.env.END || 158) &&
         (!process.env.ONLY || process.env.ONLY.split(',').includes(String(n))),
     )) {
       await host.evaluate((mode) => {
@@ -68,7 +68,7 @@ const assert = require('node:assert/strict');
         if (g.state === 'play') g.gameOver(true);
         const kind =
           mode >= 85
-            ? (mode >= 97 && mode <= 107) || (mode >= 138 && mode !== 153)
+            ? (mode >= 97 && mode <= 107) || (mode >= 138 && ![153, 155, 157].includes(mode))
               ? 'zombies'
               : (mode >= 108 && mode <= 121) || [85, 86, 88, 90, 91, 95, 153].includes(mode)
                 ? 'versus'
@@ -133,6 +133,49 @@ const assert = require('node:assert/strict');
           });
           await all((p) => p.waitForFunction(() => __FCC.mad.apoc.s.phase === 2 && __FCC.boss?.lgModel));
         }
+      }
+      if (mode === 155 || mode === 156) {
+        for (const x of [62, -63]) {
+          await guest.evaluate((x) => {
+            const p = __FCC.player;
+            p.pos.set(x, 0, 0);
+            p.vel.set(0, 0, 0);
+          }, x);
+          await host.waitForFunction((x) => {
+            const a = __FCC.mad.apoc;
+            return Math.abs(a.who(1).pos.x - x) < 2 && a.t > (a.m.s.players[1].useAt || 0);
+          }, x);
+          await guest.evaluate(() => __FCC.mad.apoc.send(8));
+          await all((page) =>
+            page.waitForFunction((x) => {
+              const a = __FCC.mad.apoc;
+              return x > 0
+                ? a.m.s.players[1].destination === 3
+                : a.s.why.jobs === 1 && a.s.why.blocks[3] === 1;
+            }, x),
+          );
+        }
+      }
+      if (mode === 157 || mode === 158) {
+        await host.evaluate(() => {
+          const g = __FCC,
+            a = g.mad.apoc,
+            q = a.s.why;
+          if (g.z) {
+            g.zRound(1);
+            Object.assign(g.z, { left: 0, wait: 4 });
+          }
+          q.team = q.need;
+          q.bossDown = true;
+          q.transfer = 0.001;
+          a.encoreTick(0.02);
+        });
+        await all((page) =>
+          page.waitForFunction(() => {
+            const a = __FCC.mad.apoc;
+            return a.s.why.chapter === 1 && a.built === 12 && a.s.why.chief === 1;
+          }),
+        );
       }
       if (mode >= 81 && mode <= 84) {
         await host.evaluate(() => {
