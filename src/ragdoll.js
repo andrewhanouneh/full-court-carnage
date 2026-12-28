@@ -214,7 +214,7 @@ export function ragdoll(scene, parts, launch, gravity = 19, court = null) {
   let shrinkT = 0;
   let alive = true;
   const SHRINK_DUR = 0.45;
-  const MAX_BEFORE_SHRINK = 2.6;
+  const MAX_BEFORE_SHRINK = 2.35;
   // Project joint cones with mass-weighted corrections. Flexion is measured
   // between successive segments, so zero means a straight limb.
   const joints = [];
