@@ -8,20 +8,21 @@ import { Arcade } from '../src/arcade.js';
 import { stage } from './breakaway.mjs';
 const noop = () => {},
   wire = (packet) => JSON.parse(JSON.stringify(packet));
+// A guest connection persists when the host changes arenas or restarts the clock.
+const peer = {
+  id: 1,
+  tp: new Vector3(),
+  pos: new Vector3(),
+  last: performance.now(),
+  conn: {},
+  update() {
+    this.pos.copy(this.tp);
+  },
+};
 for (const mode of ['coop', 'versus', 'zombies']) {
   for (let i = 0; i < 12; i++) {
     const host = stage(i),
       guest = stage(i, host);
-    const peer = {
-      id: 1,
-      tp: new Vector3(),
-      pos: new Vector3(),
-      last: performance.now(),
-      conn: {},
-      update() {
-        this.pos.copy(this.tp);
-      },
-    };
     for (const m of [host, guest]) {
       const g = m.g;
       Object.assign(m, {

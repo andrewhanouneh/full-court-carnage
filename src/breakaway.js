@@ -408,18 +408,20 @@ export function buildBreakaway(m) {
     g.fx.sparks(o.clone().addScaledVector(d, target.dist), 5, gold);
     return target.dist;
   }
+  // Network peers survive rematches. Cooldowns use this arena’s clock.
+  const nextSlam = new WeakMap(), nextShot = new WeakMap();
   function request(msg, player) {
     if (!m.host || msg.map !== i) return;
     if (msg.op === 'groundbreak') {
-      if (player.pos.y < 12 && m.t >= (player.nextBreak || 0)) {
-        player.nextBreak = m.t + 0.65;
+      if (player.pos.y < 12 && m.t >= (nextSlam.get(player) || 0)) {
+        nextSlam.set(player, m.t + 0.65);
         explode(player.pos, 3.5, 115);
       }
       return;
     }
     if (!Array.isArray(msg.dir) || msg.dir.length !== 3 || !msg.dir.every(Number.isFinite)) return;
-    if ((player.nextEnv || 0) > m.t) return;
-    player.nextEnv = m.t + 0.065;
+    if ((nextShot.get(player) || 0) > m.t) return;
+    nextShot.set(player, m.t + 0.065);
     const origin = player.pos.clone();
     origin.y += 1.48;
     strike(origin, new V(...msg.dir).normalize(), msg.melee ? 4.4 : 65, msg.melee ? 110 : 40, true);
