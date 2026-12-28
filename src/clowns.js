@@ -232,7 +232,10 @@ export class Clown {
     if (this.dummy && !(this.stun > 0)) { poseClown(c, { mode: 'dance', t }, dt); this.pos.y = 0; return; }
     if (this.gold && (this.gold -= dt) <= 0) { g.fx.burst(this.pos.clone().setY(1), 40); g.clowns.splice(g.clowns.indexOf(this), 1); this.dead = true; this.remove(); return; }
     if ((g.mod === 'dance' || g.pw.party > 0) && this.type !== 'boss') { poseClown(c, { mode: 'dance', t }, dt); this.pos.addScaledVector(this.kick, dt); this.kick.multiplyScalar(Math.exp(-5 * dt)); this.bounds(); return; }
-    const floor=this.type==='floaty'?0:g.arena.terrain?.height(this.pos.x,this.pos.z)||0;
+    const floor=this.type==='floaty'?0:Math.max(g.arena.terrain?.height(this.pos.x,this.pos.z)||0,g.mad?.wild.support(this.pos.x,this.pos.z,this.pos.y)||0);
+    if(g.mad&&this.type!=='floaty'&&!this.lift&&!this.stun&&this.pos.y<=floor+.12&&pl.pos.y>floor+3&&Math.hypot(pl.pos.x-this.pos.x,pl.pos.z-this.pos.z)<6&&t>=(this.vaultAt||0)){
+      this.yv=Math.sqrt(44*(pl.pos.y-floor+1));this.vaultAt=t+2.3;
+    }
     if(!this.lift&&this.pos.y<floor){this.pos.y=floor;if(this.yv<0)this.yv=0}
     if (this.stun > 0) { this.stun -= dt; if (this.type === 'barrel') this.atk = 0; if (!this.lift && this.type !== 'floaty' && (this.yv || this.pos.y > floor)) { this.yv -= 22 * dt; this.pos.y = Math.max(floor, this.pos.y + this.yv * dt); if (this.pos.y<=floor) this.yv = 0; } this.pos.addScaledVector(this.kick, dt); this.kick.multiplyScalar(Math.exp(-4 * dt)); this.bounds(); poseClown(c, { t, stun: true, undead: this.undead }, dt); return; }
     const carrying = g.ball.carrier === this; let tx = pl.pos.x, tz = pl.pos.z, sp = this.speed * (this.pin > 0 ? 0.25 : 1), stop = this.d.range * 0.8;
@@ -240,6 +243,7 @@ export class Clown {
     if (carrying) { tx = 0; tz = 12.2; sp *= 0.92; stop = 0.9; }
     else if (this.hawk && g.ball.state === 'free' && this.type !== 'boss' && this.type !== 'floaty' && this.type !== 'mime') { tx = g.ball.pos.x; tz = g.ball.pos.z; stop = 0.1; if (Math.hypot(tx - this.pos.x, tz - this.pos.z) < 0.9 && g.ball.pos.y < 1.8 && g.ball.free > 1.1) g.clownGrab(this); }
     else if (this.type === 'stilts' && g.ball.state === 'held') { tx = lerp(pl.pos.x, 0, 0.45); tz = lerp(pl.pos.z, -12, 0.45); stop = 0.4; }
+    if(g.mad)[tx,tz]=g.arena.terrain.plan.waypoint(this.pos,tx,tz);
     let dx = tx - this.pos.x, dz = tz - this.pos.z, dist = Math.hypot(dx, dz) || 0.001; const pd = Math.hypot(pl.pos.x - this.pos.x, pl.pos.z - this.pos.z);
     let mx = 0, mz = 0; if (dist > stop) { mx = dx / dist; mz = dz / dist; } else if ((this.type === 'juggler' || this.type === 'floaty') && dist < 5) { mx = -dx / dist; mz = -dz / dist; }
     const wob = Math.sin(t * 1.7 + this.wob) * (this.type === 'wheelie' ? 0.75 : 0.35) * (dist > 3 ? 1 : 0.2); const ox = mx; mx += mz * wob; mz -= ox * wob;
@@ -264,7 +268,14 @@ export class Clown {
     poseClown(c, { t, speed: Math.hypot(this.vel.x, this.vel.z), atk: this.atk, carry: carrying, undead: this.undead }, dt);
     if (c.p.wall) { c.p.wall.visible = this.wall > 0; c.p.wall.rotation.y = Math.sin(t * 2) * 0.05; }
   }
-  bounds() { this.pos.x = clamp(this.pos.x, -13, 13); this.pos.z = clamp(this.pos.z, -17.4, 17.4); }
+  bounds() {
+    if(this.g.mad){
+      const plan=this.g.arena.terrain.plan
+      this.g.mad.wild.wall(this.pos,.38,this)
+      plan.confine(this.pos,this.vel,.42)
+      return
+    }
+    this.pos.x = clamp(this.pos.x, -13, 13); this.pos.z = clamp(this.pos.z, -17.4, 17.4); }
   /** Copy of a clown that another machine is simulating. */
   puppet(dt, t) {
     const g = this.g, c = this.c, n = this.net, k = 1 - Math.exp(-14 * dt); this.big = damp(this.big, g.mod === 'bighead' ? 2.4 : 1, 6, dt); c.p.head.scale.setScalar(this.big); const sc = damp(c.root.scale.x, c.scale * (g.mod === 'tiny' && this.type !== 'boss' ? 0.55 : 1), 6, dt); c.root.scale.setScalar(sc);

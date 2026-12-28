@@ -39,7 +39,7 @@ export function floorContacts(scene) {
   const matrix = new T.Matrix4();
   let terrain;
   function stamp(p, size) {
-    const y=terrain?.height(p.x,p.z)||0,h=p.y-y;
+    const y=Math.max(terrain?.height(p.x,p.z)||0,terrain?.wild?.support(p.x,p.z,p.y)||0),h=p.y-y;
     if (mesh.count >= 64 || h > 3 || h < -0.1) return;
     const span = size * (1 + 0.12 * h);
     matrix.makeScale(span, Math.max(0.01, 1 - h * 0.33), span * 0.78).setPosition(p.x, y+0.023, p.z);

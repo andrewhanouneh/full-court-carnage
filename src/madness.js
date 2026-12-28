@@ -1,3 +1,4 @@
+import {buildBreakaway} from './breakaway.js'
 import { Overtime } from './overtime.js';
 import { Reel } from './reel.js';
 import * as T from 'three';
@@ -92,6 +93,7 @@ export class Madness {
   }
   setupMap() {
     const g = this.g;
+    this.wild?.dispose();
     this.stage?.removeFromParent();
     this.stage = group(this.root);
     if (g.arenaId !== 'mad' + this.s.map) {
@@ -103,7 +105,10 @@ export class Madness {
     g.arena.terrain?.tick(this.t);
     const pos = g.player.pos;
     pos.y = Math.max(pos.y, g.arena.terrain?.height(pos.x, pos.z) || 0);
+    g.arena.terrain.plan.confine(pos,g.player.vel)
     this.buildMap();
+    this.wild=buildBreakaway(this)
+    g.arena.terrain.wild=this.wild
     this.backroom();
     if (this.rule === 18) this.dark();
   }
@@ -115,6 +120,8 @@ export class Madness {
   destroy() {
     for (const e of this.ends || []) e.hero.dispose();
     this.reelTarget?.dispose();
+    this.wild?.dispose()
+    if(this.g.ball.terrain)this.g.ball.terrain.wild=null
     this.g.ball.terrain = null;
     $('headliner').hidden = true;
     this.g.hoops[0].visible = true;
@@ -239,6 +246,7 @@ export class Madness {
     if (!this.host || !this.s.players[x.id] || x.hp <= 0 || this.s.players[x.id].out) return;
     if (m.op === 'tag' && this.s.players[m.id] && m.id !== x.id) this.pass(x.id, m.id);
     if (m.op === 'fire' && Number.isInteger(m.i) && m.i >= 0 && m.i <= 13) this.shoot(x.id, m.i);
+    if(m.op==='structure'||m.op==='groundbreak')return this.wild.request(m,x)
     if (m.op === 'door' && this.z && Math.hypot(x.pos.x + 8.6, x.pos.z + 13) < 3.5) this.s.open = true;
     if (m.op === 'fix') this.repair(x.id);
     if (m.op === 'upgrade' && this.z && dist(x.pos, this.shop.position) < 3.5) {
@@ -552,6 +560,7 @@ export class Madness {
     if (g.state !== 'play') return;
     this.enemies(dt);
     this.extras(dt);
+    this.wild.tick(dt);
     this.doorTick();
     this.fly();
     if (this.pulse <= 0) this.pulse = 0.56;

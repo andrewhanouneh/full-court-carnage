@@ -93,7 +93,7 @@ export class Ball {
     for (let i = 0; i < n; i++) {
       this.prev.copy(p); v.y -= G * h; p.addScaledVector(v, h);
       const r = BR;
-      const hit=this.terrain?.contact(p,v,r,this.prev);
+      const hit=this.terrain?.wild?.ball(p,v,r,this.prev)||this.terrain?.contact(p,v,r,this.prev);
       if(hit>1)ev.bounce(Math.min(1,hit/9));
       if(p.y<r){
         p.y=r;
@@ -105,7 +105,11 @@ export class Ball {
       if(p.y<=r||hit){
         this.spinX=v.z/r;this.spinZ=-v.x/r;
       }
+      if(this.terrain?.plan){
+        if(this.terrain.plan.confine(p,v,r,.73))ev.bounce(.65)
+      }else{
       if (Math.abs(p.x) > 10.8) { p.x = clamp(p.x, -10.8, 10.8); v.x *= -0.6; } if (Math.abs(p.z) > 17.6) { p.z = clamp(p.z, -17.6, 17.6); v.z *= -0.6; }
+      }
       for (const H of HOOPS) {
         const dx = p.x - H.x, dz = p.z - H.z; if (Math.abs(dz) > 1.6 || Math.abs(dx) > 1.6 || p.y < 2.2 || p.y > 4.6) continue;
         const d = Math.hypot(dx, dz);

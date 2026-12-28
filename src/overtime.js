@@ -37,7 +37,7 @@ export const Overtime = {
       p = g.player.pos;
     if (this.host && s.broken === 15) s.open = true;
     this.door.visible = !s.open;
-    if (!s.open && p.x < -6.4 && p.z < -12.7) {
+    if (!s.open && p.x < -6.4 && p.x > -11 && p.z < -12.7 && p.z > -17.8 && p.y<3.7) {
       if (p.x > -6.9) p.x = -6.4;
       else p.z = -12.7;
     }

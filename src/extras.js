@@ -79,6 +79,7 @@ export const Arsenal = {
         -Math.cos(x.yaw) * Math.cos(x.pitch),
       ).normalize();
     const range = [3, 5, 11].includes(i) ? 3.9 : i === 4 ? 7 : 38;
+    const barrier=this.wild.strike(origin,dir,range,i===10?180:Math.max(28,dmg[i]))
     const candidates = [];
     for (const c of [
       ...g.clowns,
@@ -96,13 +97,14 @@ export const Arsenal = {
       if (
         i === 10 ||
         (along >= 0 &&
-          along <= range &&
+          along <= barrier &&
           spread < (c.type === 'boss' ? 2.7 : range < 8 ? 2.4 : 1.12 + along * 0.038))
       )
         candidates.push({ c, pos, along });
     }
     candidates.sort((a, b) => a.along - b.along);
-    const end = candidates[0]?.pos.clone().setY(1) || origin.clone().addScaledVector(dir, Math.min(17, range));
+    const end = candidates[0]?.pos.clone().setY(1) || origin.clone().addScaledVector(dir, Math.min(17, barrier));
+    if(i===10)this.wild.explode(x.pos,18,180)
     if (i === 6) origin.copy(end).setY(11);
     this.emit('shot', { i, a: origin.toArray(), b: end.toArray() });
     if (candidates.length && id === this.id) this.hits++;
