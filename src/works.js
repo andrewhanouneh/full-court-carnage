@@ -19,6 +19,10 @@ export function works(g, panel, selectors, stats, refresh) {
     return b;
   }
   for (const [name, r] of [
+    ['Open City', 155],
+    ['Midnight', 156],
+    ['Moon Heist', 157],
+    ['Dead Tour', 158],
     ['WHY', 134],
     ['Games', 85],
     ['Mall', 97],

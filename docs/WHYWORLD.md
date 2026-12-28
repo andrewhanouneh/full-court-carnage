@@ -1,6 +1,6 @@
 # WhyWorld
 
-Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 138 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 12. One browser hosts and up to seven friends can join. A room lasts while the host stays connected.
+Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 142 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 13. One browser hosts and up to seven friends can join. A room lasts while the host stays connected.
 
 ## The milk run
 
@@ -81,3 +81,10 @@ Pick The WHY Button for a first game. Walk to center court and press **L** five 
 The 36 radio lines were synthesized locally with Kokoro-82M. Captions show the speaker. The six programmes share the game's music bed. Room jobs are private on the HUD but shared in the peer simulation.
 
 After building the site, run tests/chaos.cjs and tests/why-online.cjs with the existing isolated test setup. Use PLAYERS=8 and START=85 for this expansion. Tests use controlled placements and accelerated progression.
+
+## Moon Heist and Whyopolis
+
+- **155 Open City / 156 Midnight Shift**. Start at an outer beacon with L. Follow the marker and deliver with L to improve the receiving business. Four ranks per business increase income. Save a block during a 42-second emergency by defeating nearby enemies or repairing with L four times. Look for striped crates. Drive within 12 m, press J to hitch and tow to center for $65, or press J again to launch at the mob. Leave the vehicle with L away from center. After one job use L at the train at (0,18) to finish. Midnight Shift adds endless waves. Day and night business ranks and job totals are separate saves in the host browser.
+- **157 World Tour / 158 Dead Tour**. Collect the marked objectives with L and beat each boss. Dead Tour also requires clearing the wave. The host takes the whole room through thirteen arenas. Move to skip a camera sweep. Reduced motion suppresses the sweep.
+- WHY events combine 21 disasters with 12 weather effects. Knockouts use cosmetic joint constraints and the active arena floor. The city has boundaries and no always-on server.
+- “Moon in My Cart” and “Forklift Two-Step” use original arrangements and synthetic spoken vocals. Chapter voices also use offline Kokoro-82M (Apache 2.0).

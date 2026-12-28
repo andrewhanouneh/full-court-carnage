@@ -1,6 +1,7 @@
 import { streetBand } from './band.js';
 import { bossScore } from './score.js';
 import radio from './radio.json';
+import record from './encore.json';
 import original from './voices.json';
 import bonus from './bonus.json';
 import wrong from './wrongVoices.json';
@@ -27,8 +28,11 @@ export const Broadcast = {
   radioLine(i) {
     return this.line(33 + Math.floor(i / 4), i % 4);
   },
+  playScene(index) {
+    return this.line(42 + Math.floor(index / 4), index % 4);
+  },
   async line(i, phase) {
-    const [text, data] = voices[i][phase],
+    const [text, data] = i >= 42 ? record.script[(i - 42) * 4 + phase] : voices[i][phase],
       { ctx, sfxBus } = this.g.audio;
     this.dialogue =
       ([
@@ -41,6 +45,10 @@ export const Broadcast = {
         'Financial District',
         'Smooth Apocalypse',
         'Absolutely Country',
+        'Barry',
+        'Dennis',
+        'June',
+        'Grandma',
       ][i - 33] ||
         raids[i] ||
         ['Conductor', 'Driver', 'Medic'][i - 30]) +
@@ -80,6 +88,10 @@ export const Broadcast = {
   scoreTick() {
     const { audio } = this.g,
       i = this.s.raid;
+    if (this.mode >= 155 && audio.ctx && audio.ready && audio.musicBus) {
+      this.jukebox(audio);
+      return;
+    }
     if (i < 0 && this.mode >= 65 && audio.ready && audio.ctx && audio.musicBus) {
       if (!this.band) {
         this.track?.stop();
@@ -108,6 +120,9 @@ export const Broadcast = {
     }
   },
   offAir() {
+    this.stopRecord?.();
+    this.rain?.geometry.dispose();
+    this.rain?.material.dispose();
     this.band?.stop();
     this.band = null;
     this.track?.stop();
@@ -120,6 +135,7 @@ export const Broadcast = {
     const { s, g, t } = this,
       age = t - this.roll;
     const title = this.label();
+    if (this.mode >= 157 && this.sceneCamera(cam, title)) return;
     if (
       age < 2.7 &&
       campaign(this.c) &&

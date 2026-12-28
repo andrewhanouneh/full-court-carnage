@@ -183,5 +183,37 @@ add(
   13,
   8,
 );
+add(
+  'Whyopolis • Open City',
+  'match',
+  'No timer. L at outer beacons to take jobs, deliver cargo and build a business. L at the train to cash out.',
+  5,
+  11,
+  4,
+);
+add(
+  'Whyopolis • Midnight Shift',
+  'zombies',
+  'Endless waves. Expand four businesses, clear local infestations and leave by train when ready.',
+  5,
+  11,
+  4,
+);
+add(
+  'Moon Heist • World Tour',
+  'match',
+  'Fight thirteen bosses across the league. Complete each stage objective with L in the glowing ring. L at center triggers a disaster.',
+  5,
+  0,
+  0,
+);
+add(
+  'Moon Heist • Dead Tour',
+  'zombies',
+  'Thirteen waves, thirteen arenas. Take out the boss and secure each objective before the next stop.',
+  5,
+  0,
+  0,
+);
 export const extension = routes.map((r) => [r.title, r.kind, r.brief]);
 export const routeFor = (mode) => routes[mode - 85];

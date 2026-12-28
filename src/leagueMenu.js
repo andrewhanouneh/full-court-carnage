@@ -105,7 +105,7 @@ export function leagueMenu(g, dialog, host) {
         : places[c.place] + '  /  ' + (mode === 'versus' ? rides[c.ride] : raids[c.boss]);
     const plan = footprint(
       bases[c.place],
-      [65, 66, 81, 82, 83, 84, 137, 138].includes(c.mode) ? 15 : c.place,
+      [155, 156].includes(c.mode) ? 16 : [65, 66, 81, 82, 83, 84, 137, 138].includes(c.mode) ? 15 : c.place,
     );
     const ctx = $('lpMap').getContext('2d');
     const scale = 72 / Math.max(plan.width, -plan.start, plan.end);

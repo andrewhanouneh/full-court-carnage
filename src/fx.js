@@ -78,13 +78,13 @@ export class FX {
     this.debris.push({ m: mesh, v: vel, w: new THREE.Vector3(rnd(-12, 12), rnd(-12, 12), rnd(-12, 12)), life, s: mesh.scale.clone(), bouncy });
     while (this.debris.length > 150) this.scene.remove(this.debris.shift().m);
   }
-  tumble(rig,velocity,gravity){
+  tumble(rig,velocity,gravity,court){
     const parts={};
     for(const [key,joint] of Object.entries(rig.p)) if(joint?.mesh && !joint.torn)parts[key]=joint.mesh;
     if(!parts.head||!parts.torso)return false;
     if(rig.eyes)parts.head.attach(rig.eyes);
     if(this.dolls.length>=this.limit)this.dolls.shift().dispose();
-    this.dolls.push(ragdoll(this.scene,parts,velocity,gravity));
+    this.dolls.push(ragdoll(this.scene,parts,velocity,gravity,court));
     rig.root.removeFromParent();
     return true;
   }

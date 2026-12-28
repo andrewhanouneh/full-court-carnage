@@ -29,7 +29,7 @@ const { chromium } = require('playwright-core'),
               throw Error([peak, total, clip.duration]);
             return peak;
           };
-          if (clips.length !== 168) throw Error(clips.length);
+          if (clips.length !== 184) throw Error(clips.length);
           for (const [line, data] of clips) {
             try {
               signal(
@@ -55,7 +55,9 @@ const { chromium } = require('playwright-core'),
           band.stop();
           return { clips: clips.length, peak: signal(result, 189) };
         },
-        ['voices', 'bonus', 'wrongVoices', 'radio'].flatMap((x) => require('../src/' + x + '.json').flat()),
+        [...require('../src/encore.json').tracks, ...require('../src/encore.json').script].concat(
+          ['voices', 'bonus', 'wrongVoices', 'radio'].flatMap((x) => require('../src/' + x + '.json').flat()),
+        ),
       ),
     );
   } finally {
