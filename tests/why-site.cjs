@@ -18,8 +18,8 @@ const { chromium } = require('playwright-core'),
       await p.goto(url, { waitUntil: 'domcontentloaded' });
       await p.locator('a[href="#whyworld"]').last().click();
       await p.locator('#whyworld').scrollIntoViewIfNeeded();
-      assert.equal(await p.locator('#tourSelect option').count(), 68);
-      for (let i = 17; i <= 84; i++) {
+      assert.equal(await p.locator('#tourSelect option').count(), 138);
+      for (let i = 17; i <= 154; i++) {
         await p.selectOption('#tourSelect', String(i));
         assert.match(await p.getAttribute('#enter', 'href'), new RegExp('series=' + i + '$'));
       }

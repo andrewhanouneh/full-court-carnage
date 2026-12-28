@@ -1,6 +1,6 @@
 # WhyWorld
 
-Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 68 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 11. One browser hosts and up to seven friends can join. A room lasts while the host stays connected.
+Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 138 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 12. One browser hosts and up to seven friends can join. A room lasts while the host stays connected.
 
 ## The milk run
 
@@ -64,3 +64,20 @@ The portal reads the current browser’s profile. Winning the featured event gra
 For custom games, save a Workshop blueprint to the library, open Workshop exchange in a lobby and offer it. The host can start that design for everyone. The last 24 saved designs stay on this browser. Use the homepage passport to carry selected progress between browsers. Keep the original save if you need the full city state. Rooms and offers end with the host session.
 
 Metro's Puddle-Jump Rag uses synthesized instruments and a swung, adaptive arrangement. Dialogue is original writing rendered locally with Kokoro-82M (Apache 2.0, hexgrad/Kokoro-82M). No live performers were recorded.
+
+## The Unnecessary Expansion
+
+Pick The WHY Button for a first game. Walk to center court and press **L** five times, with four seconds between presses. Everyone shares the disaster. The player pressing the button gets a new weapon and a temporary perk. **H** fires, **J** cycles the 17 bonus weapons, **K** cycles jobs and **L** uses the current job. Return to the event job for objectives.
+
+- **The WHY Games** (85–96). Steal vault bags, contest five pieces of furniture, escort a VIP, keep the RV moving or share a battery. In One Giant Idiot, take turns moving the giant.
+- **Dead End Unlimited** (97–107). Secure three objectives and kill the third-wave boss, then use L at center. The ship, Canadian outbreak and space station have a supply clock. Each objective restores it.
+- **Playgrounds** (108–121) and **Dead Shift** (139–152). Fourteen arena variants pair a moving landmark and hazard with existing court geometry. Race to six rings in versus or secure four and extract after wave three in Zombies.
+- **Fight Night** (122–133) and **The Unnecessary Story** (135). Pick a boss or face the landlord, Kevin and the credits monster in succession.
+- **Catastrophe Lab** (136). Activate ten stations. Each device pulls players toward its anchor for seven seconds. For manual level editing use Workshop (62).
+- **Whyopolis** (137–138). Work at storefronts, buy three sites, pass a law at center and take down the mayor. Leave by train. Lockdown requires the third wave. Uses the host's Metro saves.
+- **The Kevin Clause** (153). The player wearing the moon can slam challengers with L. Defeat Kevin to inherit the moon. First to five crown KOs wins.
+- **Horde Payroll** (154). A downed player can send a runner every six seconds until revived. Clear four rings and the third wave, then return to center.
+
+The 36 radio lines were synthesized locally with Kokoro-82M. Captions show the speaker. The six programmes share the game's music bed. Room jobs are private on the HUD but shared in the peer simulation.
+
+After building the site, run tests/chaos.cjs and tests/why-online.cjs with the existing isolated test setup. Use PLAYERS=8 and START=85 for this expansion. Tests use controlled placements and accelerated progression.

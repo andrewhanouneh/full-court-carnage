@@ -1,3 +1,4 @@
+import { weapons, titans, routeFor } from './unnecessaryData.js';
 import { arms, modes, places, rides, mutations, raids, bases, leagueCfg, campaign } from './leagueData.js';
 import { works } from './works.js';
 import { footprint } from './footprint.js';
@@ -87,13 +88,25 @@ export function leagueMenu(g, dialog, host) {
       if (selectors[k].disabled) selectors[k].value = c[k];
     }
     if (c.mode === 4) selectors.ride.value = 0;
-    selectors.boss.parentElement.hidden = mode === 'versus';
+    selectors.boss.parentElement.hidden = mode === 'versus' || c.mode >= 85;
+    Array.from(selectors.arm.options).forEach((o, i) => {
+      o.hidden = c.mode >= 85 && i >= weapons.length;
+      o.textContent = c.mode >= 85 ? weapons[i] || '' : arms[i];
+    });
+    if (c.mode >= 85 && c.arm >= weapons.length) selectors.arm.value = 0;
     selectors.ride.parentElement.hidden = campaign(c) || c.mode === 71;
     editor.update(c);
     hostButton.hidden = host() || c.mode < 17 || mode === 'versus' || c.mode === 60;
     $('lpTitle').textContent =
-      places[c.place] + '  /  ' + (mode === 'versus' ? rides[c.ride] : raids[c.boss]);
-    const plan = footprint(bases[c.place], [65,66,81,82,83,84].includes(c.mode)?15:c.place);
+      c.mode >= 85
+        ? places[c.place] +
+          ' / ' +
+          (mode === 'zombies' || (c.mode >= 122 && c.mode !== 136) ? titans[routeFor(c.mode).boss] : n)
+        : places[c.place] + '  /  ' + (mode === 'versus' ? rides[c.ride] : raids[c.boss]);
+    const plan = footprint(
+      bases[c.place],
+      [65, 66, 81, 82, 83, 84, 137, 138].includes(c.mode) ? 15 : c.place,
+    );
     const ctx = $('lpMap').getContext('2d');
     const scale = 72 / Math.max(plan.width, -plan.start, plan.end);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -109,7 +122,12 @@ export function leagueMenu(g, dialog, host) {
     ctx.stroke();
     ctx.strokeStyle = '#ffc64b';
     ctx.strokeRect(-8 * scale, -15 * scale, 16 * scale, 30 * scale);
-    $('lpHint').textContent = hint + ' • ' + (plan.end - plan.start) + ' m long';
+    $('lpHint').textContent =
+      hint +
+      (c.mode >= 85 ? ' • L at center for mayhem. H fires, J cycles.' : '') +
+      ' • ' +
+      (plan.end - plan.start) +
+      ' m long';
     $('lpPlay').textContent = host()
       ? 'Apply to room'
       : mode === 'versus' || c.mode === 11 || c.mode === 60

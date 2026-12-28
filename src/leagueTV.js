@@ -1,9 +1,17 @@
 import { streetBand } from './band.js';
 import { bossScore } from './score.js';
+import radio from './radio.json';
 import original from './voices.json';
 import bonus from './bonus.json';
 import wrong from './wrongVoices.json';
-const voices = original.concat(bonus, wrong);
+const voices = original.concat(
+  bonus,
+  wrong,
+  radio.flat().reduce((rows, line, i) => {
+    (rows[i >> 2] ??= []).push(line);
+    return rows;
+  }, []),
+);
 import { campaign, chapters, missions, raids } from './leagueData.js';
 const cache = new WeakMap();
 export const Broadcast = {
@@ -16,10 +24,29 @@ export const Broadcast = {
     }
     return this.caption;
   },
+  radioLine(i) {
+    return this.line(33 + Math.floor(i / 4), i % 4);
+  },
   async line(i, phase) {
     const [text, data] = voices[i][phase],
       { ctx, sfxBus } = this.g.audio;
-    this.dialogue = (raids[i] || ['Conductor', 'Driver', 'Medic'][i - 30]) + '  “' + text + '”';
+    this.dialogue =
+      ([
+        'Barry • The Dunk',
+        'Barry • The Dunk',
+        'Dennis • The Dunk',
+        'Dennis • The Dunk',
+        'Grandma Radio',
+        'Emergency Broadcast',
+        'Financial District',
+        'Smooth Apocalypse',
+        'Absolutely Country',
+      ][i - 33] ||
+        raids[i] ||
+        ['Conductor', 'Driver', 'Medic'][i - 30]) +
+      '  “' +
+      text +
+      '”';
     this.expires = this.t + 2.6;
     if (!ctx || !sfxBus) return;
     const token = (this.lineId = {});
@@ -159,7 +186,7 @@ export const Broadcast = {
         cam.lookAt(c.x, c.y + 1.8, c.z);
         cam.updateMatrixWorld();
         title.hidden = false;
-        title.textContent = raids[s.raid] || 'Incoming';
+        title.textContent = this.mode >= 85 ? this.chiefName() : raids[s.raid] || 'Incoming';
         return;
       }
     }

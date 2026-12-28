@@ -93,7 +93,7 @@ export const heads = [
   'The Unskippable Ad',
   'The Moon',
 ];
-export const street = (r) => r === 65 || r === 66 || r>=81;
+export const street = (r) => r === 65 || r === 66 || (r>=81&&r<=84)||r===137||r===138;
 export const undead = (r) => r >= 74 && r <= 79;
 export const lots = [
   [-13, -14],
