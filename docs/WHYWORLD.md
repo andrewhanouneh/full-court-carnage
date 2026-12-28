@@ -1,6 +1,6 @@
 # WhyWorld
 
-Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 64 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 10. One browser hosts and up to three friends can join. A room lasts while the host stays connected.
+Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 68 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 11. One browser hosts and up to seven friends can join. A room lasts while the host stays connected.
 
 ## The milk run
 
@@ -33,7 +33,7 @@ Reload all browsers for room protocol 10. Choose **Wrong City** on the website, 
 
 Buy three deeds at $80 each and head to the subway at either end. Stand inside a building and press L to buy, earn wages or rebuild. Owned sites pay the party rent. You keep the collectible deeds in your browser. Ownership and cash reset each match. A side lift launches you onto a roof. The back and side walls block pedestrians. Drive through or shoot the shops with League gear to collapse them.
 
-Approach one of four parked vehicles and use L to steal it. Only one team vehicle is active at once. Use movement to steer, sprint to boost, slide to brake and L to leave. Look for pedestrians before they go home. Repeat encounters and theft can get you chased. Ride the subway before your third deed to cross the map and shake the patrol. Watch out for airborne sofas. Outbreak adds Zombies to the same city.
+Approach one of eight parked vehicles and use L to steal it. Each driver can take a separate vehicle. Use movement to steer, sprint to boost, slide to brake and L to leave. Look for pedestrians before they go home. Repeat encounters and theft can get you chased. Ride the subway before your third deed to cross the map and shake the patrol. Watch out for airborne sofas. Outbreak adds Zombies to the same city.
 
 ### Versus
 
@@ -53,3 +53,14 @@ Choose a three-wave chapter or the ten-wave circuit. Press L by the marked survi
 **Six Degrees of Doom** strings together six raids. Move or fire to skip an introduction. Change guns against the Algorithm. All six bosses are also in the Workshop. Optional highlights have a half-speed replay button.
 
 The portal reads the current browser’s profile. Winning the featured event grants a weekly 200 XP bonus. To exchange a design, share a 49-character Workshop code directly. Loading one opens the editor for inspection. There is no public user directory, cloud account or automatic publication.
+
+## Metro
+
+- **Living City**. Get out of your vehicle and press L in each district ring. Buy three sites and return to the train. Visit an open ring for a ride back into town.
+- **Night Market**. Complete the city route and survive five waves together. Day and night have separate saves on the host's device.
+- **Meter Mayhem**. Race to eight deliveries in a vehicle. Each driver has their own route marker.
+- **Last Tram**. Bring parts from four districts to the marked depot. Teammates can retrieve the same part, which counts once. Spend 20 to repair damage, keep the horde away through wave six and use L at the depot to leave.
+
+For custom games, save a Workshop blueprint to the library, open Workshop exchange in a lobby and offer it. The host can start that design for everyone. The last 24 saved designs stay on this browser. Use the homepage passport to carry selected progress between browsers. Keep the original save if you need the full city state. Rooms and offers end with the host session.
+
+Metro's Puddle-Jump Rag uses synthesized instruments and a swung, adaptive arrangement. Dialogue is original writing rendered locally with Kokoro-82M (Apache 2.0, hexgrad/Kokoro-82M). No live performers were recorded.

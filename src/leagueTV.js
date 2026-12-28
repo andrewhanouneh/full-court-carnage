@@ -1,3 +1,4 @@
+import { streetBand } from './band.js';
 import { bossScore } from './score.js';
 import original from './voices.json';
 import bonus from './bonus.json';
@@ -18,7 +19,7 @@ export const Broadcast = {
   async line(i, phase) {
     const [text, data] = voices[i][phase],
       { ctx, sfxBus } = this.g.audio;
-    this.dialogue = raids[i] + '  “' + text + '!”';
+    this.dialogue = (raids[i] || ['Conductor', 'Driver', 'Medic'][i - 30]) + '  “' + text + '”';
     this.expires = this.t + 2.6;
     if (!ctx || !sfxBus) return;
     const token = (this.lineId = {});
@@ -34,14 +35,14 @@ export const Broadcast = {
       const src = (this.spoken = ctx.createBufferSource()),
         gain = ctx.createGain();
       src.buffer = clip;
-      src.playbackRate.value = [1.06, 0.9, 0.92, 1.14, 0.71, 1, 0.82, 1, 0.83, 0.78, 1, 1.24][i % 12];
+      this.expires = this.t + Math.max(2.4, clip.duration + 0.25);
       gain.gain.value = 0.64;
       src.connect(gain).connect(sfxBus);
       if ([1, 4, 6, 8, 9].includes(i)) {
         const d = ctx.createDelay(),
           echo = ctx.createGain();
         d.delayTime.value = i === 1 ? 0.065 : 0.16;
-        echo.gain.value = 0.32;
+        echo.gain.value = 0.12;
         gain.connect(d).connect(echo).connect(sfxBus);
       }
       src.start();
@@ -52,6 +53,19 @@ export const Broadcast = {
   scoreTick() {
     const { audio } = this.g,
       i = this.s.raid;
+    if (i < 0 && this.mode >= 65 && audio.ready && audio.ctx && audio.musicBus) {
+      if (!this.band) {
+        this.track?.stop();
+        this.track = null;
+        this.artist = -1;
+        audio.playMusic(null);
+        this.band = streetBand(audio.ctx, audio.musicBus);
+      }
+      this.band.tick(Math.min(1, (this.s.why?.heat || 0) * 0.2 + (this.m?.z ? 0.35 : 0)));
+      return;
+    }
+    this.band?.stop();
+    this.band = null;
     if (this.artist !== i && audio.ready && audio.ctx) {
       this.artist = i;
       this.track?.stop();
@@ -67,6 +81,8 @@ export const Broadcast = {
     }
   },
   offAir() {
+    this.band?.stop();
+    this.band = null;
     this.track?.stop();
     this.track = null;
     this.caption?.remove();

@@ -104,7 +104,7 @@ export function leagueCfg(v) {
   }
   if (c.mode >= 17) c.pet = Number.isInteger(v.pet) && v.pet >= 0 && v.pet <= 3 ? v.pet : 0;
   if (c.mode >= 65) {
-    c.place = [5, 5, 2, 5, 5, 11, 8, 5, 9, 2, 2, 3, 10, 12, 2, 10][c.mode - 65];
+    c.place = [5, 5, 2, 5, 5, 11, 8, 5, 9, 2, 2, 3, 10, 12, 2, 10,5,5,5,5][c.mode - 65];
     c.boss = c.mode >= 74 && c.mode <= 78 ? 24 + c.mode - 74 : 24;
     if (c.mode === 71) c.ride = 3;
   }

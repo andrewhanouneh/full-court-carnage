@@ -37,7 +37,7 @@ const assert = require('node:assert/strict');
           errors.push(msg.text());
         }
       });
-      page.setDefaultTimeout(23000);
+      page.setDefaultTimeout(48000);
       await page.goto(process.env.LIVE || url);
       await page.waitForFunction(() => window.__FCC?.state === 'menu');
       return page;
@@ -57,7 +57,7 @@ const assert = require('node:assert/strict');
       clients.push(p);
     }
     const all = (f) => Promise.all(clients.map(f));
-    for (const mode of Array.from({ length: 64 }, (_, i) => i + 17).filter(
+    for (const mode of Array.from({ length: 68 }, (_, i) => i + 17).filter(
       (n) => n >= +(process.env.START || 17),
     )) {
       await host.evaluate((mode) => {
@@ -65,9 +65,9 @@ const assert = require('node:assert/strict');
         if (g.state === 'play') g.gameOver(true);
         const kind =
           mode >= 65
-            ? mode === 66 || (mode >= 74 && mode <= 79)
+            ? [66, 82, 84].includes(mode) || (mode >= 74 && mode <= 79)
               ? 'zombies'
-              : mode >= 67 && mode <= 73
+              : mode === 83 || (mode >= 67 && mode <= 73)
                 ? 'versus'
                 : 'coop'
             : mode >= 52 && mode !== 63
@@ -106,6 +106,33 @@ const assert = require('node:assert/strict');
         }),
       );
 
+      if (mode >= 81) {
+        await host.evaluate(() => {
+          const a = __FCC.mad.apoc;
+          if (__FCC.arena.terrain.plan.width !== 57) throw Error('Old city boundary');
+          for (const [id, p] of __FCC.mad.list) {
+            const c = a.s.why.fleet[id];
+            p.pos.set(c.x, 0, c.z);
+            if (!a.boardFleet(id)) throw Error('car ' + id);
+          }
+        });
+        await all((page) =>
+          page.waitForFunction((n) => {
+            const a = __FCC.mad.apoc;
+            return a.s.seats.length === n && a.s.why.fleet[__FCC.net.id].driver === __FCC.net.id;
+          }, clients.length),
+        );
+        const last = clients.at(-1);
+        await last.keyboard.down('w');
+        await host.waitForFunction((i) => __FCC.mad.apoc.s.why.fleet[i].speed > 0.2, clients.length - 1);
+        await last.keyboard.up('w');
+        await host.evaluate(() => {
+          const a = __FCC.mad.apoc;
+          for (const [id] of __FCC.mad.list) a.boardFleet(id);
+        });
+        await all((page) => page.waitForFunction(() => !__FCC.mad.apoc.s.seats.length));
+        console.log('Fleet', mode, clients.length);
+      }
       if (mode === 17 || mode === 64) {
         await guest.evaluate(() => {
           const g = __FCC;

@@ -147,7 +147,7 @@ class Game {
     this.district=place;
     if (this.arena) { this.scene.remove(this.arena.group); this.arena.dispose(); }
     this.arenaId = id; this.meta = ARENAS.find((a) => a.id === id); const g = this.meta.gravity ?? 9.81; this.gk = g > 3 ? g / 9.81 : g; // accept m/s2 or a factor
-    this.arena = buildArena(id, { place,quality: this.quality }); realizeTree(this.arena.group); this.scene.add(this.arena.group); this.scene.background = this.arena.background || null; this.scene.fog = this.arena.fog || null; this.scene.environment = this.arena.env || this.roomEnv;
+    this.arena = buildArena(id, { place:([65,66,81,82,83,84].includes(this.tourConfig?.league?.mode)?15:place),quality: this.quality }); realizeTree(this.arena.group); this.scene.add(this.arena.group); this.scene.background = this.arena.background || null; this.scene.fog = this.arena.fog || null; this.scene.environment = this.arena.env || this.roomEnv;
   }
   newMatch(mode = 'match', arena, config=null) { this.tourConfig=settings(config); if(this.tourConfig) arena='mad'+this.tourConfig.map;
     this.track('start'); this.wk = null; this.eggT = 0; this.eggQ.length = 0; this.mode = mode; this.arc = ARC[mode] || null; this.mercy = 0; this.el = 0; this.bet = null; this.betT = this.save.games ? 16 : 45; this.goldT = 26; this.tipT = 0; this.god = false; const ids = ['pier', 'bigtop', 'canyon', 'moon', 'market']; this.arenaPick = arena || this.arc?.arena || (mode === 'match' ? '' : mode === 'zombies' ? ids[(this.save.zn = ((this.save.zn ?? -1) + 1) % ids.length)] : pick(ids)); this.pts = 0; for (const m of this.net.mates.values()) { m.pts = 0; m.kills = 0; } this.sendAll({ t:'start', config:this.tourConfig, mode, a: this.arenaPick, d: this.save.diff });

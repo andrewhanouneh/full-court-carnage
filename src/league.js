@@ -436,7 +436,7 @@ export class League {
             : '') +
         (this.job === 5 ? ' • ' + mutations[this.arm % 18] : ''),
       car
-        ? rides[s.mount] +
+        ? s.why?.fleet?this.carLabel(m.id):rides[s.mount] +
           ' ' +
           s.hp +
           ' HP • ' +

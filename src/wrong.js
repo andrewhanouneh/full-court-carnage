@@ -1,5 +1,6 @@
 import { Vector3 as V } from 'three';
 import { street, undead, lots, docks, stops, heads } from './wrongData.js';
+import { Metro } from './metro.js';
 import { WrongScene } from './wrongScene.js';
 import { modes } from './leagueData.js';
 const near = (p, x, z, d = 3) => Math.hypot(p.x - x, p.z - z) < d;
@@ -9,12 +10,14 @@ const driveNames = ['Coupe', 'Cart', 'Forklift', 'Duck'];
 const citizens = ['Mo • courier', 'Bea • medic', 'Ed • engineer', 'Lou • fence', 'Jen • broker', 'Pip • DJ'];
 export const Wrong = {
   ...WrongScene,
+  ...Metro,
   startWrong() {
     const { s, m, mode: r } = this,
       q = s.why;
     Object.assign(q, {
       icon: -1,
       lost: [],
+      cracks: [0, 0, 0, 0, 0, 0],
       owned: [],
       wreck: [0, 0, 0, 0, 0, 0],
       heat: 0,
@@ -39,7 +42,10 @@ export const Wrong = {
       braced: {},
       lastPaid: 0,
     });
-    if (street(r)) goal(q, -13, -14);
+    if (street(r)) {
+      goal(q, -13, -14);
+      this.startMetro();
+    }
     if (r === 67) goal(q, 0, 0, 3);
     if (r === 71) {
       s.seats = [0];
@@ -61,6 +67,7 @@ export const Wrong = {
       q.choice = 0;
       q.lost = [];
       q.wreck.fill(0);
+      q.cracks.fill(0);
       q.core = 100;
       goal(q, n % 4 === 1 ? -6 : 6, -9, 16);
     }
@@ -116,10 +123,16 @@ export const Wrong = {
       }
     }
   },
-  smash(i, force) {
+  smash(i, force, wing) {
     const q = this.s.why;
     if (q.lost.includes(i)) return;
+    if (wing != null && force >= 17) {
+      q.cracks[i] |= 1 << wing;
+      const [x, z] = lots[i];
+      this.signal('flash', { pos: [x, 1, z], r: 2, color: '#ffc649' });
+    }
     q.wreck[i] += force;
+    if (q.cracks[i] === 7) q.wreck[i] = 100;
     if (q.wreck[i] < 100) return;
     q.lost.push(i);
     const [x, z] = lots[i];
@@ -136,13 +149,12 @@ export const Wrong = {
       .filter(([k, a]) => k !== id && a.hp > 0)
       .sort((a, b) => a[1].pos.distanceTo(p) - b[1].pos.distanceTo(p))[0];
     if (street(r)) {
-      if (s.seats.includes(id)) {
-        s.seats = s.seats.filter((a) => a !== id);
-        return;
-      }
-      if (Math.abs(p.x) < 4 && Math.abs(p.z) > 16) {
-        if (q.owned.length >= 3) return this.finish('Property tycoon • Last train home');
+      if (s.seats.includes(id)) return this.boardFleet(id);
+      if (r >= 81 && this.metroUse(id)) return;
+      if (Math.abs(p.x) < 4 && Math.abs(Math.abs(p.z) - 18) < 3) {
+        if (r < 81 && q.owned.length >= 3) return this.finish('Property tycoon • Last train home');
         this.signal('train', { to: id });
+        this.signal('line', { i: 30, phase: id % 2 });
         m.emit('warp', { to: id, at: [0, 1, -Math.sign(p.z) * 14] });
         q.heat = 0;
         return;
@@ -152,12 +164,15 @@ export const Wrong = {
         if (q.lost.includes(lot)) {
           q.lost = q.lost.filter((x) => x !== lot);
           q.wreck[lot] = 0;
+          q.cracks[lot] = 0;
+          this.saveMetro();
           return this.say('Rebuilt', 'L to purchase');
         }
         if (!q.owned.includes(lot) && u.cash >= 80) {
           u.cash -= 80;
           q.owned.push(lot);
           this.signal('deed', { i: lot });
+          this.saveMetro();
           goal(q, ...(q.owned.length >= 3 ? [0, 18] : lots.find((_, i) => !q.owned.includes(i))));
           return this.say('Deed acquired', 'Rent paid every ten seconds');
         }
@@ -167,39 +182,31 @@ export const Wrong = {
         this.signal('heal', { n: 10, to: id });
         return this.say('Shift completed', '+$35 • Come back in five seconds');
       }
-      if (s.hp > 0 && near(p, s.ride[0], s.ride[2], 3.5)) {
-        s.seats.push(id);
-        return;
-      }
-      const k = docks.findIndex(([x, z]) => near(p, x, z, 3.5));
-      if (k >= 0 && !s.seats.length) {
-        s.mount = [1, 2, 8, 11][k];
-        q.offender = id;
-        q.car = k;
-        s.engine = null;
-        s.hp = 500;
-        s.seats = [id];
-        s.ride = [docks[k][0], 0, docks[k][1]];
-        q.heat = Math.min(5, q.heat + 1);
-        return this.say(driveNames[k], 'Vehicle reported stolen');
-      }
+      if (this.boardFleet(id)) return;
       for (let i = 0; i < 6; i++) {
         const [x, z] = this.citizen(i);
         if (near(p, x, z) && t >= (u.workAt || 0)) {
+          q.locals[i].ally = id;
+          q.locals[i].until = t + 18;
           u.workAt = t + 7;
-          const crime = i === 3 || u.grudge === i;
+          const crime = i === 3 || q.heat >= 4;
+          q.trust[i] = Math.max(-3, Math.min(5, q.trust[i] + (crime ? -1 : 1)));
           if (crime) {
+            q.locals[i].ally = -1;
             q.offender = id;
             q.heat = Math.min(5, q.heat + 2);
             u.grudge = i;
             u.cash += 70;
           } else {
-            u.cash += 30;
+            u.cash += 30 + 5 * q.trust[i];
             u.grudge = i;
             if (i === 1) this.signal('heal', { n: 50 });
-            if (i === 2) s.hp = 500;
+            if (i === 2) for (const c of q.fleet) c.hp = 420;
           }
-          return this.say(citizens[i], crime ? 'Grudge • police called' : 'Job complete • +$30');
+          return this.say(
+            citizens[i],
+            crime ? 'Grudge • police called' : 'Friendship ' + q.trust[i] + ' • +$' + (30 + q.trust[i] * 5),
+          );
         }
       }
       return this.say('Street guide', 'L near a shop, pedestrian, car or subway');
@@ -224,6 +231,7 @@ export const Wrong = {
           q.help++;
           this.signal('heal', { n: 50 });
           this.object('turret', p, id, 80);
+          this.signal('line', { i: 32, phase: 2 });
           this.say('Survivor recruited', 'Medic and cover fire');
         } else if (near(p, 6, 8, 4)) {
           q.choice = 2;
@@ -283,6 +291,7 @@ export const Wrong = {
     const { g, m, t, s, mode: r } = this,
       q = s.why;
     this.renderWrong(dt);
+    if (street(r)) this.metroTick(dt);
     if (!m.host) return;
     const list = m.list;
     if (r === 80) {
@@ -297,7 +306,8 @@ export const Wrong = {
     if (street(r)) {
       if (t >= q.lastPaid + 10) {
         q.lastPaid = t;
-        for (const u of Object.values(m.s.players)) u.cash += q.owned.length * 12;
+        for (const u of Object.values(m.s.players))
+          u.cash += q.owned.reduce((x, i) => x + (q.lost.includes(i) ? 0 : 12 + q.levels[i] * 6), 0);
       }
       if (t > q.weather) {
         q.weather = t + 24;
@@ -308,21 +318,8 @@ export const Wrong = {
         q.alarmAt = t + 1.5;
         for (const [, a] of list) this.warn('fridge', a.pos, 3.5, 1.3, 20);
       }
-      const car = new V(...s.ride),
-        speed = Math.hypot(s.engine?.vx || 0, s.engine?.vz || 0);
-      if (speed > 5 && s.seats.length && t > q.crash) {
-        const i = lots.findIndex(([x, z], j) => !q.lost.includes(j) && near(car, x, z, 5));
-        if (i >= 0) {
-          q.crash = t + 1;
-          this.smash(i, speed * 13);
-          q.heat = Math.min(5, q.heat + 1);
-          s.hp = Math.max(0, s.hp - 30);
-          s.engine.vz *= -0.35;
-          s.engine.vx *= -0.35;
-        }
-      }
       if (q.heat) {
-        const target = s.seats[0] ?? q.offender ?? 0,
+        const target = q.offender ?? s.seats[0] ?? 0,
           p = this.who(target)?.pos || g.player.pos;
         const d = Math.hypot(q.police[0] - p.x, q.police[1] - p.z);
         if (d < 2.6 && t > q.ticket) {
@@ -355,6 +352,7 @@ export const Wrong = {
       if (g.z?.wait > 0 && g.z.left === 0 && g.z.round >= (r === 79 ? 10 : 3)) {
         q.extract = true;
         goal(q, 0, 12);
+        this.signal('line', { i: 32, phase: 1 });
         this.say('Evacuation', 'L under the helicopter');
       }
       return;
@@ -376,6 +374,7 @@ export const Wrong = {
       if (q.n >= 6) {
         q.lost = [];
         q.wreck.fill(0);
+        q.cracks.fill(0);
       }
     }
     if (r === 71) {
@@ -419,6 +418,7 @@ export const Wrong = {
           if (q.lost.length === 6) {
             q.lost = [];
             q.wreck.fill(0);
+            q.cracks.fill(0);
           }
         }
       }
@@ -437,7 +437,8 @@ export const Wrong = {
       p = g.player.pos;
     if (street(r)) {
       const i = lots.findIndex(([x, z]) => near(p, x, z, 4.4));
-      const k = docks.findIndex(([x, z]) => near(p, x, z, 3.5));
+      const k = q.fleet.findIndex((c) => near(p, c.x, c.z, 3.5));
+      if (r >= 81) return this.metroHUD(i, k);
       const action = s.seats.includes(m.id)
         ? 'L exit'
         : i >= 0
@@ -447,7 +448,7 @@ export const Wrong = {
               ? 'L work +$35'
               : 'L buy $80'
           : k >= 0
-            ? 'L steal ' + driveNames[k]
+            ? 'L steal ' + driveNames[k % 4]
             : q.owned.length >= 3
               ? 'L metro at either end'
               : 'Find a shop • ' + dist(p, [q.x, q.z]) + ' m';
