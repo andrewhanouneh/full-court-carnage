@@ -23,7 +23,7 @@ export const Zombies = {
   /** Called on every machine once the court is loaded. */
   zBegin() {
     this.z = { round: 0, left: 0, toSpawn: 0, wait: 3, cash: 500, near: null }; this.downed = false; this.zMood(true); this.buildStations(); this.clock = 1e9; this.modT = 1e9;
-    UI.banner('SUDDEN DEATH OVERTIME', 'The clowns got back up', 'red', 3); this.audio.playMusic('moon'); UI.say('Barb: Good news, we buried them. Bad news, we buried them here.');
+    if(!this.mad?.apoc)UI.banner('SUDDEN DEATH OVERTIME', 'The clowns got back up', 'red', 3); this.audio.playMusic('moon'); UI.say('Barb: Good news, we buried them. Bad news, we buried them here.');
   },
   zMood(on) {
     if (!on && !this.zOn) return; this.zOn = on; const tour=!!this.arena?.terrain; this.grade.uniforms.dead.value = on ? (tour?.4:1) : 0; this.r.toneMappingExposure = on ? 0.86 : 0.98; if (on) { this.zLight ||= new THREE.HemisphereLight('#c9ffd0', '#40604a', 0.35); this.scene.add(this.zLight); } else if (this.zLight) this.scene.remove(this.zLight); if (on) { this.scene.fog = tour?this.arena.fog:new THREE.FogExp2('#1b2620', 0.026); }

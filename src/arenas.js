@@ -604,7 +604,7 @@ function bigtop(k) {
     const i=+k.id.slice(3),[name,,c,bg]=venues[i]
     const plan=shell(k,i)
     const backdrop=k.grp()
-    backdrop.scale.set(plan.width/11.3,1.25,Math.max(-plan.start,plan.end)/18)
+    backdrop.scale.set(plan.width/11.3,k.place==null?1.25:3.8,Math.max(-plan.start,plan.end)/18)
     k.group=backdrop
     decorate(k,i,batch)
     landmarks(k,i,c,bg)
@@ -977,8 +977,8 @@ function market(k) {
 
 /* ================================================================ entry */
 const BUILD = { ...Object.fromEntries(venues.map((v,i)=>["mad"+i,bigtop])), bigtop, canyon, pier, moon, market };
-export function buildArena(id, { quality = 'high' } = {}) {
-  const k = new Kit(BUILD[id] ? id : 'bigtop', quality), r = (BUILD[id] || bigtop)(k);
+export function buildArena(id, { quality = 'high',place } = {}) {
+  const k = new Kit(BUILD[id] ? id : 'bigtop', quality); k.place=place; const r = (BUILD[id] || bigtop)(k);
   k.finish();
   let err = 0;
   // A single moving key light follows the scoring end without another shadow pass.

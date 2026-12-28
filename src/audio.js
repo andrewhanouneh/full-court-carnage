@@ -605,7 +605,7 @@ export class GameAudio {
     } catch (e) { oops(e); this.ready = false; }
   }
   // stereo noise impulse response
-  ir(sec, k) { const key = 'ir' + sec; if (!this.bufs.has(key)) { const n = (sec * SR) | 0, b = this.ctx.createBuffer(2, n, SR); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch), r = rng(ch * 99 + 1); let z = 0; for (let i = 0; i < n; i++) { const x = i / n; z += (r() * 2 - 1 - z) * (0.75 - 0.6 * x); d[i] = z * Math.exp(-x * k * 1.8) * Math.min(1, i / 300); } } this.bufs.set(key, b); } return this.bufs.get(key); }
+  ir(sec, k) { const key = 'ir' + sec; if (!this.bufs.has(key)) { const sr = this.ctx.sampleRate, n = (sec * sr) | 0, b = this.ctx.createBuffer(2, n, sr); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch), r = rng(ch * 99 + 1); let z = 0; for (let i = 0; i < n; i++) { const x = i / n; z += (r() * 2 - 1 - z) * (0.75 - 0.6 * x); d[i] = z * Math.exp(-x * k * 1.8) * Math.min(1, i / 300); } } this.bufs.set(key, b); } return this.bufs.get(key); }
   wave(w) { const key = 'w' + w; if (!this.bufs.has(key)) { const a = WT[w], n = a.length + 1, re = new Float32Array(n), im = new Float32Array(n); a.forEach((x, i) => { im[i + 1] = x; }); this.bufs.set(key, this.ctx.createPeriodicWave(re, im)); } return this.bufs.get(key); }
   buf(key, make, sr = SR) { let b = this.bufs.get(key); if (!b) { const d = make(); b = this.ctx.createBuffer(1, d.length, sr); b.copyToChannel(d, 0); this.bufs.set(key, b); } return b; }
   fx(name, v) { return this.buf('s:' + name + v, () => { const o = norm(FX[name](rng(hash(name) + v * 7919), v)); let e = o.length; while (e > 500 && Math.abs(o[e - 1]) < 0.0008) e--; return o.slice(0, e); }); }

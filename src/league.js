@@ -1,8 +1,13 @@
+import { specials } from './garage.js';
+import { Garage } from './garage.js';
+import { Fracture } from './fracture.js';
+import { Broadcast } from './leagueTV.js';
+import { disasters as spectacle } from './chaosFx.js';
 import { World } from './leagueWorld.js';
 import { makeArm } from './leagueGear.js';
 import * as T from 'three';
 import { $, UI } from './ui.js';
-import { group, shape, gold, white, red, mint, black } from './tour.js';
+import { group, shape, gold, white, red, mint, black, bird } from './tour.js';
 import {
   missions,
   arms,
@@ -63,6 +68,9 @@ export class League {
       phase: 0,
       tracker: 0,
       pillars: {},
+      falls: {},
+      stress: {},
+      votes: {},
       broken: [],
       saves: 0,
     };
@@ -122,6 +130,7 @@ export class League {
       if (e.chicken) model.scale.setScalar(0.42);
       this.m.objects.push({ m: model, a, b, i: -1, age: 0 });
     }
+    if (e.op === 'line') this.line(e.i, e.phase);
     if (e.op === 'loot') {
       const d = Math.floor(Date.now() / 86400000),
         w = Math.floor(d / 7);
@@ -161,7 +170,7 @@ export class League {
     if (e.op === 'turn') g.player.yaw += Math.PI;
     if (e.op === 'lift') g.player.vel.y = e.v;
     if (e.op === 'raid') {
-      g.audio.playMusic(['moon', 'boss', 'bigtop', 'pier', 'canyon', 'shop'][e.i % 6]);
+      this.line(e.i, 0);
       g.audio.sfx('laugh', { rate: 0.5 + e.i * 0.09 });
       this.m.record(raids[e.i]);
       g.shake(0.28);
@@ -194,8 +203,15 @@ export class League {
     s.alerts = [];
     s.broken = [];
     s.pillars = {};
+    s.falls = {};
+    s.stress = {};
+    s.engine = null;
+    this.axes = null;
     s.found = false;
     s.raid = -1;
+    s.superAt = 0;
+    s.toss = false;
+    this.past = null;
     this.m.s.map = bases[s.place];
     this.m.setupMap();
     this.say(chapters[k], places[s.place] + ' • Find the gold survivor');
@@ -206,6 +222,9 @@ export class League {
     this.built = s.place;
     this.models = new Map();
     this.city = district(s.place);
+    const plan = this.g.arena.terrain.plan;
+    // Leave the district's outer routes open behind both baskets.
+    this.city.root.scale.set(Math.max(1, plan.width / 13), 1, Math.max(-plan.start, plan.end) / 21);
     this.world.add(this.city.root);
     this.car = rideRig(s.mount);
     this.world.add(this.car.root);
@@ -216,8 +235,16 @@ export class League {
     shape(this.rescue, gold, 0, 2.5, 0, 0.23, 1.2, 0.24);
     this.buildCity();
     this.details();
+    this.blocks();
+    this.disaster?.dispose();
+    this.disaster = spectacle(this.world);
+    this.roll = this.t;
   }
   dispose() {
+    this.disaster?.dispose();
+    this.offAir();
+    this.ruins?.geometry.dispose();
+    this.ruins?.material.dispose();
     document.body.classList.remove('inLeague');
     this.arms.removeFromParent();
     $('jobKey').hidden = $('actKey').hidden = true;
@@ -317,6 +344,7 @@ export class League {
     if (boss != null) {
       this.m.record(raids[boss] + ' defeated');
       this.signal('flash', { pos: c.pos.toArray(), r: 6, color: '#ffbb38' });
+      this.signal('line', { i: boss, phase: 3 });
       s.raid = -1;
       s.saves++;
       this.m.s.chaos += 45;
@@ -342,7 +370,16 @@ export class League {
         ? raids[s.raid] + ' • P' + (1 + s.phase) + ' • ' + s.armor + ' armor'
         : places[s.place] + ' • ' + (m.pvp ? u.points + ' pts' : s.rescued + ' saved'),
       'H ' + arms[this.arm] + (u.fused != null ? ' + ' + arms[u.fused] : '') + ' • J next',
-      '$' + u.cash + ' • K / L ' + jobs[this.job] + (this.job === 5 ? ' • ' + mutations[this.arm % 18] : ''),
+      '$' +
+        u.cash +
+        ' • K / L ' +
+        jobs[this.job] +
+        (this.job === 12
+          ? specials[s.mount] + ' ' + Math.ceil(Math.max(0, (s.superAt || 0) - this.t)) + 's'
+          : this.job === 11 || (this.mode === 13 && this.job === 8)
+            ? ' • Vote ' + disasters[this.arm % 14]
+            : '') +
+        (this.job === 5 ? ' • ' + mutations[this.arm % 18] : ''),
       car
         ? rides[s.mount] +
           ' ' +
@@ -380,13 +417,14 @@ export class League {
     }
     if (I.hit('job')) this.job = (this.job + 1) % jobs.length;
     if (I.hit('change')) this.arm = (this.arm + 1) % 20;
-    if (I.hit('act')) this.send(this.job);
+    if (I.hit('act')) this.send(this.job >= 11 ? this.job + 2 : this.job);
     if (I.down('bonus') && !g.dunk && t > this.next) {
       this.next = t + (this.arm === 6 ? 0.11 : 0.34);
       this.send(11);
       g.audio.sfx(this.arm === 16 ? 'honk' : 'dunk', { rate: 1.1 + this.arm * 0.03 });
     }
     this.sceneTick(dt);
+    this.scoreTick();
     this.environment(dt);
     this.mobTick(dt);
     this.effects(dt);
@@ -435,4 +473,4 @@ export class League {
     }
   }
 }
-Object.assign(League.prototype, Combat, City, World);
+Object.assign(League.prototype, Combat, City, World, Garage, Fracture, Broadcast);

@@ -25,12 +25,23 @@ export const Combat = {
       !p ||
       !Number.isInteger(key) ||
       key < 0 ||
-      key > 12 ||
+      key > 14 ||
       !Number.isInteger(arm) ||
       !arms[arm] ||
       t < (u.actionAt || 0)
     )
       return;
+    if (key === 13) {
+      if (!this.c.rate && this.mode !== 13) {
+        this.say('Disasters off', 'Enable chaos in setup');
+        return;
+      }
+      u.actionAt = t + 0.5;
+      s.votes[id] = arm % 14;
+      if (this.mode === 13) this.nextChaos = Math.min(this.nextChaos, t + 3);
+      this.say('Crowd vote • ' + Object.keys(s.votes).length, disasters[arm % 14]);
+      return;
+    }
     if (key === 12) {
       if (this.mode === 6) u.cash = Math.max(0, u.cash - 3);
       return;
@@ -44,15 +55,17 @@ export const Combat = {
       return;
     }
     u.actionAt = t + 0.1;
+    if (key === 14) return this.special(id);
     if (key === 11) {
       if (u.mute > t) return;
       if (t < (u.gunAt || 0) || (this.mode === 4 && id === 0)) return;
       const seat = s.seats.indexOf(id);
       if (seat === 3) {
+        u.gunAt = t + 0.35;
         s.hp = Math.min(500, s.hp + 18);
         return;
       }
-      const gun = this.mode === 6 && u.cash <= 0 ? 18 : seat > 0 ? 0 : arm;
+      const gun = this.mode === 6 && u.cash <= 0 ? 18 : seat === 2 ? 6 : seat === 1 ? 0 : arm;
       u.gunAt =
         t +
         [
@@ -97,7 +110,7 @@ export const Combat = {
       return;
     }
     if (key === 8) {
-      this.ability(id);
+      this.ability(id, arm);
       return;
     }
     const cost = [0, 20, 60, 40, 25, 35, 60, 0, 0, 45, 50][key];
@@ -112,7 +125,8 @@ export const Combat = {
       const b = m.wild.blocks
         .filter((b) => !m.wild.alive(b))
         .sort((a, b) => a.box.distanceToPoint(pos) - b.box.distanceToPoint(pos))[0];
-      if (b) m.s.structure[b.id] = b.hp;
+      if (this.restore(p.pos)) this.say('Open for business', 'Tower restored');
+      else if (b) m.s.structure[b.id] = b.hp;
       else if (s.broken.length) {
         const k = s.broken.pop();
         s.pillars[k] = 110;
@@ -309,6 +323,7 @@ export const Combat = {
         const phase = c.hp < c.max * 0.32 ? 2 : c.hp < c.max * 0.68 ? 1 : 0;
         if (s.phase !== phase) {
           s.phase = phase;
+          this.signal('line', { i, phase });
           s.armor = 2;
           this.say(raids[i], 'Phase ' + (phase + 1) + ' • Armor recharging');
           c.c.scale = i === 3 ? 2.15 - phase * 0.45 : 2.15 + phase * 0.13;

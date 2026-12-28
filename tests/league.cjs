@@ -125,6 +125,9 @@ const { chromium } = require('playwright-core'),
       return [g.state, g.save.league.cups.length, m.winner];
     });
     console.log('campaign', summary);
+    await p.waitForFunction(
+      () => document.querySelector('#ovXp canvas')?.getContext('2d').getImageData(0, 0, 1, 1).data[3] === 255,
+    );
     assert.equal(summary[0], 'over');
     assert.equal(summary[1], 12);
     assert.deepEqual(errors, []);

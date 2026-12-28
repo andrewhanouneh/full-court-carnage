@@ -2,7 +2,7 @@ import { Vector3 as V } from 'three';
 import { group, shape, gold, mint, red, black, white, bird } from './tour.js';
 import { arms, places, disasters, rides, campaign } from './leagueData.js';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const fly = [3, 9, 11];
+
 export const City = {
   buildCity() {
     const { world: w, s } = this;
@@ -37,9 +37,9 @@ export const City = {
       0,
       -10,
       0,
-      45,
+      this.g.arena.terrain.plan.width * 2,
       0.18,
-      60,
+      2 * Math.max(-this.g.arena.terrain.plan.start, this.g.arena.terrain.plan.end),
     );
     this.light = shape(w, gold, 0, 0.3, 0, 3, 0.45, 3, 2);
     this.light.rotation.x = Math.PI / 2;
@@ -49,7 +49,7 @@ export const City = {
     this.banner.visible = false;
   },
   floor(x, z, y) {
-    let top = 0;
+    let top = this.towerFloor(x, z, y);
     for (const a of this.layers || [])
       if (a.root.visible && y >= a.y - 0.48 && Math.abs(x - a.x) < 3 && Math.abs(z - a.z) < 3)
         top = Math.max(top, a.y);
@@ -130,6 +130,17 @@ export const City = {
     const a = s.goal * 2.4;
     this.light.position.set(this.mode === 4 ? 0 : Math.sin(a) * 7, 0.5, this.mode === 4 ? -14 : Math.cos(a) * 11);
     this.light.rotation.z = t;
+    if (this.mode === 15) {
+      this.light.visible = true;
+      this.light.position.set([6, -6, 7, -7][s.goal % 4], 0.65, [-13, 14, 14, -13][s.goal % 4]);
+      if (m.host && s.seats.length && new V(...s.ride).distanceTo(this.light.position) < 3) {
+        s.goal++;
+        s.hp = Math.min(500, s.hp + 70);
+        for (const u of Object.values(m.s.players)) u.cash += 25;
+        this.say('Pit stop ' + s.goal, '+70 hull • +$25 each');
+        if (s.goal % 3 === 0) this.object('turret', new V(...s.ride), s.seats[0], 25);
+      }
+    }
     for (const [i, l] of this.layers.entries()) {
       l.root.visible = !s.broken.includes(i);
       l.lift.visible = l.root.visible;
@@ -176,40 +187,14 @@ export const City = {
       this.lava = t + 5;
       this.warn('magma', p.pos, 3, 1.6, 20);
     }
-    const car = this.car.root;
-    car.position.fromArray(s.ride);
-    car.rotation.y = s.yaw;
-    const seat = s.seats.indexOf(m.id);
-    car.visible = s.hp > 0;
-    this.car.tick(t, Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 12));
-    if (seat === 0) {
-      if (fly.includes(s.mount) && g.input.down('jump')) p.vel.y = 7;
-      if (p.pos.y > 16) p.vel.y = Math.min(p.vel.y, -3);
-    } else if (seat > 0) {
-      p.pos.copy(car.position);
-      p.vel.set(0, 0, 0);
-    }
-    if (seat >= 0) car.position.y -= 1.4;
-    if (m.host) {
-      s.seats = s.seats.filter((id) => this.who(id)?.hp > 0);
-      const driver = this.who(s.seats[0]);
-      if (driver) {
-        const v = driver.pos.clone().sub(new V(...s.ride)),
-          speed = v.length() / Math.max(dt, 0.01);
-        s.ride = driver.pos.toArray();
-        s.yaw = Math.PI + driver.yaw;
-        for (const c of [...g.clowns])
-          if (c.pos.distanceTo(driver.pos) < 2 && t > (c.ram || 0)) {
-            c.ram = t + 0.6;
-            s.hp = Math.max(0, s.hp - 10);
-            if (speed > 3) this.hit(c, s.seats[0], 9, 75, v.normalize().multiplyScalar(26).setY(8));
-          }
-      }
-      if (s.hp <= 0) {
-        s.seats = [];
-        if (this.mode === 15) this.finish('Convoy wrecked', -1);
-      }
-    }
+    this.traffic(dt);
+    this.demolition();
+    this.disaster.tick(
+      t,
+      s.until > t ? s.event : -1,
+      Math.max(0, Math.min(1, 1 - (s.until - t) / 8)),
+      g.save.calm,
+    );
     const live = new Set();
     for (const a of [...s.objects, ...s.alerts]) {
       live.add(a.id);
@@ -286,7 +271,7 @@ export const City = {
     const u = this.me,
       s = this.s;
     return (
-      (s.seats[0] === this.m.id ? [1.55, 2, 2.3, 1.92, 1.75, 1.65, 1.5, 2.2, 1.45, 2.45, 1.7, 1.85][s.mount] : 1) *
+      (s.seats.includes(this.m.id) ? 0 : 1) *
       (1 + this.stats.skills[1] * 0.04 + (this.c.avatar === 1 ? 0.2 : 0)) *
       (this.has(3) ? 1.36 : 1) *
       (this.has(7) ? 1 + 0.35 * Math.sin(this.t * 2) : 1) *
@@ -347,7 +332,7 @@ export const City = {
     if (this.m.s.players[by] && by !== id) this.m.s.players[by].points += 2;
     if (s.event === 13 && s.until > this.t) this.object('turret', this.who(id).pos, id, 16);
   },
-  ability(id) {
+  ability(id, arm) {
     const { s, m, t } = this,
       p = this.who(id),
       u = m.s.players[id];
@@ -370,7 +355,8 @@ export const City = {
       u.points += 3;
     } else if (this.mode === 10) u.catch = t + 1.25;
     else if (this.mode === 13) {
-      s.vote = (s.vote || 0) + id + 1;
+      s.votes[id] = arm % 14;
+      this.say('Vote locked', disasters[arm % 14]);
       this.nextChaos = Math.min(this.nextChaos, t + 3);
     } else if (this.mode === 14 && s.owner === id) {
       for (const [key] of m.list) if (key !== id) this.signal('turn', { to: key });
@@ -529,8 +515,12 @@ export const City = {
     }
     if (t < this.nextChaos) return;
     this.nextChaos = t + [1e7, 30, 19, 10][this.c.rate];
-    const i = (s.event = ((s.vote || 0) + Math.floor(Math.random() * 14)) % 14);
-    s.vote = 0;
+    const tally = Array(14).fill(0);
+    for (const vote of Object.values(s.votes)) tally[vote]++;
+    const high = Math.max(...tally),
+      pool = tally.flatMap((n, i) => (n === high ? [i] : []));
+    const i = (s.event = pool[Math.floor(Math.random() * pool.length)]);
+    s.votes = {};
     s.until = t + 8;
     this.say(disasters[i], 'Apocalypse broadcast • 8 seconds');
     this.signal('voice', { i });

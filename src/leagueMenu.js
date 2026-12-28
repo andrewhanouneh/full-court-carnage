@@ -1,4 +1,5 @@
 import { arms, modes, places, rides, mutations, raids, bases, leagueCfg, campaign } from './leagueData.js';
+import { footprint } from './footprint.js';
 import { $ } from './ui.js';
 export function settingsLeague(v) {
   const c = leagueCfg(v);
@@ -32,8 +33,8 @@ export function leagueMenu(g, dialog, host) {
   while (title.nextSibling) classic.append(title.nextSibling);
   const panel = document.createElement('section');
   panel.id = 'leaguePanel';
-  panel.innerHTML = `<div class="mdFields" id="lpTop"></div><div id="lpBrief"><strong id="lpTitle"></strong><p id="lpHint"></p></div><div class="mdFields" id="lpLoad"></div>
- <p id="lpKeys">H fires • J cycles • K selects a job • L uses it. At the vehicle, use Board. Hold jump to fly. Select Fuse, press L on a weapon, then J to pick its partner. On a controller use D-pad down, left, right and View.</p>
+  panel.innerHTML = `<div class="mdFields" id="lpTop"></div><div id="lpBrief"><canvas aria-hidden="true" style="float:right;width:68px;height:68px;margin:0 0 4px 10px" id="lpMap" width="160" height="160"></canvas><strong id="lpTitle"></strong><p id="lpHint"></p></div><div class="mdFields" id="lpLoad"></div>
+ <p id="lpKeys">H fires • J cycles • K selects a job • L uses it. Board near a vehicle. Steer with movement, sprint to boost and hold jump to fly. Pick Ride special for a stunt or Crowd vote to choose a disaster. Select Fuse, press L on a weapon, then J to pick its partner. On a controller use D-pad down, left, right and View.</p>
  <div class="row"><button class="big" id="lpPlay"></button></div>
  <details><summary id="lpStats"></summary><p id="lpShelf"></p><div class="row" id="lpPerks"></div><div class="mdFields" id="lpStyle"></div></details>`;
   dialog.append(tab, classic, panel);
@@ -77,7 +78,23 @@ export function leagueMenu(g, dialog, host) {
     selectors.ride.parentElement.hidden = campaign(c);
     selectors.ride.disabled = c.mode === 4;
     $('lpTitle').textContent = places[c.place] + '  /  ' + (mode === 'versus' ? rides[c.ride] : raids[c.boss]);
-    $('lpHint').textContent = hint;
+    const plan = footprint(bases[c.place], c.place);
+    const ctx = $('lpMap').getContext('2d');
+    const scale = 72 / Math.max(plan.width, -plan.start, plan.end);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, 160, 160);
+    ctx.translate(80, 80);
+    ctx.beginPath();
+    for (const [x, z] of plan.points) ctx.lineTo(x * scale, z * scale);
+    ctx.closePath();
+    ctx.fillStyle = '#142039';
+    ctx.fill();
+    ctx.strokeStyle = '#36ddce';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.strokeStyle = '#ffc64b';
+    ctx.strokeRect(-8 * scale, -15 * scale, 16 * scale, 30 * scale);
+    $('lpHint').textContent = hint + ' • ' + (plan.end - plan.start) + ' m long';
     $('lpPlay').textContent = host()
       ? 'Apply to room'
       : mode === 'versus' || c.mode === 11

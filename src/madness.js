@@ -98,8 +98,8 @@ export class Madness {
     this.wild?.dispose();
     this.stage?.removeFromParent();
     this.stage = group(this.root);
-    if (g.arenaId !== 'mad' + this.s.map) {
-      g.setArena('mad' + this.s.map);
+    if (g.arenaId !== 'mad' + this.s.map || g.district!==this.s.lg?.place) {
+      g.setArena('mad' + this.s.map,this.s.lg?.place);
       if (this.z) g.zMood(true);
     }
     this.map = this.s.map;
@@ -250,6 +250,7 @@ export class Madness {
   }
   request(m, x) {
     if (!this.host || !this.s.players[x.id] || this.s.players[x.id].out) return;
+    if(m.op==='steer')return this.apoc?.controls(x.id,m);
     if(m.op==='league')return this.apoc?.action(x.id,m);
     if(x.hp<=0)return;
     if (m.op === 'tag' && this.s.players[m.id] && m.id !== x.id) this.pass(x.id, m.id);
@@ -550,7 +551,7 @@ export class Madness {
     $('ovS').textContent = this.apoc ? award+' • '+this.apoc.stats.xp+' League XP • '+this.apoc.s.rescued+' rescued' : award + ' • ' + s.xp + ' tour XP';
     const reel = document.createElement('div');
     reel.textContent = this.log.join('   /   ');
-    $('ovXp').append(reel);
+    $('ovXp').append(reel);this.apoc?.epilogue();
     this.highlights();
     this.destroy();
     if (win) this.victory();
