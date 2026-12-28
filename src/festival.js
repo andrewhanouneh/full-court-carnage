@@ -133,7 +133,7 @@ export function setup(g) {
   $('worldOpen').onclick=()=>launch(17)
   const key=new URLSearchParams(location.search).get('series')
   if(key&&/^\d+$/.test(key)&&modes[+key]){
-    const ready=()=>{if(g.state==='menu')launch(+key);else if(g.state!=='play')setTimeout(ready,150)}
+    const ready=()=>{if(g.state==='menu'){launch(+key);const design=new URLSearchParams(location.search).get('design');if(+key===62&&design){$('blueprintCode').value=design.slice(0,50);$('readCode').click()}}else if(g.state!=='play')setTimeout(ready,150)}
     setTimeout(ready,200)
   }
   $('mdRoom').onclick = () => open(true);

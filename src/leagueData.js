@@ -1,4 +1,5 @@
 import { series, rogues, isTown, rideFor, recipe } from './whyData.js';
+import { events, heads } from './wrongData.js';
 const list = (s) => s.split('|');
 export const modes = [
   [
@@ -11,7 +12,11 @@ export const modes = [
   ['Human Basketball', 'versus', 'Use L near a rival to grab, then aim and throw them through a hoop.'],
   ['Protect the President', 'versus', 'Escort the scooter VIP to the gold gate. Red team hunts the VIP.'],
   ['Dunkpocalypse', 'versus', 'Each basket destroys part of the arena. Watch for gaps.'],
-  ['Bankrupt Ballers', 'versus', 'Shots cost cash. Score to refill your wallet. Go broke and fight with a chair.'],
+  [
+    'Bankrupt Ballers',
+    'versus',
+    'Shots cost cash. Score to refill your wallet. Go broke and fight with a chair.',
+  ],
   ['Possession', 'versus', 'The glowing ball haunts its victim. Use L to possess a nearby rival.'],
   ['Basketball Prop Hunt', 'versus', 'Freeze to disguise yourself. The hunter rotates every 20 seconds.'],
   ['The Floor Is Nacho Cheese', 'versus', 'Climb the mint pads to escape the rising cheese.'],
@@ -19,7 +24,11 @@ export const modes = [
   ['One Shared Brain Cell', 'match', 'Host moves. The first guest aims. Defeat the raid boss together.'],
   ['Reverse Battle Royale', 'versus', 'Stay within the growing zone. Mascots swarm the arena.'],
   ['The Hunger Gameshow', 'versus', 'Race to each gold spotlight. L votes for a disaster.'],
-  ['Kill the Cameraman', 'versus', 'L swings your rivals’ cameras. Kill the operator to steal the broadcast.'],
+  [
+    'Kill the Cameraman',
+    'versus',
+    'L swings your rivals’ cameras. Kill the operator to steal the broadcast.',
+  ],
   ['Convoy of the Dead', 'zombies', 'Defend a mobile team vehicle for five waves. Repair with L.'],
   [
     'Remix Championship',
@@ -27,7 +36,7 @@ export const modes = [
     'A branching route. Spend cash on rescues and mutations to change your ending.',
   ],
 ];
-modes.push(...series);
+modes.push(...series, ...events);
 export const places = list(
   'Flying Shopping Mall|Inside a Giant Body|Endless Supermarket|Cruise Ship from Hell|World’s Largest Toilet|Suburban Apocalypse|Angry Volcano|Infinite Staircase|Interdimensional Airport|The Backyard|Basketball Moon|Moving Train|Retirement Home|Impossible Hotel|Meat Dimension',
 );
@@ -42,7 +51,7 @@ export const route = [8, 0, 11, 12, 3, 5, 2, 1, 10, 13, 14, 6];
 export const raids = list(
   'Grandma Apocalypse|The Entire Audience|The IRS|Matryoshka Mascot|The Basketball That Ate Earth|Lunch Lady|The Refrigerator|Final Final Referee|Four Horsemen|Almighty Toilet|The Developer|Server Hamster',
 );
-raids.push(...rogues);
+raids.push(...rogues, ...heads);
 export const dead = list(
   'Flopper|Traveler|Sixth Man|Inflatable Tube Man|Centipass|Karen|Scalper|Referee|Benchwarmer|Dunk Tank|Divorce Lawyer|Mascot Parasite',
 );
@@ -94,5 +103,10 @@ export function leagueCfg(v) {
     c.boss = c.work[5];
   }
   if (c.mode >= 17) c.pet = Number.isInteger(v.pet) && v.pet >= 0 && v.pet <= 3 ? v.pet : 0;
+  if (c.mode >= 65) {
+    c.place = [5, 5, 2, 5, 5, 11, 8, 5, 9, 2, 2, 3, 10, 12, 2, 10][c.mode - 65];
+    c.boss = c.mode >= 74 && c.mode <= 78 ? 24 + c.mode - 74 : 24;
+    if (c.mode === 71) c.ride = 3;
+  }
   return c;
 }

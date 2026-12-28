@@ -4,6 +4,7 @@ import { modes, bases, places, arms } from './leagueData.js';
 import { isTown, rideFor, attacks } from './whyData.js';
 import { prize } from './prize.js';
 import { town } from './town.js';
+import { Wrong } from './wrong.js';
 import { Rivals } from './rivals.js';
 const gates = [
   [-4, -8],
@@ -31,6 +32,7 @@ function shop(p) {
 const open = (p) => Math.abs(p.x) > 6.2 && Math.abs(p.x) < 14 && Math.abs(p.z) < 18;
 export const WorldTour = {
   ...Rivals,
+  ...Wrong,
   openWorld() {
     const { s, mode: r, m } = this;
     this.job = 8;
@@ -58,6 +60,7 @@ export const WorldTour = {
       stage: 0,
     };
     for (const u of Object.values(m.s.players)) Object.assign(u, { tech: 0, spin: 0, streak: 0 });
+    if (r >= 65) this.startWrong();
     this.history = [];
     this.observed = new Map();
   },
@@ -85,6 +88,7 @@ export const WorldTour = {
     this.pins.visible = false;
     this.pickups = new Map();
     this.helpers = [];
+    if (this.mode >= 65) this.buildWrong();
     if (isTown(this.mode))
       for (let i = 0; i < 12; i++) {
         const citizen = group(w, i < 6 ? -7 : 7, 0, -15 + (i % 6) * 6);
@@ -172,7 +176,11 @@ export const WorldTour = {
         const b = group(this.world);
         shape(b, this.mode === 42 ? '#ff7417' : red, 0, 0, 0, 2, 2, 2, 1);
         for (let j = 0; j < 3; j++)
-          shape(b, '#261331', 0, 0, 0, 2.03, 2.03, 0.3, 2).rotation.set(j === 1 ? 1.57 : 0, j === 2 ? 1.57 : 0, 0);
+          shape(b, '#261331', 0, 0, 0, 2.03, 2.03, 0.3, 2).rotation.set(
+            j === 1 ? 1.57 : 0,
+            j === 2 ? 1.57 : 0,
+            0,
+          );
         this.badges.set(id, b);
       }
       const b = this.badges.get(id);
@@ -182,6 +190,7 @@ export const WorldTour = {
     }
   },
   whyHud() {
+    if (this.mode >= 65) return this.wrongHud();
     const { s, m, t, g, mode: r } = this,
       q = s.why,
       k = q.task;
@@ -286,6 +295,7 @@ export const WorldTour = {
       k = q.task;
     if (t < (u.useAt || 0)) return;
     u.useAt = t + 0.5;
+    if (this.mode >= 65) return this.wrongAction(id, arm);
     if (isTown(this.mode) && !k) {
       const choice = 18 + shop(p.pos);
       if (!q.stage && open(p.pos) && !q.done.includes(choice)) this.contract(choice, id);
@@ -314,6 +324,7 @@ export const WorldTour = {
     } else this.signal('lift', { to: id, v: 12 });
   },
   whyRound(n) {
+    if (this.mode >= 65) return this.wrongRound(n);
     const { s, m, mode: r } = this;
     if (r === 53 && n > 1) {
       s.place = (s.place + 1 + (n % 4)) % 15;
@@ -340,6 +351,7 @@ export const WorldTour = {
     if (this.mode === 62) this.scripted(3);
   },
   whyKill(c, o, id, boss) {
+    if (this.mode >= 65) return this.wrongKill(c, o, id, boss);
     const { s, mode: r } = this,
       q = s.why;
     if (isTown(r) && q.stage === 1 && boss != null) {
@@ -361,6 +373,7 @@ export const WorldTour = {
       p = g.player,
       k = q.task;
     this.showGoal();
+    if (r >= 65) return this.wrongTick(dt);
     if (isTown(r) && !k && !q.stage && open(p.pos)) {
       const n = shop(p.pos);
       if (n === 11 && s.found && !this.foundKey) {
@@ -450,7 +463,8 @@ export const WorldTour = {
       if (
         ok &&
         (k !== 34 ||
-          (near.length === m.list.length && near.every(([, a]) => Math.hypot(a.vel?.x || 0, a.vel?.z || 0) < 0.8)))
+          (near.length === m.list.length &&
+            near.every(([, a]) => Math.hypot(a.vel?.x || 0, a.vel?.z || 0) < 0.8)))
       )
         q.n += dt;
       else if (k === 34) q.n = 0;
@@ -460,7 +474,8 @@ export const WorldTour = {
     if (k === 28 && t > (q.siren || 0)) {
       q.siren = t + 5;
       for (const c of g.clowns)
-        if (!c.dead && c.type !== 'boss') c.kick.add(new V(...s.ride).sub(c.pos).normalize().multiplyScalar(17));
+        if (!c.dead && c.type !== 'boss')
+          c.kick.add(new V(...s.ride).sub(c.pos).normalize().multiplyScalar(17));
     }
     if (k === 25 && q.n === 4 && q.beat < t) {
       q.beat = t + 4;

@@ -17,7 +17,12 @@ export const City = {
     for (let i = 0; i < 7; i++)
       shape(this.vendor, i % 2 ? white : black, 0.44 + i * 0.15, 0.3 + i * 0.17, 0, 0.34, 0.32, 0.34, 1);
     this.layers = [];
-    const count = [17, 64].includes(this.mode) ? 0 : [4, 2, 3, 3, 5, 2, 4, 20, 2, 2, 3, 2, 3, 5, 4][s.place];
+    const count =
+      this.mode >= 65
+        ? 0
+        : [17, 64].includes(this.mode)
+          ? 0
+          : [4, 2, 3, 3, 5, 2, 4, 20, 2, 2, 3, 2, 3, 5, 4][s.place];
     for (let i = 0; i < count; i++) {
       const a = (i * Math.PI) / 2 + (Math.PI * (s.place % 2)) / 2,
         x = Math.round(6 * Math.cos(a)),
@@ -45,11 +50,16 @@ export const City = {
     this.light.rotation.x = Math.PI / 2;
     this.light.visible = [4, 13].includes(this.mode);
     this.banner = group(w);
-    for (let i = 0; i < 6; i++) shape(this.banner, i % 2 ? mint : gold, 0, i * 0.18, 0, 4 - i * 0.4, 0.1, 0.24);
+    for (let i = 0; i < 6; i++)
+      shape(this.banner, i % 2 ? mint : gold, 0, i * 0.18, 0, 4 - i * 0.4, 0.1, 0.24);
     this.banner.visible = false;
   },
   floor(x, z, y) {
     let top = this.towerFloor(x, z, y);
+    if (this.mode >= 65 && this.cityLots)
+      for (const a of this.cityLots)
+        if (!this.s.why.lost.includes(a.i) && y >= 4.1 && Math.abs(x - a.x) < 4 && Math.abs(z - a.z) < 4)
+          top = Math.max(top, 4.5);
     if (
       this.island?.visible &&
       y >= this.island.position.y - 0.3 &&
@@ -105,7 +115,16 @@ export const City = {
       if (k === 'fridge') shape(drop, black, 0.63, 0.2, 0.77, 0.1, 1, 0.11);
     } else if (k === 'wall' || k === 'fence') {
       for (let i = 0; i < 5; i++)
-        shape(o, k === 'wall' ? '#ac6239' : mint, 0, i * 0.38 + 0.25, 0, 3.5, k === 'wall' ? 0.35 : 0.1, 0.35);
+        shape(
+          o,
+          k === 'wall' ? '#ac6239' : mint,
+          0,
+          i * 0.38 + 0.25,
+          0,
+          3.5,
+          k === 'wall' ? 0.35 : 0.1,
+          0.35,
+        );
       for (const d of [-1, 1]) shape(o, black, d * 1.55, 1, 0, 0.24, 2.2, 0.35);
     } else if (k === 'turret') {
       shape(o, black, 0, 0.64, 0, 1, 1.3, 1);
@@ -135,7 +154,11 @@ export const City = {
     this.rescue.position.set(5, 0.24 + 0.15 * Math.sin(t * 3), -10);
     this.rescue.rotation.y = t;
     const a = s.goal * 2.4;
-    this.light.position.set(this.mode === 4 ? 0 : Math.sin(a) * 7, 0.5, this.mode === 4 ? -14 : Math.cos(a) * 11);
+    this.light.position.set(
+      this.mode === 4 ? 0 : Math.sin(a) * 7,
+      0.5,
+      this.mode === 4 ? -14 : Math.cos(a) * 11,
+    );
     this.light.rotation.z = t;
     if (this.mode === 15) {
       this.light.visible = true;
@@ -161,7 +184,8 @@ export const City = {
         t > (this.upAt || 0)
       ) {
         const dest = this.layers.filter(
-          (v) => v.x === l.x && v.z === l.z && !s.broken.includes(this.layers.indexOf(v)) && v.y > p.pos.y + 0.3,
+          (v) =>
+            v.x === l.x && v.z === l.z && !s.broken.includes(this.layers.indexOf(v)) && v.y > p.pos.y + 0.3,
         )[0];
         if (dest) {
           p.vel.y = Math.sqrt((g.gk < 0.8 ? 20 : 38) * (dest.y - p.pos.y + 1.2));
@@ -178,7 +202,8 @@ export const City = {
             ? Math.min(6, t * 0.04)
             : Math.max(-0.6, Math.sin(t * 0.5) * 1.4)
           : -10;
-    if (s.why?.task !== 20) this.water.position.y = flood - 0.25;
+    if (!(this.mode >= 74 && this.mode <= 79 && s.why?.stop === 2) && s.why?.task !== 20)
+      this.water.position.y = flood - 0.25;
     if (flood > 0 && p.pos.y < flood - 0.08 && t > (this.burn || 0)) {
       this.burn = t + 1;
       g.hurt(9, p.pos.clone(), 'FLOOD');
@@ -286,6 +311,7 @@ export const City = {
     );
   },
   hurt(d, by) {
+    if (this.mode === 73 && this.m.id === 0) d *= 0.32;
     if (this.mode === 44 && this.s.why.owner === this.m.id) d *= 0.48;
     if (this.mode === 60 && this.m.host && this.g.net.on) return 0;
     if (this.has(13) && this.me.loan > this.t) return 0;
@@ -380,7 +406,8 @@ export const City = {
   effects(dt) {
     const { s, g, m, t, me: u, mode: r } = this,
       p = g.player;
-    if (this.has(0) || this.has(3)) if (g.input.hit('jump')) p.vel.y = Math.max(p.vel.y, this.has(0) ? 15 : 12);
+    if (this.has(0) || this.has(3))
+      if (g.input.hit('jump')) p.vel.y = Math.max(p.vel.y, this.has(0) ? 15 : 12);
     if (this.has(5) && g.input.down('jump')) p.vel.y = Math.min(12, (11 - p.pos.y) * 3);
     if (this.has(9) && !p.ground) p.vel.y = Math.max(-2, p.vel.y);
     if (this.has(13) && u.loan && t > u.loan && t < u.loan + 10) p.snared = 0.3;
@@ -548,6 +575,7 @@ export const City = {
       g.ball.vel.copy(g.player.pos).sub(g.ball.pos).normalize().multiplyScalar(32);
     }
     if (i === 10 || i === 11)
-      for (let j = 0; j < (i === 10 ? 8 : 1); j++) g.spawn(i === 10 ? 'walker' : 'brute', new V(j - 4, 0, -11));
+      for (let j = 0; j < (i === 10 ? 8 : 1); j++)
+        g.spawn(i === 10 ? 'walker' : 'brute', new V(j - 4, 0, -11));
   },
 };

@@ -96,7 +96,8 @@ export const Rivals = {
         break;
       case 7:
         c.kick.add(spot.clone().sub(c.pos).normalize().multiplyScalar(48));
-        for (let a = 0; a < 5; a++) this.warn('cart', c.pos.clone().lerp(spot, a / 4), 2, 0.45 + 0.14 * a, 23);
+        for (let a = 0; a < 5; a++)
+          this.warn('cart', c.pos.clone().lerp(spot, a / 4), 2, 0.45 + 0.14 * a, 23);
         break;
       case 8:
         this.signal('turn');
@@ -147,10 +148,15 @@ export const Rivals = {
       owner = q.owner === m.id;
     return {
       42: 'L power bounce • Land at either hoop',
-      43: q.carrier === m.id ? 'Deliver to ' + (m.id % 2 ? 'red −Z' : 'blue +Z') + ' baseline' : 'Steal the sofa',
+      43:
+        q.carrier === m.id
+          ? 'Deliver to ' + (m.id % 2 ? 'red −Z' : 'blue +Z') + ' baseline'
+          : 'Steal the sofa',
       44: owner ? 'Giant • L shockwave' : 'Bench • L turret',
       45:
-        q.trial != null ? 'Trial ' + sec + 's • L ' + (this.arm % 2 ? 'pardon' : 'guilty') : 'A KO opens a trial',
+        q.trial != null
+          ? 'Trial ' + sec + 's • L ' + (this.arm % 2 ? 'pardon' : 'guilty')
+          : 'A KO opens a trial',
       46: owner ? 'You are the star • Score to win' : 'L targets the star',
       47: t < 8 ? 'Hide now • ' + Math.ceil(8 - t) + 's' : u.found ? 'Stay with the group' : 'Seek the crowd',
       48: 'Tech ' + u.tech + ' • L deploys your invention',
@@ -414,7 +420,8 @@ export const Rivals = {
     }
     if (r === 60 && m.list.length > 1) {
       const guests = list.filter(([id]) => id !== 0);
-      if (guests.length && guests.every(([, a]) => a.hp <= 0) && t > 5) return this.finish('The horde wins', 0);
+      if (guests.length && guests.every(([, a]) => a.hp <= 0) && t > 5)
+        return this.finish('The horde wins', 0);
     }
     if (r === 58) {
       q.fuel -= dt * (s.seats.length ? 1.8 : 0.3);
@@ -438,6 +445,13 @@ export const Rivals = {
       ) {
         u.points += 4;
         u.goalAt = t + 3;
+      }
+      if (r === 43 && t > (q.judge || 12)) {
+        q.judge = t + 14;
+        const low = list.slice().sort(([a], [b]) => m.s.players[a].points - m.s.players[b].points)[0][0];
+        q.carrier = low;
+        this.say('Court order', 'Furniture awarded to player ' + (low + 1));
+        q.next = t + 2;
       }
       if (r === 43) {
         if (q.carrier < 0 && on && t > q.next) q.carrier = id;
@@ -500,7 +514,12 @@ export const Rivals = {
     if (target && q.n >= target) return this.finish('Mission cleared');
     if (r === 47 && t > 8 && list.length > 1 && list.every(([id]) => m.s.players[id]?.found))
       return this.finish('Group discovered', 0);
-    if ([55, 56, 59, 60, 62].includes(r) && g.z?.wait > 0 && g.z.left === 0 && g.z.round >= (r === 62 ? 3 : 5))
+    if (
+      [55, 56, 59, 60, 62].includes(r) &&
+      g.z?.wait > 0 &&
+      g.z.left === 0 &&
+      g.z.round >= (r === 62 ? 3 : 5)
+    )
       this.finish('Survived', r === 60 ? list.find(([id]) => id !== 0)?.[0] : undefined);
   },
 };

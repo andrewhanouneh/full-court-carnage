@@ -6,6 +6,7 @@ export const rogues = split(
 export const attacks = split(
   'Buffering|Corn belt|Binding contract|Skill theft|Temper quake|Bankruptcy|Packet loss|Bad wheel|Settings reset|Gravity well|Severance package|Motion carried',
 );
+attacks.push('Escalation','Repossession','Needle storm','Prediction','Click trap','Impact winter');
 export const cards = [
   [
     'WhyWorld • Buy Milk',
@@ -77,7 +78,7 @@ export const responses = [
 ];
 export function recipe(v) {
   if (!Array.isArray(v)) v = [];
-  return [3, 5, 5, 3, 4, 23, 23, 23, 3, 3, ...Array(35).fill(5)].map((max, i) =>
+  return [3, 5, 5, 3, 4, 29, 29, 29, 3, 3, ...Array(35).fill(5)].map((max, i) =>
     Number.isInteger(v[i]) && v[i] >= 0 && v[i] <= max ? v[i] : i >= 5 && i < 8 ? 12 + i : 0,
   );
 }

@@ -174,7 +174,7 @@ export const Garage = {
     }
     const e = s.engine,
       seat = s.seats.indexOf(m.id);
-    car.visible = s.hp > 0;
+    car.visible = s.hp > 0&&!this.skinCar;
     car.position.fromArray(s.ride);
     car.rotation.set(e?.pitch || 0, s.yaw, e?.roll || 0, 'YXZ');
     this.car.tick(t, Math.min(1, Math.hypot(e?.vx || 0, e?.vz || 0) / 12));

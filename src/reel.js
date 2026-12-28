@@ -46,7 +46,8 @@ export const Reel = {
   },
   film() {
     const g = this.g;
-    if (!g.save.clips || g.save.calm || g.paused || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!g.save.clips || g.save.calm || g.paused || matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return;
     if (this.t < (this.nextFrame || 0) || g.player.hp <= 0) return;
     this.nextFrame = this.t + 0.105;
     const frames = (this.frames ??= []);
@@ -59,7 +60,8 @@ export const Reel = {
       w = Math.min(src.width, (src.height * 16) / 9),
       h = (w * 9) / 16;
     frame.side = false;
-    const angle = g.quality === 'high' && g.boss?.hero && this.s.windup - this.t < 0.9 && this.s.windup > this.t;
+    const angle =
+      g.quality === 'high' && g.boss?.hero && this.s.windup - this.t < 0.9 && this.s.windup > this.t;
     if (!angle || !this.courtside(frame, g.boss))
       frame
         .getContext('2d', { alpha: false })
@@ -114,20 +116,31 @@ export const Reel = {
     play.className = 'alt';
     play.textContent = 'Watch highlights';
     const show = (i) => canvas.getContext('2d').drawImage(frames[i], 0, 0);
+    const speed = document.createElement('button');
+    let slow = false;
+    speed.textContent = 'Replay at ½ speed';
+    speed.onclick = () => {
+      slow = !slow;
+      speed.textContent = slow ? 'Replay at normal speed' : 'Replay at ½ speed';
+      play.click();
+    };
     let timer;
     play.onclick = () => {
       clearInterval(timer);
       let i = 0;
-      timer = setInterval(() => {
-        if (i >= frames.length || this.g.state !== 'over' || !canvas.isConnected) {
-          clearInterval(timer);
-          return;
-        }
-        show(i++);
-      }, 120);
+      timer = setInterval(
+        () => {
+          if (i >= frames.length || this.g.state !== 'over' || !canvas.isConnected) {
+            clearInterval(timer);
+            return;
+          }
+          show(i++);
+        },
+        slow ? 240 : 120,
+      );
     };
-    $('ovXp').append(canvas, play);
+    $('ovXp').append(canvas, play, speed);
     show(0);
-    play.click();
+    if (!this.g.save.calm && !matchMedia('(prefers-reduced-motion: reduce)').matches) play.click();
   },
 };

@@ -70,7 +70,7 @@ const { chromium } = require('playwright-core'),
         a.showGoal();
         if (!a.currentPrize?.root.children.length) throw Error('prop ' + i);
       }
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 18; i++) {
         s.boss = 12 + i;
         const c = g.spawn('boss', p.pos.clone().set(0, 0, -4));
         g.boss = c;
@@ -106,7 +106,7 @@ const { chromium } = require('playwright-core'),
     if (process.env.SNAP)
       for (const [key, val] of Object.entries(pictures))
         fs.writeFileSync(process.env.SNAP + '/' + key + '.jpg', Buffer.from(val, 'base64'));
-    console.log('Store job, 24 pickup models, 24 contracts, 12 bosses and workshop import passed');
+    console.log('Store job, 24 pickup models, 24 contracts, 18 bosses and workshop import passed');
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
