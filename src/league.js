@@ -1,4 +1,6 @@
 import { specials } from './garage.js';
+import { WorldTour } from './why.js';
+import { attacks, isTown } from './whyData.js';
 import { Garage } from './garage.js';
 import { Fracture } from './fracture.js';
 import { Broadcast } from './leagueTV.js';
@@ -80,7 +82,8 @@ export class League {
     const p = this.g.player;
     p.max += 5 * this.stats.skills[2] + (c.avatar === 2 ? 40 : 0);
     p.hp = p.max;
-    if (!m.z) this.g.clock = 240;
+    if (!m.z) this.g.clock = this.mode >= 17 && !m.pvp ? 1200 : 240;
+    if (this.mode >= 17) this.openWorld();
   }
   get s() {
     return this.m.s.lg;
@@ -165,6 +168,7 @@ export class League {
       g.audio.sfx(this.c.voice ? 'horn' : 'whistle', { rate: 0.7 + 0.06 * e.i });
       this.award(null, 3);
     }
+
     if (e.op === 'honor') this.award(e.title);
     if (e.op === 'heal') g.player.hp = Math.min(g.player.max, g.player.hp + e.n);
     if (e.op === 'turn') g.player.yaw += Math.PI;
@@ -181,10 +185,11 @@ export class League {
     }
   }
   raidRound(n) {
-    return campaign(this.c) || n === 1 || n % 3 === 0;
+    return this.mode === 62 || campaign(this.c) || n === 1 || n % 3 === 0;
   }
   round(n) {
     if (!this.m.host) return;
+    if (this.mode >= 17) this.whyRound(n);
     if (n === 20 && !this.s.spent) this.signal('honor', { title: 'Unpaid Internship' });
     if (!campaign(this.c) || n === 1) return;
     const s = this.s,
@@ -226,6 +231,7 @@ export class League {
     // Leave the district's outer routes open behind both baskets.
     this.city.root.scale.set(Math.max(1, plan.width / 13), 1, Math.max(-plan.start, plan.end) / 21);
     this.world.add(this.city.root);
+    this.carType = s.mount;
     this.car = rideRig(s.mount);
     this.world.add(this.car.root);
     this.rescue = group(this.world);
@@ -237,12 +243,14 @@ export class League {
     this.details();
     this.blocks();
     this.disaster?.dispose();
+    if (this.mode >= 17) this.drawTown();
     this.disaster = spectacle(this.world);
     this.roll = this.t;
   }
   dispose() {
     this.disaster?.dispose();
     this.offAir();
+    this.downtown?.dispose();
     this.ruins?.geometry.dispose();
     this.ruins?.material.dispose();
     document.body.classList.remove('inLeague');
@@ -254,7 +262,13 @@ export class League {
     const b = c.type === 'boss',
       s = this.s;
     if (b) {
-      const index = campaign(this.c) ? s.boss : (s.boss + Math.floor((this.g.z?.round || 1) / 3)) % 12;
+      const index = campaign(this.c)
+        ? s.boss
+        : this.mode === 62
+          ? this.c.work[5 + (((this.g.z?.round || 1) - 1) % 3)]
+          : isTown(this.mode)
+            ? s.boss
+            : Math.floor(s.boss / 12) * 12 + ((s.boss + Math.floor((this.g.z?.round || 1) / 3)) % 12);
       this.dress(c, 200 + index);
       s.raid = index;
       s.attack = this.t + 4;
@@ -277,7 +291,7 @@ export class League {
           'Power flush',
           'Delete floor',
           'Wheel overload',
-        ][index],
+        ][index] || attacks[index - 12],
       );
     } else this.dress(c, 30 + (this.serial++ % 12));
   }
@@ -317,6 +331,8 @@ export class League {
   }
   damage(c, d, o) {
     if (c.mate) return d;
+    if (this.mode === 55) d /= 1 + Math.min(3, (this.s.why.resist[o.leagueArm ?? o.gid ?? -1] || 0) * 0.25);
+    if (this.mode === 62 && c.variant >= 200 && this.c.work[8] === 2) d *= 0.65;
     if (c.variant >= 200 && this.s.armor > 0) {
       if (o.head || d >= 60) this.s.armor--;
       else d *= 0.6;
@@ -336,6 +352,7 @@ export class League {
       u = this.m.s.players[id],
       s = this.s,
       boss = c.variant >= 200 ? c.variant - 200 : null;
+    if (this.mode >= 17) this.whyKill(c, o, id, boss);
     if (u) {
       u.cash += boss != null ? 120 : 15;
       u.stack++;
@@ -364,6 +381,7 @@ export class League {
       car = s.seats.includes(m.id),
       boss = s.raid >= 0;
     return [
+      this.mode >= 17 ? this.whyHud() : '',
       campaign(this.c) ? s.chapter + 1 + '/12 ' + chapters[s.chapter] : modes[this.mode][0],
       campaign(this.c) && !s.bonus ? '★ ' + missions[s.chapter] : '',
       boss
@@ -423,6 +441,14 @@ export class League {
       this.send(11);
       g.audio.sfx(this.arm === 16 ? 'honk' : 'dunk', { rate: 1.1 + this.arm * 0.03 });
     }
+    if (this.mode >= 17) this.whyTick(dt);
+    if (g.state !== 'play') return;
+    if (this.carType !== s.mount) {
+      this.car.root.removeFromParent();
+      this.carType = s.mount;
+      this.car = rideRig(s.mount);
+      this.world.add(this.car.root);
+    }
     this.sceneTick(dt);
     this.scoreTick();
     this.environment(dt);
@@ -469,8 +495,9 @@ export class League {
     }
     if (!m.z && g.clock < 0.45) {
       const top = m.list.sort(([a], [b]) => m.s.players[b].points - m.s.players[a].points)[0];
+      if (this.mode >= 17 && !m.pvp) return this.finish('Time expired', -1);
       this.finish(m.pvp ? 'League champion' : 'Raid expired', m.pvp ? top[0] : -1);
     }
   }
 }
-Object.assign(League.prototype, Combat, City, World, Garage, Fracture, Broadcast);
+Object.assign(League.prototype, Combat, City, World, Garage, Fracture, Broadcast, WorldTour);

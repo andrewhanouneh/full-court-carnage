@@ -172,7 +172,7 @@ export function buildBreakaway(m) {
         shape(root, mint, s * 0.23, 0.32 + n * 0.32, 0, 0.63, 0.12, 0.14).rotation.z = -s * 0.54;
     springs.push({ root, x, z, height });
   }
-  for (const [turn, x, z, length, height] of routes[i]) {
+  for (const [turn, x, z, length, height] of ([17,64].includes(m.apoc?.mode)?[]:routes[i])) {
     const count = Math.ceil(length / 5.5),
       len = length / count;
     for (let j = 0; j < count; j++) {

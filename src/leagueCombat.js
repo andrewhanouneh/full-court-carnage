@@ -110,7 +110,8 @@ export const Combat = {
       return;
     }
     if (key === 8) {
-      this.ability(id, arm);
+      if (this.mode >= 17) this.whyAct(id, arm);
+      else this.ability(id, arm);
       return;
     }
     const cost = [0, 20, 60, 40, 25, 35, 60, 0, 0, 45, 50][key];
@@ -329,7 +330,11 @@ export const Combat = {
           c.c.scale = i === 3 ? 2.15 - phase * 0.45 : 2.15 + phase * 0.13;
         }
         if (t < s.attack) continue;
-        s.attack = t + 4.6 - phase * 0.7;
+        s.attack = t + (4.6 - phase * 0.7) * (this.mode === 62 && this.c.work[8] === 1 ? 0.6 : 1);
+        if (i >= 12) {
+          this.issue(i - 12, c, id, p, phase);
+          continue;
+        }
         const kind = [
           'slipper',
           'crowd',

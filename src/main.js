@@ -108,6 +108,7 @@ class Game {
     this.input.onKey = (e) => {
       if (e.code === 'KeyK' && !e.repeat && this.state === 'play') return void this.clipSave();
       if (this.state === 'cut' && (e.code === 'Space' || e.code === 'Escape' || e.code === 'Enter') && this.egg.t > 0.6) { e.preventDefault(); return this.endEgg(); }
+      if ($('snapshot')?.open)return;
       if (this.paused ? e.code === 'Escape' || e.code === 'KeyP' : this.state === 'pause' && e.code === 'KeyP') { if (document.body.dataset.screen === 'pause') return this.resume(); }
       this.keyLog = (this.keyLog + (e.key.length === 1 ? e.key.toLowerCase() : e.key === 'ArrowUp' ? '^' : e.key === 'ArrowDown' ? 'v' : e.key === 'ArrowLeft' ? '<' : e.key === 'ArrowRight' ? '>' : '')).slice(-14);
       if (this.keyLog.endsWith('^^vv<><>ba')) { this.keyLog = ''; this.earn(1000, 'A CLASSIC'); UI.banner('CHEATER', '+1000 tokens. The clowns saw that.', 'teal'); this.audio.sfx('unlock'); }
@@ -135,7 +136,7 @@ class Game {
   menuCast() { this.clearClowns(); this.cast = ['grunt', 'stilts', 'juggler', 'mime', 'wheelie', 'brute'].map((t, i) => { const c = makeClown(t, 9 + i * 13); c.root.position.set(2.2 + (i % 3) * 1.9 - (i > 2 ? 0.8 : 0), 0, -1 - (i > 2 ? 2.4 : 0)); this.scene.add(c.root); return c; }); this.ball.reset(3.4, 1, 1.2); this.vm.root.visible = false; }
   toMenu() { this.tourConfig=null;begin(this); this.state = 'menu'; this.mode = 'match'; this.arc = null; this.god = false; this.goal(''); this.paused = false; this.downed = false; this.zMood(false); this.prog?.menuChip(); this.input.active = false; this.input.unlock(); this.audio.playMusic('menu'); if (this.arenaId !== 'bigtop') this.setArena('bigtop'); this.clearAll(); this.menuCast(); UI.show('menu'); }
   pause() { if (this.state !== 'play' || this.paused) return; if (this.net.on) this.paused = true; else this.state = 'pause'; this.input.held.clear(); this.input.active = false; this.input.unlock(); this.audio.duck(true); UI.show('pause'); }
-  resume() { this.state = 'play'; this.paused = false; this.input.active = true; this.input.held.clear(); this.input.end(); if (!this.input.touch) this.input.lock(); this.audio.duck(false); UI.show(null); this.canvas.focus(); this.last = performance.now(); }
+  resume() { this.closeShot?.();this.state = 'play'; this.paused = false; this.input.active = true; this.input.held.clear(); this.input.end(); if (!this.input.touch) this.input.lock(); this.audio.duck(false); UI.show(null); this.canvas.focus(); this.last = performance.now(); }
   theatre() {
     $('thInfo').textContent = `Lifetime tokens: ${this.save.life}. Earn more on the court to unlock the rest.`;
     $('thGrid').innerHTML = EGGS.map((e) => { const ok = this.save.life >= e.threshold; return `<button class="card ${ok ? 'own' : 'lock'}" data-e="${e.id}" ${ok ? '' : 'disabled'}><b>${ok ? e.title : 'Classified nonsense'}</b><span>${ok ? e.blurb : 'Unlocks at ' + e.threshold + ' lifetime tokens'}</span><em>${ok ? 'Watch' : 'Locked'}</em></button>`; }).join(''); UI.show('theatre');
@@ -190,6 +191,7 @@ class Game {
   price(it) { return Math.round(it.price * (1 + 0.5 * (it.gun ? 0 : this.up[it.id] || 0))); }
   buy(it) { const pr = this.price(it); if (this.tokens < pr) return this.audio.sfx('denied'); this.tokens -= pr; this.audio.sfx('buy'); if (it.gun) { this.owned[it.gun] = true; this.gun = it.gun; } else if (it.id === 'timeout') { this.lives++; this.up.timeout = 0; } else this.up[it.id] = (this.up[it.id] || 0) + 1; this.renderShop(); }
   gameOver(done) {
+    this.closeShot?.()
     if (this.state === 'over') return; const Z = this.mode === 'zombies', V = this.mode === 'versus', s = this.stats, A = this.arc ? (this.wk ? this.wkOver(this.arcOver()) : this.arcOver()) : null, T = V ? this.table() : null, rd = this.z?.round || 0; this.sendAll({ t: 'over', done, sc: this.score, r: rd }); this.net.playing = false; this.paused = false; this.downed = false;
     const [a, b] = V ? [this.pts, Math.max(0, ...T.filter((x) => !x.me).map((x) => x.pts))] : this.score, win = this.mad?.won ?? (A ? A.best : Z ? rd >= 5 : done && a > b); this.state = 'over'; this.clipStop(); $('bClip').textContent = 'Save last clip'; $('bClip').style.display = this.clipOk() ? '' : 'none'; this.input.active = false; this.input.unlock(); if (Z) this.save.zbest = Math.max(this.save.zbest || 0, rd); else if (!V && !A) this.save.best = Math.max(this.save.best, a);
     this.save.games = (this.save.games || 0) + 1; this.goal(''); if (this.mode !== 'school') this.track('match', { mode: this.mode, won: win, score: a, online: this.net.on, round: rd }); this.persist(); this.audio.playMusic('menu'); this.audio.sfx(win ? 'crowd' : 'boo');
@@ -442,6 +444,7 @@ class Game {
   }
   spawn(type, pos) { const c = new Clown(this, type, pos); this.clowns.push(c);this.mad?.spawn(c); return c; }
   director(dt) {
+    if(this.mad?.apoc?.mode>=17)return;
     const q = this.quarter, k = this.ramp('count'), cap = this.mode === 'versus' ? 4 : Math.max(2, Math.round(Math.min(16, 3 + this.rampT() * 3) * this.diff.count * (this.boss ? 0.55 : 1) * (1 + (this.np() - 1) * 0.35))); this.spawnT -= dt; if (this.spawnT > 0 || this.clowns.length >= cap) return; this.spawnT = rnd(0.8, 1.7) / k / this.diff.count;
     const type = this.pickType(this.types());
     const sp = this.arena.spawns, p = this.player.pos; let s = pick(sp); for (let i = 0; i < 5 && Math.hypot(s.x - p.x, s.z - p.z) < 7; i++) s = pick(sp); this.introduce(type); this.spawn(type, new V3(s.x + rnd(-0.7, 0.7), 0, s.z + rnd(-0.7, 0.7))); if (q > 0 && !this.boss && this.mode === 'match' && Math.random() < 0.04) this.clownCar();
