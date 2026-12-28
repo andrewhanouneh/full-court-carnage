@@ -234,6 +234,11 @@ class Game {
     for (let k = 0; k < (g.pellets || 1); k++) {
       let d = this.aimDir(sp); if (this.input.touch || this.input.pad) d = this.assist(o, d);
       const L = []; for (const c of this.clowns) { const h = c.hitTest(o, d); if (h) L.push(h); } if (this.mode === 'versus') for (const c of this.net.mates.values()) { const h = c.hitTest(o, d); if (h) L.push(h); } L.sort((a, b) => a.t - b.t); let end = d.y < 0 ? Math.min(90, -o.y / d.y) : 90;
+      if(this.mad){
+        const limit=Math.min(end,g.pierce?65:L[0]?.t??65)
+        const stop=this.mad.wild.strike(o,d,limit,g.dmg*this.dmgMul())
+        if(stop<limit){end=stop;any=true;while(L.length&&L[L.length-1].t>=stop)L.pop()}
+      }
       const tb = !this.isClient() && (this.ball.state === 'free' || this.ball.state === 'shot') ? raySphere(o, d, this.ball.pos.x, this.ball.pos.y, this.ball.pos.z, BR * 1.6) : Infinity;
       if (k === 0) { const sh = this.shootable(o, d, Math.min(L[0]?.t ?? 1e9, d.y < 0 ? end : 1e9)); if (sh) { end = Math.min(sh, 400); any = true; } for (let i = this.shots.length - 1; i >= 0; i--) { const s = this.shots[i]; if (!s.mine && raySphere(o, d, s.m.position.x, s.m.position.y, s.m.position.z, 0.45) < 60) { this.boom(s.m.position, 2.5, 60); this.earn(3, 'SKEET'); this.dropShot(i); } } }
       if (tb < (L[0]?.t ?? end) && tb < 90) { this.ball.state = 'shot'; this.ball.by = null; this.ball.shot = { trick: true, pts: 3 }; this.ball.ghost = false; this.ball.vel.addScaledVector(d, 9).y += 5.5; this.ball.free = 0; this.audio.sfx('bounce'); this.fx.sparks(this.ball.pos, 10); end = tb; }
@@ -310,6 +315,7 @@ class Game {
     }
   }
   boom(pos, r, dmg, self = 0) {
+    if(this.mad?.host)this.mad.wild.explode(pos,r,dmg);
     this.crowdPlay(pos.z,pos.x,-1);
     if(!this.isClient()&&r>=3) this.hoops.forEach((h,i)=>{
       if(!h.broken && Math.hypot(pos.x,pos.z-h.position.z,pos.y-3.4)<2.4)this.rimShow(i,true);
@@ -326,7 +332,7 @@ class Game {
       if(s.gid==='bazooka')(s.prev??=new V3()).copy(m.position);
       m.position.addScaledVector(s.v, dt); m.rotation.x += dt * 9; m.rotation.z += dt * 5; if (s.mine || s.kind === 'bomb') { if ((this.tick & 1) === 0) this.fx.burst(m.position, 1, { speed: 0.4, up: 0.4, life: 0.4, size: 0.7, glow: 2.2, colors: [PARTY[4], PARTY[1]] }); }
       if(s.gid==='bazooka') bank(this,s);
-      let hit = m.position.y < 0.15 || s.life <= 0; if (s.mine) { for (const c of this.mode==='versus' && s.gid==='bazooka' ? [...this.net.mates.values()].filter(x=>x.id!==s.by && x.hp>0) : this.clowns) if (Math.hypot(c.pos.x - m.position.x, c.pos.z - m.position.z) < c.r + 0.35 && m.position.y > c.pos.y && m.position.y < c.pos.y + c.d.h) hit = true; if (hit) { this.boom(m.position.clone(), s.r || 3.4, s.dmg); this.dropShot(i); } }
+      let hit = !!this.mad?.wild.blocks.some(b=>this.mad.wild.alive(b)&&b.box.distanceToPoint(m.position)<.24) || m.position.y < 0.15 || s.life <= 0; if (s.mine) { for (const c of this.mode==='versus' && s.gid==='bazooka' ? [...this.net.mates.values()].filter(x=>x.id!==s.by && x.hp>0) : this.clowns) if (Math.hypot(c.pos.x - m.position.x, c.pos.z - m.position.z) < c.r + 0.35 && m.position.y > c.pos.y && m.position.y < c.pos.y + c.d.h) hit = true; if (hit) { this.boom(m.position.clone(), s.r || 3.4, s.dmg); this.dropShot(i); } }
       else if (m.position.distanceTo(body) < 0.85) { if (s.kind === 'bomb') this.boom(m.position.clone(), 2.6, 40, s.dmg * 1.6); else { this.hurt(s.dmg, m.position, s.who); UI.splat(); this.audio.sfx('pie'); } this.dropShot(i); }
       else if (hit) { if (s.kind === 'bomb') this.boom(m.position.clone(), 2.6, 40, s.dmg * 1.6); else { this.fx.splat(m.position.x, m.position.z, new THREE.Color('#fff4dc'), 1.1); this.sfxAt('squeak', m.position, 0.4); } this.dropShot(i); }
     }
@@ -374,7 +380,8 @@ class Game {
     if (b.state === 'held') { this.heldBall(dt); return; }
     if (b.carrier) { const c = b.carrier, y = Math.abs(Math.sin(this.t * 7)); b.pos.set(c.pos.x + Math.cos(c.c.root.rotation.y) * 0.55, 0.2 + y * 0.8, c.pos.z - Math.sin(c.c.root.rotation.y) * 0.55); if (y < 0.12 && !b.bk) { b.bk = 1; this.sfxAt('bounce', b.pos, 0.6); } if (y > 0.5) b.bk = 0; return; }
     if (b.state === 'bean') {
-      b.life -= dt; b.pos.addScaledVector(b.vel, dt); b.mesh.rotation.x += dt * 25; if (b.pos.y < BR) { b.pos.y = BR; b.vel.y = Math.abs(b.vel.y) * 0.8; } let out = Math.abs(b.pos.x) > 11 || Math.abs(b.pos.z) > 17.8 || b.pos.y > 9 || b.life < 0;
+      b.prev.copy(b.pos);
+      b.life -= dt; b.pos.addScaledVector(b.vel, dt); b.mesh.rotation.x += dt * 25; if (b.pos.y < BR) { b.pos.y = BR; b.vel.y = Math.abs(b.vel.y) * 0.8; } const plan=this.arena.terrain?.plan;plan?.confine(b.pos,b.vel,BR,.82);this.mad?.wild.ball(b.pos,b.vel,BR,b.prev);let out = !plan&&(Math.abs(b.pos.x)>11||Math.abs(b.pos.z)>17.8)||b.pos.y>(plan?22:9)||b.life<0;
       for (const c of [...this.clowns]) if (!b.hit.has(c) && Math.hypot(c.pos.x - b.pos.x, c.pos.z - b.pos.z) < c.r + 0.3 && b.pos.y > c.pos.y - 0.2 && b.pos.y < c.pos.y + c.d.h + 0.4) { b.hit.add(c); c.wall = 0; this.damage(c, 95 * this.dmgMul(), { at: b.pos, label: 'BEANED', by: b.by?.id }); if (!c.dead) c.stun = 1.1; this.audio.sfx('bounce'); this.audio.sfx('boing', { gain: 0.6 }); this.fx.ring(b.pos, 1.6, '#ffb020', 0.3); b.bean--; const n = b.bean > 0 && this.near(b.pos, 12, b.hit); if (n) b.vel.set(n.pos.x - b.pos.x, n.pos.y + 1.2 * n.c.scale - b.pos.y, n.pos.z - b.pos.z).normalize().multiplyScalar(30); else out = true; break; }
       if (out) { b.state = 'return'; b.life = 1.5; } return;
     }
@@ -451,7 +458,10 @@ class Game {
     if (I.hit('slide') && !p.ground && !p.slam && p.pos.y > 0.9) { p.slam = true; p.vel.set(p.vel.x * 0.3, -22, p.vel.z * 0.3); this.audio.sfx('swish', { rate: 0.5 }); }
     p.vel.y -= (this.gk < 0.8 ? 10 : 19) * (this.mod === 'lowgrav' ? 0.45 : 1) * dt; this.stomp(); const fy = this.floorAt(p.pos.x, p.pos.z, p.pos.y); p.pos.addScaledVector(p.vel, dt);
     if (p.pos.y <= fy && p.vel.y <= 0) { const fell = !p.ground, v0 = p.vel.y; p.pos.y = fy; p.vel.y = 0; p.ground = true; p.jumps = 0; if (fell && v0 < -4) { this.audio.sfx('land', { gain: 0.6 }); p.dip = 0.12; } if (p.slam) this.slamLand(); this.arc?.land?.(this, p); } else if (p.ground && p.pos.y > fy + 0.06) p.ground = false; this.updatePads(dt); this.arena.terrain?.move(p,dt);
-    p.pos.x = clamp(p.pos.x, -10.6, 10.6); p.pos.z = clamp(p.pos.z, -17.4, 17.4); for (const h of HOOPS) { const dx = p.pos.x, dz = p.pos.z - (h.z + h.side * 2.6), l = Math.hypot(dx, dz); if (l < 0.95) { p.pos.x += (dx / l) * (0.95 - l); p.pos.z += (dz / l) * (0.95 - l); } }
+    if(this.mad){
+      this.mad.wild.wall(p.pos,.34)
+      this.arena.terrain.plan.confine(p.pos,p.vel)
+    }else{p.pos.x = clamp(p.pos.x, -10.6, 10.6); p.pos.z = clamp(p.pos.z, -17.4, 17.4);} for (const h of HOOPS) { const dx = p.pos.x, dz = p.pos.z - (h.z + h.side * 2.6), l = Math.hypot(dx, dz); if (l < 0.95 && l > 1e-5 && p.pos.y<3.6) { p.pos.x += (dx / l) * (0.95 - l); p.pos.z += (dz / l) * (0.95 - l); } }
     for (const c of this.clowns) { const dx = p.pos.x - c.pos.x, dz = p.pos.z - c.pos.z, l = Math.hypot(dx, dz) || 1, m = c.r + 0.35; if (l < m && c.pos.y < 1.5 && p.pos.y < c.d.h) { p.pos.x += (dx / l) * (m - l) * 0.6; p.pos.z += (dz / l) * (m - l) * 0.6; } }
     const mv = Math.hypot(p.vel.x, p.vel.z), ob = p.bob; if (p.ground && p.slide <= 0) p.bob += mv * dt * 1.55; if (Math.floor(ob / Math.PI) !== Math.floor(p.bob / Math.PI)) this.audio.sfx('step', { gain: 0.35, rate: rnd(0.9, 1.1) }); p.moving = clamp(mv / 8); p.dip = damp(p.dip || 0, 0, 9, dt); p.sprint = damp(p.sprint, sprint && mv > 5 && !this.holding ? 1 : 0, 10, dt); p.eye = damp(p.eye, p.slide > 0 ? 0.85 : 1.7, 13, dt); this.hurtT += dt; if (this.hurtT > Math.min(4.5, 2.4 + this.rampT() * 0.6)) p.hp = Math.min(p.max, p.hp + 22 * dt); this.actions(dt, sprint);
   }
@@ -460,6 +470,7 @@ class Game {
     if (I.hit('pause')) return this.pause(); if (I.hit('streak')) this.useStreak(); if (I.hit('dunk') || (this.holding && I.hit('reload'))) { if (this.holding) { if (this.goDunk()) return; } else UI.add('GRAB THE BALL FIRST'); } else if (I.hit('reload')) this.reload();
     const st = this.mode === 'zombies' && !this.holding && this.z?.near, mc = this.machineNear(); if (I.hit('use') && st) this.zBuy(st); else if (I.hit('use') && mc) this.feedMachine(); else if (I.hit('use')) { if (this.holding) this.dropBall(); else if (this.stealable()) this.steal(this.stealable()); else if (this.ball.state === 'free' && this.ball.pos.distanceTo(p.pos) < 4.5) this.pickup(); } if (I.hit('whistle') && !this.holding) { if (this.whCd <= 0 && !this.ball.carrier) { this.whCd = 7; this.audio.sfx('whistle'); if (this.isClient()) this.net.send({ t: 'whistle' }); else if (this.ball.state !== 'held') { this.ball.state = 'return'; this.ball.ret = this.ball.by = null; this.ball.life = 1.6; } } else this.audio.sfx('denied'); }
     if (this.holding) {
+      this.arena.terrain?.plan.confine(p.pos,p.vel);
       p.ads = damp(p.ads, 0, 12, dt); if (this.needUp && !I.down('fire') && !I.down('alt')) this.needUp = false; if (!this.needUp) { if (I.hit('alt')) return this.bean(); if (I.hit('fire') && this.charge < 0) { if (!this.tryDunk()) this.charge = 0; } } if (this.charge >= 0) { this.charge += dt * 1.12; if (!I.down('fire') || this.charge >= 1.15) { if (this.charge < 0.2) return this.pumpFake(); return this.shoot(this.charge); } }
     } else { p.ads = damp(p.ads, I.down('alt') && !sprint ? 1 : 0, 14, dt); if ((I.hit('fire') || (g.auto || this.input.touch) && I.down('fire')) && this.fcd <= 0 && p.sprint < 0.75) this.fireGun(); else if (g.auto && I.hit('fire') && this.ammo[this.gun] <= 0) this.reload(); }
     const near = !this.holding && this.ball.state === 'free' && this.ball.pos.distanceTo(p.pos) < 4.5; let pr = near && !I.touch ? I.label('use') + '  grab ball' : ''; if (I.ever && !I.locked && !I.touch && !I.pad) pr = 'Click to take aim'; if (mc) pr = `${I.touch ? 'BALL' : I.label('use')}  FEED THE ODD MACHINE  ${this.machPrice} tokens`; if (this.stealable()) pr = (I.touch ? 'BALL' : I.label('use')) + '  STEAL IT'; if (this.holding && !this.dunk && this.charge < 0 && this.hoopDist() < this.dunkRange()) pr = `${I.touch ? 'LOAD' : I.pad ? I.label('reload') : 'F'}  DUNK`; if (st) pr = this.stOwned(st.d) ? `${st.d.name}  yours` : `${I.touch ? 'BALL' : I.label('use')}  ${st.d.name}  $${this.stPrice(st.d)}`; UI.prompt(pr);

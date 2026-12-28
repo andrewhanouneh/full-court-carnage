@@ -158,7 +158,7 @@ export const Environment = {
     const pad = this.pads.some((o) => Math.abs(o.position.x - x) < 2 && Math.abs(o.position.z - z) < 2 && y > 0.48)
       ? 0.8
       : 0;
-    return Math.max(pad, y >= surface - 0.42 ? surface : 0);
+    return Math.max(this.wild?.support(x,z,y)||0,pad, y >= surface - 0.42 ? surface : 0);
   },
   blast(pos, r, d) {
     this.emit('blast', { at: pos.toArray(), r });
@@ -215,6 +215,8 @@ export const Environment = {
     const a = t % 12,
       lane = ((Math.floor(t / 12) % 3) - 1) * 7,
       phase = (t % 6) / 6;
+    const border=g.arena.terrain.plan
+    const cross=(z,u)=>-border.span(z,-1).w*(1-u)+border.span(z,1).w*u
     this.prompt = '';
     if (this.host) {
       if (s.chaos >= 100) {
@@ -273,7 +275,7 @@ export const Environment = {
     }
     const wave = s.until - t,
       active = [0, 3, 4, 9, 11, 18, 19].includes(e);
-    if (active) this.special.position.set(14 - 28 * phase, Math.abs(Math.sin(t * 4)), 0);
+    if (active) this.special.position.set(cross(0,1-phase), Math.abs(Math.sin(t * 4)), 0);
     if (e === 1) this.special.position.set(Math.sin(t) * 6, 7, 0);
     if (e === 2) this.special.position.set(0, Math.max(1, (wave - 6) * 6), 0);
     if (e === 7) {
@@ -284,7 +286,7 @@ export const Environment = {
       } else if (s.hunt) this.special.position.fromArray(s.hunt);
     }
     const run = [2, 3, 4, 5, 6, 8, 10].includes(i);
-    this.runner.position.set(phase * 28 - 14, 0, lane);
+    this.runner.position.set(cross(lane,phase), 0, lane);
     rest(this.runner);
     this.runner.scale.setScalar(i === 10 ? 2 : 1.5);
     if (i === 4) this.runner.rotation.z = -t * 4;
@@ -299,7 +301,7 @@ export const Environment = {
       this.vortex.visible = a > 7;
       this.vortex.rotation.y = t * 3;
     }
-    if (i === 0 && a > 8) {
+    if (i === 0 && a > 8 && Math.abs(p.pos.z-6)<3) {
       p.vel.x += dt * 26;
       if (a > 10 && p.ground) p.vel.y = 6;
     }
@@ -349,7 +351,7 @@ export const Environment = {
         (i === 11 && t % 3 > 2 && near(x, this.warn.position, 1.6)) ||
         (i === 7 && Math.hypot(x.x, x.z) > safe && x.y < 0.4) ||
         (i === 1 && a > 7 && Math.hypot(x.x, x.z) < 2) ||
-        (i === 0 && a > 8 && x.x > 9) ||
+        (i === 0 && a > 8 && x.x > 9 && Math.abs(x.z-6)<3) ||
         (active && Math.abs(x.x - this.special.position.x) < 1.6 && Math.abs(x.z) < 10) ||
         (e === 7 && near(x, this.special.position, 1.7)) ||
         (e === 2 && wave < 6 && Math.hypot(x.x, x.z) < 3);

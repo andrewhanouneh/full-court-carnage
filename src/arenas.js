@@ -1,3 +1,4 @@
+import {shell} from './footprint.js'
 import {surface,terrain} from './terrain.js';
 import {landmarks,batch} from './landmarks.js';
 import {venues,decorate} from './tour.js';
@@ -601,14 +602,20 @@ function bigtop(k) {
     apronArt: (q) => { q.fillStyle = 'rgba(255,214,120,.9)'; const star = (x, y, r) => { q.beginPath(); for (let i = 0; i < 10; i++) { const a = i * PI / 5 - PI / 2, rr = i % 2 ? r * 0.42 : r; q.lineTo(x + cos(a) * rr, y + sin(a) * rr); } q.fill(); }; for (let z = -17; z <= 17; z += 1.7) for (const s of [-1, 1]) star(s * 11, z, 0.2); for (let x = -10; x <= 10; x += 1.7) for (const s of [-1, 1]) star(x, s * 17.95, 0.2); } });
   if(k.id.startsWith('mad')){
     const i=+k.id.slice(3),[name,,c,bg]=venues[i]
+    const plan=shell(k,i)
+    const backdrop=k.grp()
+    backdrop.scale.set(plan.width/11.3,1.25,Math.max(-plan.start,plan.end)/18)
+    k.group=backdrop
     decorate(k,i,batch)
     landmarks(k,i,c,bg)
+    k.group=g
     k.terrain=terrain(k,i)
+    k.terrain.plan=plan
     const board=makeBoard(k,name.toUpperCase(),{a:c,b:'#ff4e69',y:'#ffd95a',bg0:bg,bg1:'#160921'})
     boardMesh(k,board,9,4.5,[0,10,-18],0,g,.15)
     boardMesh(k,board,9,4.5,[0,10,18],PI,g,.15)
     const seats=[]
-    for(const s of [-1,1])for(let j=0;j<34;j++)seats.push({x:s*11.95,y:.8,z:j-16,ry:-s*PI/2,s:1})
+    for(const s of [-1,1])for(let j=0;j<34;j++)seats.push({x:s*(plan.span(j-16,s).w+.6),y:.8,z:j-16,ry:-s*PI/2,s:1})
     crowd(k,seats,q=>clownSeat(q,1),[c,bg,'#fff6db','#eb3433'],[c,'#fff19c'])
     return {L,board,background:new THREE.Color(bg),fog:new THREE.FogExp2(bg,.014)}
   }

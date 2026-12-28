@@ -32,9 +32,10 @@ export const UI = {
     for (let i = this.feed.length - 1; i >= 0; i--) { const f = this.feed[i]; f.t -= dt; if (f.t <= 0) { f.d.remove(); this.feed.splice(i, 1); } }
   },
   radar(g) {
-    const c = $('radar'), x = c.getContext('2d'), W = c.width, r = W / 2; x.clearRect(0, 0, W, W); x.save(); x.beginPath(); x.arc(r, r, r - 2, 0, 7); x.fillStyle = 'rgba(12,8,28,.62)'; x.fill(); x.clip(); x.translate(r, r); x.rotate(g.player.yaw); const k = r / 15, P = g.player.pos, X = (v) => (v - P.x) * k, Z = (v) => (v - P.z) * k;
+    const c = $('radar'), x = c.getContext('2d'), W = c.width, r = W / 2; x.clearRect(0, 0, W, W); x.save(); x.beginPath(); x.arc(r, r, r - 2, 0, 7); x.fillStyle = 'rgba(12,8,28,.62)'; x.fill(); x.clip(); x.translate(r, r); x.rotate(g.player.yaw); const k = r / (g.mad?32:15), P = g.player.pos, X = (v) => (v - P.x) * k, Z = (v) => (v - P.z) * k;
     x.strokeStyle = 'rgba(255,255,255,.3)'; x.lineWidth = 2; x.strokeRect(X(-8), Z(-15), 16 * k, 30 * k); x.beginPath(); x.moveTo(X(-8), Z(0)); x.lineTo(X(8), Z(0)); x.stroke();
     const dot = (px, pz, col, s) => { let a = X(px), b = Z(pz); const l = Math.hypot(a, b), m = r - 8; if (l > m) { a *= m / l; b *= m / l; } x.fillStyle = col; x.beginPath(); x.arc(a, b, s, 0, 7); x.fill(); };
+    g.mad?.wild?.radar(x,X,Z);
     for (const q of g.pads || []) dot(q.x, q.z, '#1a8f88', 5); dot(0, -13.2, '#2ee6d6', 6); dot(0, 13.2, '#ff2e63', 6); for (const o of g.clowns) dot(o.pos.x, o.pos.z, g.ball.carrier === o ? '#ff9d2e' : '#ff4d6d', o.type === 'boss' ? 10 : 5); for (const m of g.net.mates.values()) dot(m.pos.x, m.pos.z, m.hp > 0 ? '#2ee6d6' : '#ffffff', 6); for (const u of g.pus) dot(u.m.position.x, u.m.position.z, '#ffd23f', 6); if (g.ball.state !== 'held') dot(g.ball.pos.x, g.ball.pos.z, '#ffb020', 6);
     x.restore(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(r, r - 9); x.lineTo(r + 6, r + 7); x.lineTo(r - 6, r + 7); x.fill();
   },

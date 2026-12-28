@@ -2,6 +2,29 @@
 
 Choose **Absolute Madness** on the title screen. Pick a venue, rule set, opening boss, starting gear and disaster frequency. The classic modes remain available on the title screen. In Play online, open a room and choose Absolute Madness before starting. Everyone should reload the same version. Versus needs two to four players.
 
+## Breakaway courts
+
+In the venue selector, check the outline, raised paths and two red switches. The scoring lanes and hoops stay in the middle. Try Highway to Hoops for long sight lines or Grandma’s House for a close fight. The same routes work in Tour multiplayer and Zombies. Reload every player before hosting a room.
+
+- Step on a mint lift to land on a catwalk. Jump and use Slide in the air to slam through a section. Lifts stay active after a collapse, so steer toward the next intact section.
+- Blast the cyan panels to open a shortcut. Break wooden barricades for a chance at a power-up. Red tanks can set off nearby tanks. Enemies can bash through cover.
+- Shoot or step on a red plus to start a hazard. Clear the marked lane within a second. The machine takes six seconds to reset. Try baiting a horde across the lane before firing.
+
+| Venue | Floor plan | Switch attack |
+| --- | --- | --- |
+| Airball Airlines | Swept wings | Jet Wash |
+| The Toilet Bowl | Round basin | Power Flush |
+| Grandma’s House | L-shaped den | Denture Trap |
+| Jurassic Jam | Serpent valley | Raptor Bite |
+| The Cheese Factory | Hourglass | Cheese Press |
+| Highway to Hoops | Expressway | Tire Launch |
+| Bermuda Triangle | Delta | Kraken Grab |
+| Mount Dunkmore | Octagon | Magma Burst |
+| The Food Court | Crossroads | Knuckle Burger |
+| Zero Gravity Gym | Orbit | Orbital Lift |
+| The Giant Bathroom | Kidney bowl | Quack Attack |
+| Hell’s Halftime Show | Six spires | Organ Of Doom |
+
 ## Tour controls
 
 - Hold **H** for bonus gear and press **J** to cycle. Use D-pad down and left or the Gear and Next buttons on touch. Drop the basketball first. Your ordinary weapons remain on their existing controls.

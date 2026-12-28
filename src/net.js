@@ -16,7 +16,7 @@ import { wrapVisual } from './court.js';
 import { POWER } from './arcade.js';
 import { UI, $ } from './ui.js';
 import { clamp, damp, angDiff, raySphere } from './util.js';
-const V3 = THREE.Vector3, VER = 5, PRE = 'fcc-v2-', MAX = 4, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
+const V3 = THREE.Vector3, VER = 6, PRE = 'fcc-v2-', MAX = 4, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
 const r2 = (x) => Math.round(x * 100) / 100, num = (x, lo = -1e4, hi = 1e4) => clamp(Number.isFinite(+x) ? +x : 0, lo, hi), vec = (a) => new V3(num(a?.[0]), num(a?.[1]), num(a?.[2])), arr = (v) => [r2(v.x), r2(v.y), r2(v.z)];
 export const clean = (s, n = 14) => String(s ?? '').replace(/[^\p{L}\p{N} _.'!-]/gu, '').trim().slice(0, n) || 'Player';
 const card = (c) => ({ n: clean(c?.n), t: c?.t ? clean(c.t, 28) : '', l: num(c?.l, 1, 999) | 0, o: c?.o ? clean(c.o, 30) : '', h: c?.h ? clean(c.h, 30) : '', c: /^#[0-9a-f]{6}$/i.test(c?.c) ? c.c : '', b: c?.b ? clean(c.b, 30) : '', s: Number.isInteger(c?.s) ? clamp(c.s, 0, 99) : undefined });
@@ -97,7 +97,9 @@ export class Net {
     const b = g.ball, s = { t:'s',tour:g.mad?.sync(),P: [me, ...[...this.mates.values()].map((m) => [m.id, r2(m.tp.x), r2(m.tp.y), r2(m.tp.z), r2(m.ty), r2(m.pitch), Math.round(m.hp), m.gun, m.hold ? 1 : 0, m.pts, m.kills, m.max])], c: g.clowns.map((c) => [c.id, TK.indexOf(c.type), c.seed, r2(c.pos.x), r2(c.pos.y), r2(c.pos.z), r2(c.c.root.rotation.y), r2(c.atk), r2(Math.hypot(c.vel.x, c.vel.z)), Math.round(clamp(c.hp / c.max) * 100), (c.stun > 0 ? 1 : 0) | (c.wall > 0 ? 2 : 0) | (c.wrapped > 0 ? 4 : 0), r2(c.c.root.rotation.z),c.variant,c.hero?r2(c.c.scale):null]), b: [...arr(b.pos), BS.indexOf(b.state), b.carrier?.id || 0], sc: g.score, ck: r2(Math.min(g.clock, 9999)), m: g.mod || 0, z: g.z && g.mode === 'zombies' ? [g.z.round, g.z.left,g.z.wait] : 0 };
     for (const m of this.mates.values()) if ((m.conn.dataChannel?.bufferedAmount || 0) < 60000) this.to(m, s);
   }
-  put(m, a) { m.tp.set(num(a[1], -14, 14), num(a[2], -1, 20), num(a[3], -19, 19)); m.ty = num(a[4]); m.pitch = num(a[5], -1.6, 1.6); m.hp = num(a[6], -100, 999); m.gun = num(a[7], 0, GUNS.length - 1) | 0; m.hold = !!a[8]; m.max = num(a[11], 1, 999); }
+  put(m, a) { const plan=this.g.arena?.terrain?.plan;
+    m.tp.set(num(a[1],plan?-36:-14,plan?36:14), num(a[2],-1,24),num(a[3],plan?-45:-19,plan?45:19));
+    plan?.confine(m.tp,null,.22); m.ty = num(a[4]); m.pitch = num(a[5], -1.6, 1.6); m.hp = num(a[6], -100, 999); m.gun = num(a[7], 0, GUNS.length - 1) | 0; m.hold = !!a[8]; m.max = num(a[11], 1, 999); }
   // ---------- host receives ----------
   fromClient(m, x) {
     const g = this.g, b = g.ball; if (!g.clowns) return;

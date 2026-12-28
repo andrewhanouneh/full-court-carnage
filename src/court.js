@@ -85,8 +85,10 @@ export function fireCourt(game, g, muz, o, d, player, by, power, left) {
     });
     return;
   }
+  const wild=game.mad?.wild
+  if(wild&&!game.isClient())wild.strike(o,d,g.id==='netbow'?32:4.4,g.id==='netbow'?48:115)
   if (g.id === 'netbow') {
-    let range = 32;
+    let range = wild?.trace(o,d,32)?.dist??32;
     for (const c of targets) {
       if (c.dead) continue;
       const hit = c.hitTest(o, d);
@@ -194,7 +196,8 @@ export function fireCourt(game, g, muz, o, d, player, by, power, left) {
 export function bank(game, s) {
   const p = s.m.position;
   let banked = (game.arena.terrain?.contact(p,s.v,.26,s.prev,.96)||0)>0;
-  for (const [axis, edge] of [
+  if(game.arena.terrain?.plan)banked=game.arena.terrain.plan.confine(p,s.v,.28,1)||banked;
+  else for (const [axis, edge] of [
     ['x', 11],
     ['z', 18],
   ]) {

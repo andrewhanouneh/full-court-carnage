@@ -80,11 +80,56 @@ const assert = require('node:assert/strict');
           g.spawnT = 99;
         });
       }
+      if ([0, 6, 17].includes(rule)) {
+        // Guest enters a newly playable wing, launches onto the catwalk,
+        // and breaks a panel using the guest's normal ground-slam path.
+        const target = await guest.evaluate(() => {
+          const g = __FCC,
+            p = g.player,
+            m = g.mad;
+          const pad = m.wild.springs.find((o) => Math.abs(o.x) > 14 || Math.abs(o.z) > 20);
+          p.pos.copy(pad.root.position);
+          p.vel.set(0, 0, 0);
+          p.ground = true;
+          m.wild.tick(0.016);
+          if (p.vel.y < 4) throw Error('launch');
+          const b = m.wild.blocks.find((o) => o.kind === 'span' && o.x === pad.x && o.z === pad.z);
+          return [pad.x, pad.z, pad.height, b.id];
+        });
+        await host.waitForFunction(([x, z, y]) => {
+          const p = __FCC.net.mates.get(1).pos;
+          return Math.hypot(p.x - x, p.z - z) < 0.6 && p.y > y - 0.6;
+        }, target);
+        await guest.waitForFunction(
+          ([, , y]) => __FCC.player.ground && Math.abs(__FCC.player.pos.y - y) < 0.25,
+          target,
+        );
+        await guest.evaluate(() => __FCC.slamLand());
+        for (const client of [host, guest]) {
+          await client.waitForFunction(([, , , id]) => !__FCC.mad.wild.blocks[id].root.visible, target);
+        }
+        await guest.evaluate(() => {
+          const g = __FCC;
+          g.player.pos.copy(g.mad.wild.traps[0].plate.position);
+          g.player.vel.set(0, 0, 0);
+        });
+        for (const client of [host, guest]) await client.waitForFunction(() => __FCC.mad.s.fuses[0] >= 0);
+        await guest.evaluate(() => {
+          __FCC.player.pos.set(0, 0, 6);
+          __FCC.player.vel.set(0, 0, 0);
+        });
+        console.log('shared collapse, hazard trigger and extended bounds', rule);
+      }
       if (rule === 17) {
         await host.evaluate(() => (__FCC.z.wait = 0.04));
         await guest.waitForFunction(() => __FCC.boss?.variant === 100 && __FCC.boss.hero && __FCC.arena.terrain);
-        await host.evaluate(()=>{__FCC.boss.c.scale=3.3;__FCC.mad.attackAt=0});
-        await guest.waitForFunction(()=>__FCC.boss?.c.scale===3.3 && __FCC.mad.patternRoot?.children.length>0);
+        await host.evaluate(() => {
+          __FCC.boss.c.scale = 3.3;
+          __FCC.mad.attackAt = 0;
+        });
+        await guest.waitForFunction(
+          () => __FCC.boss?.c.scale === 3.3 && __FCC.mad.patternRoot?.children.length > 0,
+        );
         await host.evaluate(() => {
           const g = __FCC;
           g.boss.hp = 1;

@@ -1,3 +1,4 @@
+import {blueprint} from './blueprint.js'
 import { cabinet } from './cabinet.js';
 import { $, UI } from './ui.js';
 import { games, venues, gear, bosses, powers } from './tour.js';
@@ -22,9 +23,9 @@ export function setup(g) {
   dialog.innerHTML = `<form method="dialog"><button class="alt" aria-label="Close">Close</button></form>
  <small>FULL COURT CARNAGE  /  WORLD TOUR</small><h2>Absolute Madness</h2>
  <div class="mdFields"><label>Rulebook<select id="mdRule"></select></label><label>Venue<select id="mdArena"></select></label></div>
- <p id="mdInfo"></p><div class="mdFields"><label>Bonus gear<select id="mdGear"></select></label>
+ <div id="mdPlan"><canvas id="mdShape" width="240" height="240"></canvas><div><strong id="mdLayout"></strong><p id="mdInfo"></p></div></div><div class="mdFields"><label>Bonus gear<select id="mdGear"></select></label>
  <label>Disasters<select id="mdRate"></select></label><label>Opening boss<select id="mdBoss"></select></label></div>
- <p id="mdHelp">Hold H to fire bonus gear. J cycles gear or uses a nearby workshop. Collect spinning stars to stack powers. Break four striped crates to unlock the vault. On a controller, use D-pad down and left.</p>
+ <p id="mdHelp">Hold H to fire bonus gear. J cycles gear or uses a nearby workshop. Take mint lifts to the gold routes. Shoot red switches to fire traps or slam through bridges. Break four striped crates to unlock the vault. On a controller, use D-pad down and left.</p>
  <div class="row"><button class="big" id="mdLaunch"></button><button class="alt" id="mdClear">Classic rules</button></div>
  <details><summary>Trophies &amp; prestige</summary><canvas id="mdCase" style="width:100%;height:auto" aria-label="Tour boss trophy cabinet"></canvas><div id="mdShelf"></div><button class="alt" id="mdPrestige">Prestige</button><button class="alt" id="mdPerk">Permanent stamina</button></details></dialog>`;
   document.body.append(dialog);
@@ -96,6 +97,7 @@ export function setup(g) {
   function refresh() {
     const { rule, map } = read(),
       [, mode, hint] = games[rule];
+    $('mdLayout').textContent=blueprint($('mdShape'),map)
     $('mdInfo').textContent = hint + '  ' + venues[map][1] + '.';
     $('mdLaunch').textContent = room
       ? 'Apply to room'
