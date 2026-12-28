@@ -1,4 +1,5 @@
 import { Vector3 as V } from 'three';
+import { Complaint } from './complaint.js';
 import { Encore } from './encore.js';
 import { routeFor, titans, weapons, perks } from './unnecessaryData.js';
 import { ChaosCombat } from './chaosCombat.js';
@@ -59,6 +60,7 @@ const instructions = [
 ];
 export const Chaos = {
   ...Encore,
+  ...Complaint,
   ...ChaosCombat,
   ...ChaosScene,
   openChaos() {
@@ -120,7 +122,8 @@ export const Chaos = {
       u.crowns = 0;
     }
     this.nextRing();
-    if (r >= 155) this.beginEncore();
+    if (r >= 159) this.startComplaint();
+    else if (r >= 155) this.beginEncore();
   },
   nextRing() {
     const q = this.s.why,
@@ -165,6 +168,7 @@ export const Chaos = {
         u.crowns +
         '/5 KOs'
       );
+    if (r >= 159) return this.complaintHUD();
     if (r >= 155) return this.encoreHUD();
     if (r === 154 && u.recruited)
       return 'Undead • L send runner • ' + Math.max(0, Math.ceil((u.haunt || 0) - t)) + 's';
@@ -222,6 +226,7 @@ export const Chaos = {
   chaosKill(c, id, boss) {
     const { s, mode: r, t } = this,
       q = s.why;
+    if (r >= 159) return this.complaintKill(c, id, boss);
     if (r >= 155) return this.encoreKill(c, id, boss);
     if (boss != null) {
       q.bossDown = true;
@@ -239,6 +244,7 @@ export const Chaos = {
       u = m.s.players[id],
       p = this.who(id).pos;
     const center = near(p, 0, 0, 2.6);
+    if (r >= 159) return this.complaintUse(id);
     if (r >= 155 && !center) return this.encoreUse(id, arm);
     if (r === 153 && id === q.crown) {
       u.useAt = t + 3;
@@ -382,6 +388,10 @@ export const Chaos = {
       rule = routeFor(r),
       p = g.player;
     if (city(r)) this.wrongTick(dt);
+    if (r >= 159) {
+      this.weatherTick(dt);
+      return this.complaintTick(dt);
+    }
     this.renderChaos();
     this.weatherTick(dt);
     if (r >= 155) return this.encoreTick(dt);

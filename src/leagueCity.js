@@ -374,6 +374,15 @@ export const City = {
         v = this.m.s.players[id],
         killer = this.m.s.players[by];
       v.knocked = true;
+      if (this.mode === 166 && q.actor === id && killer && by !== id) {
+        q.actor = by;
+        this.headline('New star • P' + (by + 1), 'Sports');
+      }
+      if (this.mode === 163 && q.owner === id) {
+        q.owner = -1;
+        this.markGoal();
+      }
+      if (this.mode === 170) v.disguise = 0;
       if (v.insurance && killer && id !== by) {
         v.cash += 40;
         v.insurance--;

@@ -9,6 +9,7 @@ import { batch } from './landmarks.js';
 const names = ['Soup Heights', 'Flying Fish Pier', 'Orbit Park', 'The Horn Section'];
 const tint = ['#ff7847', '#2bedc2', '#b799ff', '#ffcd36'];
 const carNames = ['Coupe', 'Cart', 'Forklift', 'Duck'];
+const chassis = [9, 1, 2, 0, 4, 8, 11, 3, 1, 6, 7, 8];
 const kinds = [1, 2, 8, 11];
 const stops = [
   [-32, -35],
@@ -124,7 +125,7 @@ export const Metro = {
     q.car = i;
     q.offender = id;
     q.heat = Math.min(5, q.heat + 1);
-    s.mount = kinds[i % 4];
+    s.mount = this.mode >= 159 ? chassis[this.carIndex(i)] : kinds[i % 4];
     s.ride = [c.x, c.y, c.z];
     if (t >= q.tow) {
       this.signal('line', { i: 31, phase: i % 4 });
@@ -187,14 +188,23 @@ export const Metro = {
           c.driver = -1;
         }
         if (c.driver < 0 && c.speed < 0.25) continue;
-        const e = (this.engines[i] ??= Object.assign(motor(kinds[i % 4]), {
-          x: c.x,
-          z: c.z,
-          y: c.y,
-          yaw: c.yaw,
-        }));
+        const e = (this.engines[i] ??= Object.assign(
+          motor(this.mode >= 159 ? chassis[this.carIndex(i)] : kinds[i % 4]),
+          {
+            x: c.x,
+            z: c.z,
+            y: c.y,
+            yaw: c.yaw,
+          },
+        ));
         const input = this.gasPedals[c.driver];
-        drive(e, kinds[i % 4], input?.until > t ? input : { brake: true }, dt, (x, z, y) => m.floor(x, z, y));
+        drive(
+          e,
+          this.mode >= 159 ? chassis[this.carIndex(i)] : kinds[i % 4],
+          input?.until > t ? input : { brake: true },
+          dt,
+          (x, z, y) => m.floor(x, z, y),
+        );
         const pos = new V(e.x, e.y, e.z),
           vel = new V(e.vx, 0, e.vz),
           speed = vel.length();
@@ -217,12 +227,15 @@ export const Metro = {
           const impulse = -vel.dot(diff);
           if (impulse > 0) {
             vel.addScaledVector(diff, impulse * 1.3);
-            const other = (this.engines[j] ??= Object.assign(motor(kinds[j % 4]), {
-              x: b.x,
-              z: b.z,
-              y: b.y,
-              yaw: b.yaw,
-            }));
+            const other = (this.engines[j] ??= Object.assign(
+              motor(this.mode >= 159 ? chassis[this.carIndex(j)] : kinds[j % 4]),
+              {
+                x: b.x,
+                z: b.z,
+                y: b.y,
+                yaw: b.yaw,
+              },
+            ));
             other.vx -= impulse * 0.65 * diff.x;
             other.vz -= impulse * 0.65 * diff.z;
             b.speed = Math.hypot(other.vx, other.vz);
@@ -231,7 +244,7 @@ export const Metro = {
         }
         if (speed > 5 && id >= 0 && t > (c.bump || 0)) {
           const idx = lots.findIndex(([x, z], j) => !q.lost.includes(j) && gap(pos, x, z) < 4.7);
-          if (idx >= 0) {
+          if (idx >= 0 && this.mode < 159) {
             this.smash(idx, speed * 12);
             smash = true;
             vel.multiplyScalar(-0.48);

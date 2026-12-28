@@ -1,3 +1,4 @@
+import { comicGear } from './comicGear.js';
 import { oddGear } from './oddGear.js';
 import { weapons } from './unnecessaryData.js';
 import { specials } from './garage.js';
@@ -219,6 +220,7 @@ export class League {
     }
   }
   raidRound(n) {
+    if (this.mode >= 159) return this.mode >= 191 ? n === 1 : this.mode === 190 ? false : n % 5 === 0;
     if (this.mode === 158) return true;
     if (this.mode === 156) return n % 3 === 0;
     if (this.mode >= 85) return n === 3;
@@ -289,6 +291,7 @@ export class League {
     this.roll = this.t;
   }
   dispose() {
+    this.stationBanner?.remove();
     this.disaster?.dispose();
     this.offAir();
     this.downtown?.dispose();
@@ -367,7 +370,7 @@ export class League {
         },
       };
       c.c.scale = 2.15;
-      model.root.scale.setScalar(0.52);
+      model.root.scale.setScalar(this.mode >= 159 && this.s.why.chief === 3 ? 0.68 : 0.52);
     } else if (i === 9) c.wall = 120;
     c.c.root.add(model.root);
     c.next = this.t + 2 + i * 0.15;
@@ -425,6 +428,7 @@ export class League {
     this.m.end(label, id);
   }
   hud() {
+    if (this.mode >= 159) return this.complaintHUD();
     const s = this.s,
       u = this.me,
       m = this.m,
@@ -484,7 +488,8 @@ export class League {
     if (renderArm !== this.shown) {
       this.shown = renderArm;
       this.arms.clear();
-      if (this.mode >= 85) oddGear(this.arms, renderArm);
+      if (this.mode >= 159) comicGear(this.arms, renderArm);
+      else if (this.mode >= 85) oddGear(this.arms, renderArm);
       else makeArm(this.arms, this.arm, this.c.skin);
     }
     this.arms.visible = g.player.hp > 0 && I.down('bonus') && !g.dunk;
