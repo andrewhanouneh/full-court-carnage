@@ -126,7 +126,7 @@ export const Broadcast = {
       const u =
         g.save.calm || matchMedia('(prefers-reduced-motion: reduce)').matches
           ? 1
-          : Math.min(1, (now - start) / 5800);
+          : Math.max(0, Math.min(1, (now - start) / 5800));
       const rect = (x, y, w, h, col) => {
         c.fillStyle = col;
         c.fillRect(x, y, w, h);
