@@ -1,3 +1,4 @@
+import { pairs, combos } from './complaintData.js';
 import { kitNames, recipe, triggers, responses, rideFor, isTown } from './whyData.js';
 import { raids, modes, places } from './leagueData.js';
 import { $ } from './ui.js';
@@ -19,6 +20,11 @@ export function works(g, panel, selectors, stats, refresh) {
     return b;
   }
   for (const [name, r] of [
+    ['Butterfly', 189],
+    ['Nightfall', 190],
+    ['Complaint', 159],
+    ['Undead', 174],
+    ['Dennis', 197],
     ['Open City', 155],
     ['Midnight', 156],
     ['Moon Heist', 157],
@@ -43,6 +49,56 @@ export function works(g, panel, selectors, stats, refresh) {
     ['Create', 62],
   ])
     button('seriesTabs', name, () => select(r));
+  button('seriesTabs', 'Daily complaint', () =>
+    select(159 + ((Math.floor(Date.now() / 86400000) * 17) % 30)),
+  );
+  const lab = document.createElement('details');
+  lab.innerHTML = '<summary>Fusion lab • Three slots and weather</summary>';
+  const fusionFields = [0, 1, 2, 3].map((i) => {
+    const label = document.createElement('label'),
+      el = document.createElement('select');
+    label.textContent = i === 3 ? 'Hot dog weather' : 'Slot ' + (i + 1);
+    const opts =
+      i === 3
+        ? [
+            'Rain',
+            'Lift',
+            'Hail',
+            'Slow',
+            'Ice',
+            'Cash',
+            'Magnet',
+            'Meteors',
+            'Springs',
+            'Vortex',
+            'Wind',
+            'Rewind',
+          ]
+        : pairs.map((p, k) => p + ' = ' + combos[k]);
+    opts.forEach((name, k) => el.add(new Option(name, k)));
+    el.value = String(stats.tuning?.[i] ?? [0, 3, 7, 1][i]);
+    label.append(el);
+    lab.append(label);
+    el.onchange = () => {
+      stats.tuning = fusionFields.map((e) => +e.value);
+      g.persist();
+      refresh();
+    };
+    return el;
+  });
+  card.append(lab);
+  const history = document.createElement('details'),
+    heading = document.createElement('summary');
+  heading.textContent = 'WHY News • Museum of disasters';
+  history.append(heading);
+  for (const title of stats.editions?.length
+    ? stats.editions
+    : ['Finish a Complaint event to print the first edition.']) {
+    const row = document.createElement('p');
+    row.textContent = title;
+    history.append(row);
+  }
+  card.append(history);
   function select(r) {
     selectors.mode.value = r;
     if (isTown(r)) selectors.place.value = 5;
@@ -193,8 +249,14 @@ export function works(g, panel, selectors, stats, refresh) {
   sync(false);
   return {
     select,
-    values: () => ({ pet: stats.pet || 0, work: w }),
+    values: () => ({
+      fusions: fusionFields.slice(0, 3).map((e) => +e.value),
+      recipe: +fusionFields[3].value,
+      pet: stats.pet || 0,
+      work: w,
+    }),
     update(c) {
+      lab.hidden = c.mode < 159;
       $('flat').hidden = c.mode < 17;
       $('studio').open = c.mode === 62;
       if (c.mode === 62 && c.work) {

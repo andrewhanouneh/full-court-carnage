@@ -1,6 +1,6 @@
 # WhyWorld
 
-Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 142 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 13. One browser hosts and up to seven friends can join. A room lasts while the host stays connected.
+Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 188 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 14. One browser hosts and up to seven friends can join. A room lasts while the host stays connected.
 
 ## The milk run
 
@@ -88,3 +88,13 @@ After building the site, run tests/chaos.cjs and tests/why-online.cjs with the e
 - **157 World Tour / 158 Dead Tour**. Collect the marked objectives with L and beat each boss. Dead Tour also requires clearing the wave. The host takes the whole room through thirteen arenas. Move to skip a camera sweep. Reduced motion suppresses the sweep.
 - WHY events combine 21 disasters with 12 weather effects. Knockouts use cosmetic joint constraints and the active arena floor. The city has boundaries and no always-on server.
 - “Moon in My Cart” and “Forklift Two-Step” use original arrangements and synthetic spoken vocals. Chapter voices also use offline Kokoro-82M (Apache 2.0).
+
+## The Universe Has Filed a Complaint
+
+- **159–173**. Fifteen sports and party events. Versus rooms require two players. Check your event card for the winning condition. H fires, J changes weapons, L interacts. Select your first vehicle in the lobby. Use the Fusion lab to equip three pair effects and choose the weather for the center button. Ring rewards cycle the oldest slot out.
+- **174–188**. Five night jobs revisit the fifteen arenas. Meet the job quota and survive five waves. Civilization adds powered buildings, RV needs drive-through refueling, Mall has stock and customer ratings, Horde lets downed guests spend L on reinforcements and Last Employee cycles shifts. Every fifth wave reacts to team combat habits.
+- **189–190**. Start the Butterfly Effect with L at center. The police cruiser, helicopter, flood and sharks arrive in sequence. Finish the incident by beating Dennis. Before the boss, take the whole room through glowing gates at (±18,0) or (0,±24). Upgrade businesses for $35 at the four outer pads. Day and night upgrades save separately in the host browser. L enters or exits a car. J hitches or throws freight. Join a fresh room to start another run.
+- **191–204**. Seven bosses in regular and undead fights. L at rings removes armor. Defeat the boss and clear the wave in Zombies.
+- At results, open WHY News for a silent overhead replay of recent positions. Save a local HTML copy for sharing. The Museum retains twelve editions. Titles, XP and fusion settings stay on this browser.
+
+These sessions use existing court layouts, themed hazards and discrete portals. They do not run in the background. Replay perspectives use position samples and exclude audio, identities and room codes.

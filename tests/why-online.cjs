@@ -57,33 +57,39 @@ const assert = require('node:assert/strict');
       clients.push(p);
     }
     const all = (f) => Promise.all(clients.map(f));
-    for (const mode of Array.from({ length: 142 }, (_, i) => i + 17).filter(
+    for (const mode of Array.from({ length: 188 }, (_, i) => i + 17).filter(
       (n) =>
         n >= +(process.env.START || 17) &&
-        n <= +(process.env.END || 158) &&
+        n <= +(process.env.END || 204) &&
         (!process.env.ONLY || process.env.ONLY.split(',').includes(String(n))),
     )) {
       await host.evaluate((mode) => {
         const g = __FCC;
         if (g.state === 'play') g.gameOver(true);
         const kind =
-          mode >= 85
-            ? (mode >= 97 && mode <= 107) || (mode >= 138 && ![153, 155, 157].includes(mode))
+          mode >= 159
+            ? mode >= 198 || mode === 190 || (mode >= 174 && mode <= 188)
               ? 'zombies'
-              : (mode >= 108 && mode <= 121) || [85, 86, 88, 90, 91, 95, 153].includes(mode)
+              : [162, 163, 166, 167, 168, 170, 172].includes(mode)
                 ? 'versus'
                 : 'coop'
-            : mode >= 65
-              ? [66, 82, 84].includes(mode) || (mode >= 74 && mode <= 79)
+            : mode >= 85
+              ? (mode >= 97 && mode <= 107) || (mode >= 138 && ![153, 155, 157].includes(mode))
                 ? 'zombies'
-                : mode === 83 || (mode >= 67 && mode <= 73)
+                : (mode >= 108 && mode <= 121) || [85, 86, 88, 90, 91, 95, 153].includes(mode)
                   ? 'versus'
                   : 'coop'
-              : mode >= 52 && mode !== 63
-                ? 'zombies'
-                : mode >= 42 && mode <= 51
-                  ? 'versus'
-                  : 'coop';
+              : mode >= 65
+                ? [66, 82, 84].includes(mode) || (mode >= 74 && mode <= 79)
+                  ? 'zombies'
+                  : mode === 83 || (mode >= 67 && mode <= 73)
+                    ? 'versus'
+                    : 'coop'
+                : mode >= 52 && mode !== 63
+                  ? 'zombies'
+                  : mode >= 42 && mode <= 51
+                    ? 'versus'
+                    : 'coop';
         g.tourConfig = {
           league: {
             mode,
@@ -133,6 +139,36 @@ const assert = require('node:assert/strict');
           });
           await all((p) => p.waitForFunction(() => __FCC.mad.apoc.s.phase === 2 && __FCC.boss?.lgModel));
         }
+      }
+      if (mode === 189 || mode === 190) {
+        await all((page) =>
+          page.waitForFunction(
+            () => __FCC.mad.apoc.s.why.chain >= 0 && __FCC.mad.apoc.s.why.fleet.length === 12,
+          ),
+        );
+        await guest.evaluate(() => {
+          __FCC.player.pos.set(-18, 0, 0);
+          __FCC.player.vel.set(0, 0, 0);
+        });
+        await host.waitForFunction(() => {
+          const a = __FCC.mad.apoc;
+          return a.t > a.m.s.players[1].useAt && a.who(1).pos.x < -16;
+        });
+        await guest.evaluate(() => __FCC.mad.apoc.send(8));
+        await all((page) =>
+          page.waitForFunction(() => {
+            const a = __FCC.mad.apoc;
+            return a.s.why.theme === 6 && a.built === 4;
+          }),
+        );
+      }
+      if (mode >= 191) {
+        await host.evaluate(() => {
+          const g = __FCC;
+          if (!g.boss) g.spawnBoss();
+          g.boss.hp = g.boss.max * 0.21;
+        });
+        await all((page) => page.waitForFunction(() => __FCC.mad.apoc.s.phase === 2 && __FCC.boss?.lgModel));
       }
       if (mode === 155 || mode === 156) {
         for (const x of [62, -63]) {

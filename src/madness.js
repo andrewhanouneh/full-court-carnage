@@ -553,7 +553,7 @@ export class Madness {
     $('ovS').textContent = this.apoc ? award+' • '+this.apoc.stats.xp+' League XP • '+this.apoc.s.rescued+' rescued' : award + ' • ' + s.xp + ' tour XP';
     const reel = document.createElement('div');
     reel.textContent = this.log.join('   /   ');
-    $('ovXp').append(reel);this.apoc?.epilogue();
+    $('ovXp').append(reel);this.apoc?.epilogue();if(this.apoc?.mode>=159)this.apoc.frontPage(win);
     this.highlights();
     this.destroy();
     if (win) this.victory();

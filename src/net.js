@@ -17,7 +17,7 @@ import { POWER } from './arcade.js';
 import { UI, $ } from './ui.js';
 import { clamp, damp, angDiff, raySphere } from './util.js';
 import {trade,shareDesign} from './exchange.js';
-const V3 = THREE.Vector3, VER = 13, PRE = 'fcc-v2-', MAX = 8, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
+const V3 = THREE.Vector3, VER = 14, PRE = 'fcc-v2-', MAX = 8, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
 const r2 = (x) => Math.round(x * 100) / 100, num = (x, lo = -1e4, hi = 1e4) => clamp(Number.isFinite(+x) ? +x : 0, lo, hi), vec = (a) => new V3(num(a?.[0]), num(a?.[1]), num(a?.[2])), arr = (v) => [r2(v.x), r2(v.y), r2(v.z)];
 export const clean = (s, n = 14) => String(s ?? '').replace(/[^\p{L}\p{N} _.'!-]/gu, '').trim().slice(0, n) || 'Player';
 const card = (c) => ({ n: clean(c?.n), t: c?.t ? clean(c.t, 28) : '', l: num(c?.l, 1, 999) | 0, o: c?.o ? clean(c.o, 30) : '', h: c?.h ? clean(c.h, 30) : '', c: /^#[0-9a-f]{6}$/i.test(c?.c) ? c.c : '', b: c?.b ? clean(c.b, 30) : '', s: Number.isInteger(c?.s) ? clamp(c.s, 0, 99) : undefined });
@@ -34,7 +34,7 @@ export class Mate {
   }
   update(dt) {
     this.show(); this.t += dt; const ox = this.pos.x, oz = this.pos.z; this.pos.x = damp(this.pos.x, this.tp.x, 14, dt); this.pos.y = damp(this.pos.y, this.tp.y, 16, dt); this.pos.z = damp(this.pos.z, this.tp.z, 14, dt); if (this.pos.distanceTo(this.tp) > 6) this.pos.copy(this.tp); this.yaw += angDiff(this.yaw, this.ty) * (1 - Math.exp(-16 * dt));
-    const sp = Math.min(9, Math.hypot(this.pos.x - ox, this.pos.z - oz) / Math.max(dt, 1e-3)); this.sp = damp(this.sp || 0, sp, 10, dt); const R = this.rig, p = R.p; R.root.position.copy(this.pos); R.root.rotation.y = this.yaw + Math.PI; poseClown(R, { t: this.t, speed: this.sp }, dt);
+    const sp = Math.min(9, Math.hypot(this.pos.x - ox, this.pos.z - oz) / Math.max(dt, 1e-3)); this.sp = damp(this.sp || 0, sp, 10, dt); const R = this.rig, p = R.p; R.root.visible=!(this.g.mad?.apoc?.mode===170&&this.g.mad.s.players[this.id]?.disguise); R.root.position.copy(this.pos); R.root.rotation.y = this.yaw + Math.PI; poseClown(R, { t: this.t, speed: this.sp }, dt);
     if (this.hp <= 0) { p.hips.rotation.x = damp(p.hips.rotation.x, -1.5, 7, dt); p.hips.position.y = damp(p.hips.position.y, 0.25, 9, dt); } else p.hips.rotation.x = damp(p.hips.rotation.x, 0, 9, dt);
     if (this.hp > 0) { const a = -1.45 - this.pitch * 0.9; p.armR.rotation.set(a, 0, this.hold ? -0.15 : 0.12); p.foreR.rotation.set(this.hold ? -0.9 : 0, 0, 0); p.armL.rotation.set(a + 0.05, 0, this.hold ? 0.15 : -0.5); p.foreL.rotation.set(this.hold ? -0.9 : -0.25, 0, 0); p.head.rotation.x = -this.pitch * 0.6; }
     const s = this.hold || this.hp <= 0 ? null : GUNS[this.gun]?.id || null; if (s !== this.gunShown) { this.gunShown = s; R.setGun?.(s); }

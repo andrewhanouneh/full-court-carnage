@@ -104,6 +104,10 @@ export function leagueCfg(v) {
     c.boss = c.work[5];
   }
   if (c.mode >= 17) c.pet = Number.isInteger(v.pet) && v.pet >= 0 && v.pet <= 3 ? v.pet : 0;
+  if(c.mode>=159){
+ c.fusions=Array.isArray(v.fusions)?v.fusions.filter(x=>Number.isInteger(x)&&x>=0&&x<10).slice(0,3):[]
+ c.recipe=Number.isInteger(v.recipe)&&v.recipe>=0&&v.recipe<12?v.recipe:0
+ }
   if(c.mode>=85){c.place=routeFor(c.mode).place;c.boss=24+routeFor(c.mode).boss%6} else if (c.mode >= 65) {
     c.place = [5, 5, 2, 5, 5, 11, 8, 5, 9, 2, 2, 3, 10, 12, 2, 10,5,5,5,5][c.mode - 65];
     c.boss = c.mode >= 74 && c.mode <= 78 ? 24 + c.mode - 74 : 24;

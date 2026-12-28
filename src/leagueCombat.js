@@ -39,7 +39,11 @@ export const Combat = {
         }
         return;
       }
-      u.gun = (u.gun + 1) % 17;
+      if (this.mode === 172 && id === s.why.intern) {
+        u.intern = (u.intern + 1) % 12;
+        return;
+      }
+      u.gun = (u.gun + 1) % (this.mode >= 159 ? 15 : 17);
       u.actionAt = t + 0.12;
       return;
     }
@@ -67,6 +71,8 @@ export const Combat = {
       }
       return;
     }
+    if (this.mode >= 159 && s.why.game === 18 && key === 8 && (p.hp <= 0 || u.recruited))
+      return this.sendHorde(id);
     if (p.hp <= 0) {
       if (m.z && t >= (u.ghost || 0)) {
         u.ghost = t + 3;

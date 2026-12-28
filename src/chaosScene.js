@@ -1,3 +1,5 @@
+import { complaintBoss } from './complaintBoss.js';
+import { strains } from './complaintData.js';
 import { Group } from 'three';
 import { shape, group, mint, red, gold, black, white } from './tour.js';
 import { titan } from './chaosTitans.js';
@@ -6,9 +8,10 @@ import { routeFor, mutants } from './unnecessaryData.js';
 const palette = ['#ff4640', '#fff185', '#79ffde', '#cb70ff', '#22c6ff', '#fe8051'];
 export const ChaosScene = {
   chaosName(boss, i) {
-    return boss ? this.chiefName() : mutants[(i + this.mode) % 15];
+    return boss ? this.chiefName() : (this.mode >= 159 ? strains : mutants)[(i + this.mode) % 15];
   },
   chaosRig(boss, i, deadRig) {
+    if (boss && this.mode >= 159) return complaintBoss(this.s.why.chief);
     if (boss) return titan(this.s.why.chief);
     const n = (i + this.mode) % 15,
       rig = deadRig(i % 12),
@@ -30,6 +33,7 @@ export const ChaosScene = {
   buildChaos() {
     const { world: w, mode: r } = this;
     if ([137, 138, 155, 156].includes(r)) this.buildWrong();
+    if (r >= 159) return this.buildComplaint();
     if (r >= 155) this.buildEncore();
     this.vendor.visible = false;
     const prop = r >= 157 ? this.s.why.chief : routeFor(r).prop,

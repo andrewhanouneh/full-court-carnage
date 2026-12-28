@@ -1,3 +1,4 @@
+import { bosses as newBosses, worlds, guns, rides as comicRides } from './complaintData.js';
 import { weapons, titans, routeFor } from './unnecessaryData.js';
 import { arms, modes, places, rides, mutations, raids, bases, leagueCfg, campaign } from './leagueData.js';
 import { works } from './works.js';
@@ -90,22 +91,31 @@ export function leagueMenu(g, dialog, host) {
     if (c.mode === 4) selectors.ride.value = 0;
     selectors.boss.parentElement.hidden = mode === 'versus' || c.mode >= 85;
     Array.from(selectors.arm.options).forEach((o, i) => {
-      o.hidden = c.mode >= 85 && i >= weapons.length;
-      o.textContent = c.mode >= 85 ? weapons[i] || '' : arms[i];
+      o.hidden = c.mode >= 85 && i >= (c.mode >= 159 ? guns : weapons).length;
+      o.textContent = c.mode >= 85 ? (c.mode >= 159 ? guns : weapons)[i] || '' : arms[i];
     });
-    if (c.mode >= 85 && c.arm >= weapons.length) selectors.arm.value = 0;
+    if (c.mode >= 85 && c.arm >= (c.mode >= 159 ? guns : weapons).length) selectors.arm.value = 0;
+    Array.from(selectors.ride.options).forEach(
+      (o, i) => (o.textContent = (c.mode >= 159 ? comicRides : rides)[i]),
+    );
     selectors.ride.parentElement.hidden = campaign(c) || c.mode === 71;
     editor.update(c);
     hostButton.hidden = host() || c.mode < 17 || mode === 'versus' || c.mode === 60;
     $('lpTitle').textContent =
-      c.mode >= 85
-        ? places[c.place] +
-          ' / ' +
-          (mode === 'zombies' || (c.mode >= 122 && c.mode !== 136) ? titans[routeFor(c.mode).boss] : n)
-        : places[c.place] + '  /  ' + (mode === 'versus' ? rides[c.ride] : raids[c.boss]);
+      c.mode >= 159
+        ? worlds[routeFor(c.mode).theme] + ' / ' + newBosses[routeFor(c.mode).boss]
+        : c.mode >= 85
+          ? places[c.place] +
+            ' / ' +
+            (mode === 'zombies' || (c.mode >= 122 && c.mode !== 136) ? titans[routeFor(c.mode).boss] : n)
+          : places[c.place] + '  /  ' + (mode === 'versus' ? rides[c.ride] : raids[c.boss]);
     const plan = footprint(
       bases[c.place],
-      [155, 156].includes(c.mode) ? 16 : [65, 66, 81, 82, 83, 84, 137, 138].includes(c.mode) ? 15 : c.place,
+      [155, 156, 189, 190].includes(c.mode)
+        ? 16
+        : [65, 66, 81, 82, 83, 84, 137, 138].includes(c.mode)
+          ? 15
+          : c.place,
     );
     const ctx = $('lpMap').getContext('2d');
     const scale = 72 / Math.max(plan.width, -plan.start, plan.end);

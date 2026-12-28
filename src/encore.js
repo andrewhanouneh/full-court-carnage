@@ -193,7 +193,7 @@ export const Encore = {
   },
   buildEncore() {
     this.rain = null;
-    if (!activeCity(this.mode)) return;
+    if (!activeCity(this.mode) && ![189, 190].includes(this.mode)) return;
     this.buildCargo();
     this.boroughs = hubs.map(([x, z], i) => {
       const anchor = group(this.world, x, 0, z);

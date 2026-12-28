@@ -135,7 +135,7 @@ export const Broadcast = {
     const { s, g, t } = this,
       age = t - this.roll;
     const title = this.label();
-    if (this.mode >= 157 && this.sceneCamera(cam, title)) return;
+    if (this.mode >= 157 && this.mode < 159 && this.sceneCamera(cam, title)) return;
     if (
       age < 2.7 &&
       campaign(this.c) &&

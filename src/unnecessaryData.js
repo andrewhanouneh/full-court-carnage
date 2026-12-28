@@ -215,5 +215,7 @@ add(
   0,
   0,
 );
+import { events as complaintEvents } from './complaintData.js';
+routes.push(...complaintEvents);
 export const extension = routes.map((r) => [r.title, r.kind, r.brief]);
 export const routeFor = (mode) => routes[mode - 85];

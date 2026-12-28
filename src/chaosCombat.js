@@ -1,8 +1,10 @@
 import { Vector3 as V } from 'three';
+import { bosses } from './complaintData.js';
 import { titans, mutants } from './unnecessaryData.js';
 const point = (x, y, z) => new V(x, y, z);
 export const ChaosCombat = {
   chiefName() {
+    if (this.mode >= 159) return bosses[this.s.why.chief];
     return titans[this.s.why?.chief] || 'Mayor';
   },
   chaosDamage(d) {
@@ -21,6 +23,7 @@ export const ChaosCombat = {
       u = m.s.players[id],
       k = u.gun,
       q = s.why;
+    if (r >= 159) return this.comicFire(id, i, o, d, stop, targets);
     if (!Number.isInteger(k)) return false;
     if (this.cityLots) this.hitLot(o, d, targets[0]?.aim.distanceTo(o) ?? stop, Math.min(130, power), id);
     power = 110;
@@ -123,6 +126,7 @@ export const ChaosCombat = {
       q = s.why,
       u = m.s.players[id],
       at = p.pos;
+    if (this.mode >= 159) return this.comicEnemy(c, id, p, boss, dist);
     const impact = (extra) => m.emit('impact', { to: id, d: 0, ...extra });
     if (!boss) {
       if (t < c.next || dist > 14 || c.stun > 0) return;
