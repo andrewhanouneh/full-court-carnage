@@ -69,8 +69,8 @@ export const Combat = {
       u.gunAt =
         t +
         [
-          0.8, 0.66, 1.5, 0.85, 0.55, 1.25, 0.1, 0.55, 0.7, 0.5, 0.9, 1.35, 0.75, 0.67, 0.45, 1.25, 0.35, 0.65,
-          0.45, 2.6,
+          0.8, 0.66, 1.5, 0.85, 0.55, 1.25, 0.1, 0.55, 0.7, 0.5, 0.9, 1.35, 0.75, 0.67, 0.45, 1.25, 0.35,
+          0.65, 0.45, 2.6,
         ][gun];
       if (this.mode === 6) u.cash = Math.max(0, u.cash - 5);
       this.fire(id, gun, Number.isInteger(rank) ? Math.min(5, Math.max(0, rank)) : 0);
@@ -88,7 +88,8 @@ export const Combat = {
         return;
       }
       if (s.hp > 0 && p.pos.distanceTo(car) < 5 && s.seats.length < 4) s.seats.push(id);
-      else this.say('Boarding zone', 'Approach the team vehicle • ' + Math.round(p.pos.distanceTo(car)) + ' m');
+      else
+        this.say('Boarding zone', 'Approach the team vehicle • ' + Math.round(p.pos.distanceTo(car)) + ' m');
       return;
     }
     if (key === 7) {
@@ -209,6 +210,7 @@ export const Combat = {
     const stop = m.wild.strike(o, d, r, power),
       targets = this.target(id, o, d, stop + 0.3, [1, 5, 7, 17].includes(i) ? 4 : 0.46);
     const end = targets[0]?.aim || o.clone().addScaledVector(d, Math.min(stop, 14));
+    if (this.mode >= 65 && this.cityLots) this.hitLot(o, d, targets[0]?.aim.distanceTo(o) ?? stop, power, id);
     this.signal('bullet', {
       i,
       a: o.clone().addScaledVector(d, 0.88).toArray(),
@@ -331,6 +333,10 @@ export const Combat = {
         }
         if (t < s.attack) continue;
         s.attack = t + (4.6 - phase * 0.7) * (this.mode === 62 && this.c.work[8] === 1 ? 0.6 : 1);
+        if (i >= 24) {
+          this.catastrophe(i, c, id, p, phase);
+          continue;
+        }
         if (i >= 12) {
           this.issue(i - 12, c, id, p, phase);
           continue;
@@ -364,7 +370,8 @@ export const Combat = {
         if (i === 5)
           for (const [key, a] of m.list) if (a.ground !== false) m.emit('impact', { to: key, snare: 1.6 });
         if (i === 6)
-          for (const [key, a] of m.list) if (a.pos.distanceTo(c.pos) < 7) m.emit('impact', { to: key, lock: 1.3 });
+          for (const [key, a] of m.list)
+            if (a.pos.distanceTo(c.pos) < 7) m.emit('impact', { to: key, lock: 1.3 });
         if (i === 8) c.kick.add(p.pos.clone().sub(c.pos).normalize().multiplyScalar(32));
         if (i === 11) {
           c.yv = 10;

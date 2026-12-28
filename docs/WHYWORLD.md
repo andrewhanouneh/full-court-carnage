@@ -1,6 +1,6 @@
 # WhyWorld
 
-Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 48 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 9. One browser hosts and up to three friends can join. A room lasts while the host stays connected.
+Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 64 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 10. One browser hosts and up to three friends can join. A room lasts while the host stays connected.
 
 ## The milk run
 
@@ -24,3 +24,32 @@ Run a counter, ride an endless elevator, escort the nugget, vary weapons against
 Choose Create. Pick a district, gravity, floor, two weapon effects, a trigger, a response, three raid bosses and a trait. Tap the 35 map squares to place props on the existing court. Use Mode ability for the combined weapon and survive three waves. The 49-character WHY code covers the district and blueprint. Copy it into another player's Workshop or host directly. The editor uses fixed choices. It never runs code from a player.
 
 The twelve storefront concepts are short arcade challenges. The city is a session map with walk-up vendors. The apartment is a customizable trophy display. There are no real-money wagers, account transfers or public publishing of player designs.
+
+## The World Has Gone Wrong
+
+Reload all browsers for room protocol 10. Choose **Wrong City** on the website, or **WhyWorld**, then **Wrong City** in the game. **L** or **Use** activates the selected job. Keep **Mode ability** selected with K. H fires your League weapon. With a controller or a phone use the equivalent labeled controls when available.
+
+### Wrong City and Outbreak
+
+Buy three deeds at $80 each and head to the subway at either end. Stand inside a building and press L to buy, earn wages or rebuild. Owned sites pay the party rent. You keep the collectible deeds in your browser. Ownership and cash reset each match. A side lift launches you onto a roof. The back and side walls block pedestrians. Drive through or shoot the shops with League gear to collapse them.
+
+Approach one of four parked vehicles and use L to steal it. Only one team vehicle is active at once. Use movement to steer, sprint to boost, slide to brake and L to leave. Look for pedestrians before they go home. Repeat encounters and theft can get you chased. Ride the subway before your third deed to cross the map and shake the patrol. Watch out for airborne sofas. Outbreak adds Zombies to the same city.
+
+### Versus
+
+- **Divorce Court** now awards the sofa to a trailing player by court order.
+- **Black Friday** uses L to take the TV from the floor or an opponent. Deliver past your baseline.
+- **Insurance Fraud** pays for a flying collision with a shop. Face it, launch with L and aim for a short flight.
+- **The Floor Is Taxes** rewards time above the street. Press L to jump before the next audit.
+- **Human Bowling** uses L to launch yourself or the nearest player through the pins. Points go to the bowler.
+- **Airline Simulator** puts the host in the cockpit. Hold jump to climb. Passengers brace with L just before turbulence.
+- **Neighborhood Watch** assigns one burglar. Commit four thefts at marked shops or arrest the right suspect with L.
+- **Become the Boss** gives the host armor and a stomp. The rest of the room can aim counterattacks at the boss.
+
+### Dead End
+
+Choose a three-wave chapter or the ten-wave circuit. Press L by the marked survivor for healing and a gun emplacement, or use the cache at (6, 8) for cash and weapon fusion. In the circuit, a cache sends you to the last unvisited district next. Every six kills evolves the party’s weapons. Build barricades with the job selector. L near the center repairs the chicken in Wholesale. After the last wave, reach the helicopter and use L. The ending depends on your rescues.
+
+**Six Degrees of Doom** strings together six raids. Move or fire to skip an introduction. Change guns against the Algorithm. All six bosses are also in the Workshop. Optional highlights have a half-speed replay button.
+
+The portal reads the current browser’s profile. Winning the featured event grants a weekly 200 XP bonus. To exchange a design, share a 49-character Workshop code directly. Loading one opens the editor for inspection. There is no public user directory, cloud account or automatic publication.

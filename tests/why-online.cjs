@@ -57,13 +57,24 @@ const assert = require('node:assert/strict');
       clients.push(p);
     }
     const all = (f) => Promise.all(clients.map(f));
-    for (const mode of Array.from({ length: 48 }, (_, i) => i + 17).filter(
+    for (const mode of Array.from({ length: 64 }, (_, i) => i + 17).filter(
       (n) => n >= +(process.env.START || 17),
     )) {
       await host.evaluate((mode) => {
         const g = __FCC;
         if (g.state === 'play') g.gameOver(true);
-        const kind = mode >= 52 && mode !== 63 ? 'zombies' : mode >= 42 && mode <= 51 ? 'versus' : 'coop';
+        const kind =
+          mode >= 65
+            ? mode === 66 || (mode >= 74 && mode <= 79)
+              ? 'zombies'
+              : mode >= 67 && mode <= 73
+                ? 'versus'
+                : 'coop'
+            : mode >= 52 && mode !== 63
+              ? 'zombies'
+              : mode >= 42 && mode <= 51
+                ? 'versus'
+                : 'coop';
         g.tourConfig = {
           league: {
             mode,
@@ -106,9 +117,44 @@ const assert = require('node:assert/strict');
         );
         await guest.evaluate(() => __FCC.mad.apoc.send(8));
         await host.waitForFunction(() => __FCC.mad.s.players[1].actionAt > 0);
-        console.log(await host.evaluate(() => [__FCC.mad.apoc.s.why.task, __FCC.net.mates.get(1).pos.toArray()]));
+        console.log(
+          await host.evaluate(() => [__FCC.mad.apoc.s.why.task, __FCC.net.mates.get(1).pos.toArray()]),
+        );
         await all((p) => p.waitForFunction(() => __FCC.mad.apoc.s.why.task === 28));
       }
+      if (mode === 65 || mode === 66) {
+        await host.evaluate(() => {
+          const a = __FCC.mad.apoc;
+          a.smash(0, 130);
+          __FCC.player.pos.set(-5, 0, -9);
+          a.wrongAction(0, 0);
+        });
+        await all((p) =>
+          p.waitForFunction(() => {
+            const a = __FCC.mad.apoc;
+            return a.s.why.lost.includes(0) && a.s.why.car === 0 && a.s.seats.includes(0);
+          }),
+        );
+      }
+      if (mode === 79) {
+        await host.evaluate(() => {
+          const a = __FCC.mad.apoc;
+          a.s.why.choice = 2;
+          a.wrongRound(3);
+          a.wrongRound(4);
+          const g = __FCC;
+          g.z.wait = 100;
+          g.boss = g.spawn('boss', g.player.pos.clone().set(0, 0, -8));
+          g.boss.hp = g.boss.max * 0.2;
+        });
+        await all((p) =>
+          p.waitForFunction(
+            () =>
+              __FCC.mad.apoc.s.why.stop === 4 && __FCC.boss?.variant === 228 && __FCC.mad.apoc.s.phase === 2,
+          ),
+        );
+      }
+      if (mode === 73) await all((p) => p.waitForFunction(() => !!__FCC.mad.apoc.avatarBoss));
       if (mode === 62)
         await all((p) => p.waitForFunction(() => __FCC.mad.apoc.s.objects.some((x) => x.kind === 'fence')));
       if (mode === 53) {
@@ -126,10 +172,67 @@ const assert = require('node:assert/strict');
           g.boss.hp = g.boss.max * 0.18;
           g.mad.apoc.s.attack = 0;
         });
-        await all((p) => p.waitForFunction(() => __FCC.boss?.variant === 216 && __FCC.mad.apoc.s.phase === 2));
+        await all((p) =>
+          p.waitForFunction(() => __FCC.boss?.variant === 216 && __FCC.mad.apoc.s.phase === 2),
+        );
       }
       await guest.evaluate(() => __FCC.mad.apoc.send(8));
       await host.waitForFunction(() => __FCC.mad.s.players[1].actionAt > 0);
+      if (mode >= 67 && mode <= 73) {
+        const result = await host.evaluate((mode) => {
+          const m = __FCC.mad,
+            a = m.apoc,
+            q = a.s.why,
+            h = m.s.players[0],
+            p = __FCC.player;
+          m.s.t += 1;
+          if (mode === 67) {
+            q.carrier = -1;
+            q.next = 0;
+            p.pos.set(0, 0, 0);
+          }
+          if (mode === 72) {
+            q.suspect = 0;
+            p.pos.set(q.x, 0, q.z);
+          }
+          a.wrongAction(0, 0);
+          if (mode === 68) {
+            p.pos.set(-13, 0, -14);
+            a.wrongTick(0.02);
+          }
+          if (mode === 70) {
+            h.flight = m.t + 1;
+            h.bowler = 0;
+            p.pos.copy(a.bowls[0].position);
+            a.wrongTick(0.02);
+          }
+          return [
+            q.carrier === 0,
+            h.points >= 3,
+            p.vel.y > 0,
+            q.pins > 0,
+            q.braced[0] > m.t,
+            q.n === 1,
+            h.useAt > m.t + 2,
+          ][mode - 67];
+        }, mode);
+        assert.ok(result, 'Versus action ' + mode);
+      }
+      if (mode === 65 || mode === 66) {
+        await host.evaluate(() => {
+          const g = __FCC,
+            a = g.mad.apoc;
+          a.s.seats = [];
+          a.s.why.owned = [1, 2, 3];
+          g.player.pos.set(0, 0, 18);
+          a.wrongAction(0, 0);
+        });
+        await all((p) =>
+          p.waitForFunction(
+            () => __FCC.state === 'over' && __FCC.mad.won && __FCC.mad.winner.includes('tycoon'),
+          ),
+        );
+      }
       if (mode === 49) await all((p) => p.waitForFunction(() => __FCC.mad.apoc.s.why.bid > 0));
       console.log('room', mode, clients.length);
     }

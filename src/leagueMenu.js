@@ -40,7 +40,10 @@ export function leagueMenu(g, dialog, host) {
  <details><summary id="lpStats"></summary><p id="lpShelf"></p><div class="row" id="lpPerks"></div><div class="mdFields" id="lpStyle"></div></details>`;
   dialog.append(tab, classic, panel);
   const fields = {
-    mode: ['Series', modes.map(([n, m]) => (m === 'versus' ? 'PVP' : m === 'match' ? 'CO-OP' : 'Z') + ' / ' + n)],
+    mode: [
+      'Series',
+      modes.map(([n, m]) => (m === 'versus' ? 'PVP' : m === 'match' ? 'CO-OP' : 'Z') + ' / ' + n),
+    ],
     place: ['World', places],
     boss: ['Raid', raids],
     ride: ['Vehicle', rides],
@@ -60,7 +63,11 @@ export function leagueMenu(g, dialog, host) {
     items.forEach((x, i) => el.add(new Option(x, i)));
     row.append(el);
     $(
-      ['mode', 'place'].includes(k) ? 'lpTop' : ['skin', 'avatar', 'voice'].includes(k) ? 'lpStyle' : 'lpLoad',
+      ['mode', 'place'].includes(k)
+        ? 'lpTop'
+        : ['skin', 'avatar', 'voice'].includes(k)
+          ? 'lpStyle'
+          : 'lpLoad',
     ).append(row);
   }
   selectors.rate.value = 2;
@@ -74,16 +81,18 @@ export function leagueMenu(g, dialog, host) {
   function refresh() {
     const c = values().league,
       [n, mode, hint] = modes[c.mode];
-    for (const k of ['place', 'boss']) {
-      selectors[k].disabled = campaign(c);
-      if (campaign(c)) selectors[k].value = c[k];
+    for (const k of ['place', 'boss', 'ride']) {
+      selectors[k].disabled =
+        campaign(c) || (c.mode >= 65 && (k === 'place' || k === 'boss' || (k === 'ride' && c.mode === 71)));
+      if (selectors[k].disabled) selectors[k].value = c[k];
     }
     if (c.mode === 4) selectors.ride.value = 0;
     selectors.boss.parentElement.hidden = mode === 'versus';
-    selectors.ride.parentElement.hidden = campaign(c);
+    selectors.ride.parentElement.hidden = campaign(c) || c.mode === 71;
     editor.update(c);
     hostButton.hidden = host() || c.mode < 17 || mode === 'versus' || c.mode === 60;
-    $('lpTitle').textContent = places[c.place] + '  /  ' + (mode === 'versus' ? rides[c.ride] : raids[c.boss]);
+    $('lpTitle').textContent =
+      places[c.place] + '  /  ' + (mode === 'versus' ? rides[c.ride] : raids[c.boss]);
     const plan = footprint(bases[c.place], c.place);
     const ctx = $('lpMap').getContext('2d');
     const scale = 72 / Math.max(plan.width, -plan.start, plan.end);
@@ -152,7 +161,8 @@ export function leagueMenu(g, dialog, host) {
     title.textContent = on ? 'Apocalypse League' : 'Absolute Madness';
     tab.textContent = on ? 'Back to Absolute Madness' : 'Play Apocalypse League';
     if (on) {
-      if (g.tourConfig?.league) for (const [k, s] of Object.entries(selectors)) s.value = g.tourConfig.league[k];
+      if (g.tourConfig?.league)
+        for (const [k, s] of Object.entries(selectors)) s.value = g.tourConfig.league[k];
       refresh();
     }
     dialog.scrollTop = 0;

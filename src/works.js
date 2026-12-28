@@ -18,6 +18,9 @@ export function works(g, panel, selectors, stats, refresh) {
     return b;
   }
   for (const [name, r] of [
+    ['Wrong City', 65],
+    ['Dead End', 79],
+    ['Titans', 80],
     ['City', 17],
     ['Olympics', 63],
     ['PVP', 42],
@@ -121,9 +124,9 @@ export function works(g, panel, selectors, stats, refresh) {
     for (let i = 0; i < 3; i++) {
       paint(300, 59 + i * 60, 330, 6, '#ffdcaa');
     }
-    stats.cups.slice(0, 24).forEach((n, i) => {
-      const x = 312 + (i % 8) * 40,
-        y = 23 + Math.floor(i / 8) * 60;
+    stats.cups.slice(0, 30).forEach((n, i) => {
+      const x = 312 + (i % 10) * 32,
+        y = 23 + Math.floor(i / 10) * 60;
       paint(x, y, 24, 17, '#ffbf27');
       paint(x + 10, y + 17, 5, 14, '#ffdf50');
       paint(x + 3, y + 30, 20, 6, '#ef8834');
@@ -164,7 +167,7 @@ export function works(g, panel, selectors, stats, refresh) {
       pets[stats.pet || 0] +
       ' • ' +
       stats.cups.length +
-      '/24 trophies • 20 XP earns a ticket';
+      '/30 trophies • 20 XP earns a ticket';
   }
   $('flat').ontoggle = apartment;
   sync(false);

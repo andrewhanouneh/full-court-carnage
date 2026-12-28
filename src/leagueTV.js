@@ -1,7 +1,8 @@
 import { bossScore } from './score.js';
 import original from './voices.json';
 import bonus from './bonus.json';
-const voices=original.concat(bonus);
+import wrong from './wrongVoices.json';
+const voices = original.concat(bonus, wrong);
 import { campaign, chapters, missions, raids } from './leagueData.js';
 const cache = new WeakMap();
 export const Broadcast = {
@@ -33,7 +34,7 @@ export const Broadcast = {
       const src = (this.spoken = ctx.createBufferSource()),
         gain = ctx.createGain();
       src.buffer = clip;
-      src.playbackRate.value = [1.06, 0.9, 0.92, 1.14, 0.71, 1, 0.82, 1, 0.83, 0.78, 1, 1.24][i%12];
+      src.playbackRate.value = [1.06, 0.9, 0.92, 1.14, 0.71, 1, 0.82, 1, 0.83, 0.78, 1, 1.24][i % 12];
       gain.gain.value = 0.64;
       src.connect(gain).connect(sfxBus);
       if ([1, 4, 6, 8, 9].includes(i)) {
@@ -76,7 +77,12 @@ export const Broadcast = {
     const { s, g, t } = this,
       age = t - this.roll;
     const title = this.label();
-    if (age < 2.7 && campaign(this.c) && !g.save.calm && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      age < 2.7 &&
+      campaign(this.c) &&
+      !g.save.calm &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
       if (
         g.input.move().some((n) => Math.abs(n) > 0.08) ||
         g.input.down('fire') ||
@@ -97,6 +103,47 @@ export const Broadcast = {
           chapters[s.chapter].toUpperCase() +
           '   ·   ' +
           missions[s.chapter];
+        return;
+      }
+    }
+    if (
+      t - this.express < 1.7 &&
+      this.metro &&
+      !g.save.calm &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      const z = 14 - 16 * (t - this.express);
+      this.metro.visible = true;
+      this.metroCar.position.z = z;
+      cam.position.set(3, -16, z + 4);
+      cam.lookAt(0, -17, z - 2);
+      cam.updateMatrixWorld();
+      title.hidden = false;
+      title.textContent = 'EXPRESS   /   HEAT CLEARED';
+      return;
+    }
+    if (this.metro) this.metro.visible = false;
+    if (this.adUntil > t) {
+      title.hidden = false;
+      title.textContent = '[ × ]  FREE MOON  •  Skip in ' + Math.ceil(this.adUntil - t) + '  [ × ]';
+      return;
+    }
+    if (
+      t - this.intro < 1.7 &&
+      g.boss &&
+      !g.boss.dead &&
+      !g.save.calm &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      if (g.input.down('fire') || g.input.down('bonus') || g.input.move().some(Boolean)) this.intro = -20;
+      else {
+        const c = g.boss.pos,
+          u = t - this.intro;
+        cam.position.set(c.x + 4 - 3 * u, c.y + 1.3 + u, c.z + 7 - u);
+        cam.lookAt(c.x, c.y + 1.8, c.z);
+        cam.updateMatrixWorld();
+        title.hidden = false;
+        title.textContent = raids[s.raid] || 'Incoming';
         return;
       }
     }

@@ -133,6 +133,26 @@ export class League {
       if (e.chicken) model.scale.setScalar(0.42);
       this.m.objects.push({ m: model, a, b, i: -1, age: 0 });
     }
+    if (e.op === 'train') {
+      this.express = this.t;
+      g.audio.sfx('whistle');
+    }
+    if (e.op === 'deed') {
+      a.properties ??= [];
+      if (!a.properties.includes(e.i)) {
+        a.properties.push(e.i);
+        this.award(
+          'Landlord • ' + ['Showroom', 'Supermart', 'Boatyard', 'Laboratory', 'Apartment', 'Transit'][e.i],
+          50,
+        );
+      }
+    }
+    if (e.op === 'ad') this.adUntil = this.t + 1.6;
+    if (e.op === 'crater') {
+      this.fallAt = this.t;
+      g.shake(0.6);
+      g.audio.sfx('explosion');
+    }
     if (e.op === 'line') this.line(e.i, e.phase);
     if (e.op === 'loot') {
       const d = Math.floor(Date.now() / 86400000),
@@ -169,12 +189,20 @@ export class League {
       this.award(null, 3);
     }
 
-    if (e.op === 'honor') this.award(e.title);
+    if (e.op === 'honor') {
+      this.award(e.title);
+      const week = Math.floor(Date.now() / 604800000);
+      if (this.mode === [79, 80, 65, 74, 66, 78][week % 6] && a.spotlight !== week) {
+        a.spotlight = week;
+        this.award('Weekly headliner', 200);
+      }
+    }
     if (e.op === 'heal') g.player.hp = Math.min(g.player.max, g.player.hp + e.n);
     if (e.op === 'turn') g.player.yaw += Math.PI;
     if (e.op === 'lift') g.player.vel.y = e.v;
     if (e.op === 'raid') {
       this.line(e.i, 0);
+      if (e.i >= 24) this.intro = this.t;
       g.audio.sfx('laugh', { rate: 0.5 + e.i * 0.09 });
       this.m.record(raids[e.i]);
       g.shake(0.28);
@@ -185,6 +213,7 @@ export class League {
     }
   }
   raidRound(n) {
+    if (this.mode >= 74 && this.mode <= 79) return this.mode === 79 ? n % 2 === 0 : n === 3;
     return this.mode === 62 || campaign(this.c) || n === 1 || n % 3 === 0;
   }
   round(n) {
@@ -262,13 +291,14 @@ export class League {
     const b = c.type === 'boss',
       s = this.s;
     if (b) {
-      const index = campaign(this.c)
-        ? s.boss
-        : this.mode === 62
-          ? this.c.work[5 + (((this.g.z?.round || 1) - 1) % 3)]
-          : isTown(this.mode)
-            ? s.boss
-            : Math.floor(s.boss / 12) * 12 + ((s.boss + Math.floor((this.g.z?.round || 1) / 3)) % 12);
+      const index =
+        this.mode >= 65 || s.boss >= 24 || campaign(this.c)
+          ? s.boss
+          : this.mode === 62
+            ? this.c.work[5 + (((this.g.z?.round || 1) - 1) % 3)]
+            : isTown(this.mode)
+              ? s.boss
+              : Math.floor(s.boss / 12) * 12 + ((s.boss + Math.floor((this.g.z?.round || 1) / 3)) % 12);
       this.dress(c, 200 + index);
       s.raid = index;
       s.attack = this.t + 4;
@@ -331,6 +361,13 @@ export class League {
   }
   damage(c, d, o) {
     if (c.mate) return d;
+    if (c.variant === 227 && this.m.host) {
+      const k = o.leagueArm ?? o.gid ?? 'basic';
+      const a = this.s;
+      a.repeat = a.pattern === k ? Math.min(6, a.repeat + 1) : 0;
+      a.pattern = k;
+      d /= 1 + a.repeat * 0.45;
+    }
     if (this.mode === 55) d /= 1 + Math.min(3, (this.s.why.resist[o.leagueArm ?? o.gid ?? -1] || 0) * 0.25);
     if (this.mode === 62 && c.variant >= 200 && this.c.work[8] === 2) d *= 0.65;
     if (c.variant >= 200 && this.s.armor > 0) {
