@@ -202,7 +202,12 @@ export const City = {
             ? Math.min(6, t * 0.04)
             : Math.max(-0.6, Math.sin(t * 0.5) * 1.4)
           : -10;
-    if (!(this.mode >= 74 && this.mode <= 79 && s.why?.stop === 2) && s.why?.task !== 20)
+    if (
+      this.mode !== 88 &&
+      this.mode !== 98 &&
+      !(this.mode >= 74 && this.mode <= 79 && s.why?.stop === 2) &&
+      s.why?.task !== 20
+    )
       this.water.position.y = flood - 0.25;
     if (flood > 0 && p.pos.y < flood - 0.08 && t > (this.burn || 0)) {
       this.burn = t + 1;
@@ -312,6 +317,8 @@ export const City = {
   },
   hurt(d, by) {
     if (this.mode === 73 && this.m.id === 0) d *= 0.32;
+    if (this.mode >= 85) d = this.chaosDamage(d);
+    if (this.mode === 153 && this.s.why.crown === this.m.id) d *= 0.44;
     if (this.mode === 44 && this.s.why.owner === this.m.id) d *= 0.48;
     if (this.mode === 60 && this.m.host && this.g.net.on) return 0;
     if (this.has(13) && this.me.loan > this.t) return 0;
@@ -362,6 +369,23 @@ export const City = {
     if (this.mode === 6 && u.cash > 250) this.signal('honor', { to: id, title: 'Financially Irresponsible' });
   },
   death(id, by) {
+    if (this.mode >= 85 && this.m.s.players[id]) {
+      const q = this.s.why,
+        v = this.m.s.players[id],
+        killer = this.m.s.players[by];
+      v.knocked = true;
+      if (v.insurance && killer && id !== by) {
+        v.cash += 40;
+        v.insurance--;
+      }
+      if (this.mode === 153 && id !== by && killer) {
+        if (q.crown === id) {
+          q.crown = by;
+          this.say('Moon transfer', 'P' + (by + 1) + ' is Kevin');
+        }
+        if (by === q.crown && ++killer.crowns >= 5) return this.finish('Kevin keeps the moon', by);
+      }
+    }
     if (this.mode >= 17) this.whyDeath(id, by);
     const s = this.s;
     if (s.owner === id && this.m.s.players[by]) s.owner = by;

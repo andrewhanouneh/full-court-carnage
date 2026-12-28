@@ -1,3 +1,5 @@
+import { oddGear } from './oddGear.js';
+import { weapons } from './unnecessaryData.js';
 import { specials } from './garage.js';
 import { WorldTour } from './why.js';
 import { attacks, isTown } from './whyData.js';
@@ -153,7 +155,8 @@ export class League {
       g.shake(0.6);
       g.audio.sfx('explosion');
     }
-    if (e.op === 'line') this.line(e.i, e.phase);
+    if (e.op === 'radio') this.radioLine(e.i);
+    if (e.op === 'line' && this.mode < 85) this.line(e.i, e.phase);
     if (e.op === 'loot') {
       const d = Math.floor(Date.now() / 86400000),
         w = Math.floor(d / 7);
@@ -201,10 +204,11 @@ export class League {
     if (e.op === 'turn') g.player.yaw += Math.PI;
     if (e.op === 'lift') g.player.vel.y = e.v;
     if (e.op === 'raid') {
-      this.line(e.i, 0);
+      if (this.mode >= 85) this.radioLine(16 + (this.s.why.chief % 20));
+      else this.line(e.i, 0);
       if (e.i >= 24) this.intro = this.t;
       g.audio.sfx('laugh', { rate: 0.5 + e.i * 0.09 });
-      this.m.record(raids[e.i]);
+      this.m.record(this.mode >= 85 ? this.chiefName() : raids[e.i]);
       g.shake(0.28);
     }
     if (e.op === 'flash') {
@@ -213,6 +217,7 @@ export class League {
     }
   }
   raidRound(n) {
+    if (this.mode >= 85) return n === 3;
     if (this.mode >= 74 && this.mode <= 79) return this.mode === 79 ? n % 2 === 0 : n === 3;
     return this.mode === 62 || campaign(this.c) || n === 1 || n % 3 === 0;
   }
@@ -307,7 +312,7 @@ export class League {
       c.hp = c.max = Math.round((620 + 85 * s.chapter) * (0.66 + 0.34 * this.g.np()));
       this.signal('raid', { i: index });
       this.say(
-        raids[index],
+        this.mode >= 85 ? this.chiefName() : raids[index],
         [
           'Cookie storm',
           'Standing ovation',
@@ -323,16 +328,17 @@ export class League {
           'Wheel overload',
         ][index] || attacks[index - 12],
       );
-    } else this.dress(c, 30 + (this.serial++ % 12));
+    } else this.dress(c, 30 + (this.serial++ % (this.mode >= 85 ? 15 : 12)));
   }
   dress(c, v) {
     if (c.lgModel) return;
     const boss = v >= 200,
       i = v - (boss ? 200 : 30);
-    if (!(boss ? raids : dead)[i]) return;
+    if (!(boss ? raids : dead)[i] && !(this.mode >= 85 && !boss && i >= 12 && i < 15)) return;
     c.variant = v;
-    c.d = { ...c.d, name: (boss ? raids : dead)[i] };
-    const model = (c.lgModel = boss ? raidRig(i) : deadRig(i));
+    c.d = { ...c.d, name: this.mode >= 85 ? this.chaosName(boss, i) : (boss ? raids : dead)[i] };
+    const model = (c.lgModel =
+      this.mode >= 85 ? this.chaosRig(boss, i, deadRig) : boss ? raidRig(i) : deadRig(i));
     if (boss) {
       const original = c.c.root.children.slice();
       for (const part of original) part.visible = false;
@@ -396,7 +402,7 @@ export class League {
       this.signal('loot', { to: boss == null ? id : undefined, arm: o.leagueArm, boss });
     }
     if (boss != null) {
-      this.m.record(raids[boss] + ' defeated');
+      this.m.record((this.mode >= 85 ? this.chiefName() : raids[boss]) + ' defeated');
       this.signal('flash', { pos: c.pos.toArray(), r: 6, color: '#ffbb38' });
       this.signal('line', { i: boss, phase: 3 });
       s.raid = -1;
@@ -422,9 +428,16 @@ export class League {
       campaign(this.c) ? s.chapter + 1 + '/12 ' + chapters[s.chapter] : modes[this.mode][0],
       campaign(this.c) && !s.bonus ? '★ ' + missions[s.chapter] : '',
       boss
-        ? raids[s.raid] + ' • P' + (1 + s.phase) + ' • ' + s.armor + ' armor'
+        ? (this.mode >= 85 ? this.chiefName() : raids[s.raid]) +
+          ' • P' +
+          (1 + s.phase) +
+          ' • ' +
+          s.armor +
+          ' armor'
         : places[s.place] + ' • ' + (m.pvp ? u.points + ' pts' : s.rescued + ' saved'),
-      'H ' + arms[this.arm] + (u.fused != null ? ' + ' + arms[u.fused] : '') + ' • J next',
+      this.mode >= 85
+        ? 'H ' + weapons[u.gun] + ' • J next'
+        : 'H ' + arms[this.arm] + (u.fused != null ? ' + ' + arms[u.fused] : '') + ' • J next',
       '$' +
         u.cash +
         ' • K / L ' +
@@ -436,11 +449,13 @@ export class League {
             : '') +
         (this.job === 5 ? ' • ' + mutations[this.arm % 18] : ''),
       car
-        ? s.why?.fleet?this.carLabel(m.id):rides[s.mount] +
-          ' ' +
-          s.hp +
-          ' HP • ' +
-          ['Driver', 'Gunner', 'Gunner', 'Mechanic'][s.seats.indexOf(m.id)]
+        ? s.why?.fleet
+          ? this.carLabel(m.id)
+          : rides[s.mount] +
+            ' ' +
+            s.hp +
+            ' HP • ' +
+            ['Driver', 'Gunner', 'Gunner', 'Mechanic'][s.seats.indexOf(m.id)]
         : u.boost.map((i) => mutations[i]).join(' + '),
       s.until > this.t ? disasters[s.event] : this.t < 9 && !this.g.input.touch ? modes[this.mode][2] : '',
     ]
@@ -458,10 +473,12 @@ export class League {
       this.started = true;
       UI.banner(campaign(this.c) ? chapters[0] : places[s.place], modes[this.mode][2], 'teal', 3.5);
     }
-    if (this.arm !== this.shown) {
-      this.shown = this.arm;
+    const renderArm = this.mode >= 85 ? this.me.gun : this.arm;
+    if (renderArm !== this.shown) {
+      this.shown = renderArm;
       this.arms.clear();
-      makeArm(this.arms, this.arm, this.c.skin);
+      if (this.mode >= 85) oddGear(this.arms, renderArm);
+      else makeArm(this.arms, this.arm, this.c.skin);
     }
     this.arms.visible = g.player.hp > 0 && I.down('bonus') && !g.dunk;
     if (this.arms.visible) {
@@ -471,10 +488,13 @@ export class League {
       this.arms.rotation.set(kick, 0.17, 0.02 * Math.sin(t * 4));
     }
     if (I.hit('job')) this.job = (this.job + 1) % jobs.length;
-    if (I.hit('change')) this.arm = (this.arm + 1) % 20;
+    if (I.hit('change')) {
+      if (this.mode >= 85) this.send(15);
+      else this.arm = (this.arm + 1) % 20;
+    }
     if (I.hit('act')) this.send(this.job >= 11 ? this.job + 2 : this.job);
     if (I.down('bonus') && !g.dunk && t > this.next) {
-      this.next = t + (this.arm === 6 ? 0.11 : 0.34);
+      this.next = t + (this.mode >= 85 ? 0.28 : this.arm === 6 ? 0.11 : 0.34);
       this.send(11);
       g.audio.sfx(this.arm === 16 ? 'honk' : 'dunk', { rate: 1.1 + this.arm * 0.03 });
     }

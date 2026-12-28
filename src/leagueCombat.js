@@ -25,12 +25,17 @@ export const Combat = {
       !p ||
       !Number.isInteger(key) ||
       key < 0 ||
-      key > 14 ||
+      key > (this.mode >= 85 ? 15 : 14) ||
       !Number.isInteger(arm) ||
       !arms[arm] ||
       t < (u.actionAt || 0)
     )
       return;
+    if (key === 15) {
+      u.gun = (u.gun + 1) % 17;
+      u.actionAt = t + 0.12;
+      return;
+    }
     if (key === 13) {
       if (!this.c.rate && this.mode !== 13) {
         this.say('Disasters off', 'Enable chaos in setup');
@@ -46,6 +51,15 @@ export const Combat = {
       if (this.mode === 6) u.cash = Math.max(0, u.cash - 3);
       return;
     }
+    if (this.mode === 154 && p.hp <= 0) {
+      if (key === 8 && t >= (u.haunt || 0) && g.clowns.length < 25 && !s.why.clear) {
+        u.haunt = t + 6;
+        s.why.recruits++;
+        g.spawn('runner', p.pos.clone().add(new V(1, 0, 1)));
+        this.say('New recruit', 'Courtesy of P' + (id + 1));
+      }
+      return;
+    }
     if (p.hp <= 0) {
       if (m.z && t >= (u.ghost || 0)) {
         u.ghost = t + 3;
@@ -59,7 +73,7 @@ export const Combat = {
     if (key === 11) {
       if (u.mute > t) return;
       if (t < (u.gunAt || 0) || (this.mode === 4 && id === 0)) return;
-      const seat = s.why?.fleet?-1:s.seats.indexOf(id);
+      const seat = s.why?.fleet ? -1 : s.seats.indexOf(id);
       if (seat === 3) {
         u.gunAt = t + 0.35;
         s.hp = Math.min(500, s.hp + 18);
@@ -67,11 +81,13 @@ export const Combat = {
       }
       const gun = this.mode === 6 && u.cash <= 0 ? 18 : seat === 2 ? 6 : seat === 1 ? 0 : arm;
       u.gunAt =
-        t +
-        [
-          0.8, 0.66, 1.5, 0.85, 0.55, 1.25, 0.1, 0.55, 0.7, 0.5, 0.9, 1.35, 0.75, 0.67, 0.45, 1.25, 0.35,
-          0.65, 0.45, 2.6,
-        ][gun];
+        this.mode >= 85
+          ? t + ([2, 3, 6, 10, 15].includes(u.gun) ? 0.68 : 0.28)
+          : t +
+            [
+              0.8, 0.66, 1.5, 0.85, 0.55, 1.25, 0.1, 0.55, 0.7, 0.5, 0.9, 1.35, 0.75, 0.67, 0.45, 1.25, 0.35,
+              0.65, 0.45, 2.6,
+            ][gun];
       if (this.mode === 6) u.cash = Math.max(0, u.cash - 5);
       this.fire(id, gun, Number.isInteger(rank) ? Math.min(5, Math.max(0, rank)) : 0);
       if (u.fused != null && u.fused !== gun && this.mode !== 6) this.fire(id, u.fused, 0);
@@ -82,7 +98,7 @@ export const Combat = {
       return;
     }
     const car = new V(...s.ride);
-    if(key===0&&s.why?.fleet)return this.boardFleet(id);
+    if (key === 0 && s.why?.fleet) return this.boardFleet(id);
     if (key === 0) {
       if (s.seats.includes(id)) {
         s.seats = s.seats.filter((k) => k !== id);
@@ -210,6 +226,7 @@ export const Combat = {
       (1 + rank * 0.13 + this.stats.skills[0] * 0.04);
     const stop = m.wild.strike(o, d, r, power),
       targets = this.target(id, o, d, stop + 0.3, [1, 5, 7, 17].includes(i) ? 4 : 0.46);
+    if (this.mode >= 85 && this.chaosFire(id, i, o, d, stop, targets, power)) return;
     const end = targets[0]?.aim || o.clone().addScaledVector(d, Math.min(stop, 14));
     if (this.mode >= 65 && this.cityLots) this.hitLot(o, d, targets[0]?.aim.distanceTo(o) ?? stop, power, id);
     this.signal('bullet', {
@@ -323,6 +340,10 @@ export const Combat = {
       const [id, p] = target,
         dist = p.pos.distanceTo(c.pos),
         u = m.s.players[id];
+      if (this.mode >= 85) {
+        this.chaosEnemy(c, id, p, b, dist);
+        continue;
+      }
       if (b) {
         const phase = c.hp < c.max * 0.32 ? 2 : c.hp < c.max * 0.68 ? 1 : 0;
         if (s.phase !== phase) {

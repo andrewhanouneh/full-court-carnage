@@ -1,3 +1,4 @@
+import {weapons} from './unnecessaryData.js';
 import { booth } from './snapshot.js'
 import { leagueMenu,settingsLeague } from './leagueMenu.js'
 import { modes,places,arms } from './leagueData.js'
@@ -171,7 +172,7 @@ export function lobby(g) {
   $('mdRoom').hidden = !g.net.host;
   const cfg = g.tourConfig;
   const l=cfg?.league;
-  $('mdRoomLabel').textContent = l ? modes[l.mode][0]+' • '+places[l.place]+' • '+arms[l.arm] : cfg
+  $('mdRoomLabel').textContent = l ? modes[l.mode][0]+' • '+places[l.place]+' • '+(l.mode>=85?weapons:arms)[l.arm] : cfg
     ? games[cfg.rule][0] + ' • ' + venues[cfg.map][0] + ' • ' + gear[cfg.weapon]
     : '';
 }

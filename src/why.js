@@ -4,6 +4,7 @@ import { modes, bases, places, arms } from './leagueData.js';
 import { isTown, rideFor, attacks } from './whyData.js';
 import { prize } from './prize.js';
 import { town } from './town.js';
+import { Chaos } from './chaos.js';
 import { Wrong } from './wrong.js';
 import { Rivals } from './rivals.js';
 const gates = [
@@ -33,6 +34,7 @@ const open = (p) => Math.abs(p.x) > 6.2 && Math.abs(p.x) < 14 && Math.abs(p.z) <
 export const WorldTour = {
   ...Rivals,
   ...Wrong,
+  ...Chaos,
   openWorld() {
     const { s, mode: r, m } = this;
     this.job = 8;
@@ -60,7 +62,8 @@ export const WorldTour = {
       stage: 0,
     };
     for (const u of Object.values(m.s.players)) Object.assign(u, { tech: 0, spin: 0, streak: 0 });
-    if (r >= 65) this.startWrong();
+    if (r >= 85) this.openChaos();
+    else if (r >= 65) this.startWrong();
     this.history = [];
     this.observed = new Map();
   },
@@ -88,7 +91,8 @@ export const WorldTour = {
     this.pins.visible = false;
     this.pickups = new Map();
     this.helpers = [];
-    if (this.mode >= 65) this.buildWrong();
+    if (this.mode >= 85) this.buildChaos();
+    else if (this.mode >= 65) this.buildWrong();
     if (isTown(this.mode))
       for (let i = 0; i < 12; i++) {
         const citizen = group(w, i < 6 ? -7 : 7, 0, -15 + (i % 6) * 6);
@@ -190,6 +194,7 @@ export const WorldTour = {
     }
   },
   whyHud() {
+    if (this.mode >= 85) return this.chaosHUD();
     if (this.mode >= 65) return this.wrongHud();
     const { s, m, t, g, mode: r } = this,
       q = s.why,
@@ -295,6 +300,7 @@ export const WorldTour = {
       k = q.task;
     if (t < (u.useAt || 0)) return;
     u.useAt = t + 0.5;
+    if (this.mode >= 85) return this.chaosUse(id, arm);
     if (this.mode >= 65) return this.wrongAction(id, arm);
     if (isTown(this.mode) && !k) {
       const choice = 18 + shop(p.pos);
@@ -324,6 +330,7 @@ export const WorldTour = {
     } else this.signal('lift', { to: id, v: 12 });
   },
   whyRound(n) {
+    if (this.mode >= 85) return this.chaosRound(n);
     if (this.mode >= 65) return this.wrongRound(n);
     const { s, m, mode: r } = this;
     if (r === 53 && n > 1) {
@@ -351,6 +358,7 @@ export const WorldTour = {
     if (this.mode === 62) this.scripted(3);
   },
   whyKill(c, o, id, boss) {
+    if (this.mode >= 85) return this.chaosKill(c, id, boss);
     if (this.mode >= 65) return this.wrongKill(c, o, id, boss);
     const { s, mode: r } = this,
       q = s.why;
@@ -373,6 +381,7 @@ export const WorldTour = {
       p = g.player,
       k = q.task;
     this.showGoal();
+    if (r >= 85) return this.chaosTick(dt);
     if (r >= 65) return this.wrongTick(dt);
     if (isTown(r) && !k && !q.stage && open(p.pos)) {
       const n = shop(p.pos);
