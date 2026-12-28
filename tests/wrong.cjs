@@ -104,6 +104,12 @@ const { chromium } = require('playwright-core'),
             c.rise = 0;
             c.yv = 0;
             c.pos.set(0, 0, -5);
+            // Let the previous defeat flash decay in the manual simulation.
+            g.fx.clear();
+            for (let n = 0; n < 40; n++) g.fx.update(0.04);
+            c.lgModel.tick(i + 3, 0.45, 2);
+            a.sceneTick(0.01);
+            frame('titan' + i, 1, 2, 0.3, 0, 1.6, -5);
             for (const hp of [1, 0.5, 0.2]) {
               c.hp = c.max * hp;
               s.attack = 0;
@@ -111,7 +117,7 @@ const { chromium } = require('playwright-core'),
               a.sceneTick(0.01);
             }
             expect(s.phase === 2, 'phase');
-            frame('titan' + i, 1, 2, 1, 0, 1.6, -5);
+
             g.killClown(c, { by: 0 });
             g.clearClowns();
             s.alerts = [];

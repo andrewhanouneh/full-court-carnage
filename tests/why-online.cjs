@@ -218,6 +218,21 @@ const assert = require('node:assert/strict');
         }, mode);
         assert.ok(result, 'Versus action ' + mode);
       }
+      if (mode === 65 || mode === 66) {
+        await host.evaluate(() => {
+          const g = __FCC,
+            a = g.mad.apoc;
+          a.s.seats = [];
+          a.s.why.owned = [1, 2, 3];
+          g.player.pos.set(0, 0, 18);
+          a.wrongAction(0, 0);
+        });
+        await all((p) =>
+          p.waitForFunction(
+            () => __FCC.state === 'over' && __FCC.mad.won && __FCC.mad.winner.includes('tycoon'),
+          ),
+        );
+      }
       if (mode === 49) await all((p) => p.waitForFunction(() => __FCC.mad.apoc.s.why.bid > 0));
       console.log('room', mode, clients.length);
     }

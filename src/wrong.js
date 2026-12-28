@@ -141,7 +141,7 @@ export const Wrong = {
         return;
       }
       if (Math.abs(p.x) < 4 && Math.abs(p.z) > 16) {
-        if (q.owned.length >= 3) return this.finish('Property tycoon • Last train home', id);
+        if (q.owned.length >= 3) return this.finish('Property tycoon • Last train home');
         this.signal('train', { to: id });
         m.emit('warp', { to: id, at: [0, 1, -Math.sign(p.z) * 14] });
         q.heat = 0;
@@ -212,7 +212,6 @@ export const Wrong = {
             : q.help
               ? 'Last flight • survivors saved'
               : 'Arsenal ending • Empty seats',
-          id,
         );
       if (q.stop === 1 && near(p, 0, 0, 3) && u.cash >= 20) {
         q.core = Math.min(100, q.core + 45);
