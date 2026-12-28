@@ -93,7 +93,7 @@ export function leagueMenu(g, dialog, host) {
     hostButton.hidden = host() || c.mode < 17 || mode === 'versus' || c.mode === 60;
     $('lpTitle').textContent =
       places[c.place] + '  /  ' + (mode === 'versus' ? rides[c.ride] : raids[c.boss]);
-    const plan = footprint(bases[c.place], c.place);
+    const plan = footprint(bases[c.place], [65,66,81,82,83,84].includes(c.mode)?15:c.place);
     const ctx = $('lpMap').getContext('2d');
     const scale = 72 / Math.max(plan.width, -plan.start, plan.end);
     ctx.setTransform(1, 0, 0, 1, 0, 0);

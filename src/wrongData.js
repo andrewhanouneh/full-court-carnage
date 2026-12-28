@@ -80,6 +80,11 @@ export const events = [
     'Six bosses, one health bar. Switch weapons to outsmart the Algorithm. Dodge the Moon.',
   ],
 ];
+events.push(
+['Metro • Living City','match','Build a lasting city. Ride to all four neon districts, fix their landmarks and buy three shops. L at the train to bank a win.'],
+['Metro • Night Market','zombies','Restore all four districts and survive five waves. L at the station evacuates the whole crew.'],
+['Meter Mayhem','versus','Race through the glowing dispatch rings. Finish eight deliveries before the other couriers. L steals or exits a nearby vehicle.'],
+['Last Tram','zombies','Keep the last tram running. Defend the depot and deliver emergency parts from all four districts. L by the depot repairs it. Hold out for six waves.'])
 export const heads = [
   'The Final Karen',
   'The IRS • Collections',
@@ -88,7 +93,7 @@ export const heads = [
   'The Unskippable Ad',
   'The Moon',
 ];
-export const street = (r) => r === 65 || r === 66;
+export const street = (r) => r === 65 || r === 66 || r>=81;
 export const undead = (r) => r >= 74 && r <= 79;
 export const lots = [
   [-13, -14],

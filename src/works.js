@@ -1,6 +1,7 @@
 import { kitNames, recipe, triggers, responses, rideFor, isTown } from './whyData.js';
 import { raids, modes, places } from './leagueData.js';
 import { $ } from './ui.js';
+import { collectDesign } from './exchange.js';
 const pets = ['No companion', 'Lantern fish', 'Nugget King', 'Pepperoni'];
 const decor = ['Arcade', 'Sunset', 'Moonlight', 'Disco'];
 export function works(g, panel, selectors, stats, refresh) {
@@ -18,6 +19,8 @@ export function works(g, panel, selectors, stats, refresh) {
     return b;
   }
   for (const [name, r] of [
+    ['Metro', 81],
+    ['Tram', 84],
     ['Wrong City', 65],
     ['Dead End', 79],
     ['Titans', 80],
@@ -66,6 +69,11 @@ export function works(g, panel, selectors, stats, refresh) {
       sync();
     }),
   );
+  button('studio', 'Save to library', () => {
+    $('response').textContent = collectDesign(g, $('blueprintCode').value)
+      ? 'Saved • Offer this design from the room lobby'
+      : 'Invalid blueprint';
+  });
   function sync(save = true) {
     inputs.forEach((el, i) => (el.value = w[i]));
     tiles.forEach((b, i) => {

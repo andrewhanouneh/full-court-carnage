@@ -248,6 +248,7 @@ const districts = [
     [38, 6],
   ],
 ];
+districts[15]=[[-62,22],[-51,49],[-32,57],[-14,46],[11,53],[36,57],[54,41],[63,21]]
 export function footprint(i, place) {
   const rows = (districts[place] || profiles[i]).map(([z, l, r = l]) => [z, l, r]);
   const start = rows[0][0],

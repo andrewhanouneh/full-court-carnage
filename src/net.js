@@ -16,7 +16,8 @@ import { wrapVisual } from './court.js';
 import { POWER } from './arcade.js';
 import { UI, $ } from './ui.js';
 import { clamp, damp, angDiff, raySphere } from './util.js';
-const V3 = THREE.Vector3, VER = 10, PRE = 'fcc-v2-', MAX = 4, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
+import {trade,shareDesign} from './exchange.js';
+const V3 = THREE.Vector3, VER = 11, PRE = 'fcc-v2-', MAX = 8, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
 const r2 = (x) => Math.round(x * 100) / 100, num = (x, lo = -1e4, hi = 1e4) => clamp(Number.isFinite(+x) ? +x : 0, lo, hi), vec = (a) => new V3(num(a?.[0]), num(a?.[1]), num(a?.[2])), arr = (v) => [r2(v.x), r2(v.y), r2(v.z)];
 export const clean = (s, n = 14) => String(s ?? '').replace(/[^\p{L}\p{N} _.'!-]/gu, '').trim().slice(0, n) || 'Player';
 const card = (c) => ({ n: clean(c?.n), t: c?.t ? clean(c.t, 28) : '', l: num(c?.l, 1, 999) | 0, o: c?.o ? clean(c.o, 30) : '', h: c?.h ? clean(c.h, 30) : '', c: /^#[0-9a-f]{6}$/i.test(c?.c) ? c.c : '', b: c?.b ? clean(c.b, 30) : '', s: Number.isInteger(c?.s) ? clamp(c.s, 0, 99) : undefined });
@@ -60,12 +61,12 @@ export class Net {
       if (!m || typeof m !== 'object') return; const from = this.links.get(c);
       if (m.t === 'hi' && !from) {
         const no = m.v !== VER ? 'You have a different version of the game. Reload to update.' : this.playing ? 'That game already started. Wait for the next one.' : this.mates.size >= MAX - 1 ? 'That room is full.' : ''; if (no) { c.send({ t: 'no', why: no }); return setTimeout(() => c.close(), 500); }
-        let id = 1; while (this.mates.has(id)) id++; const mt = new Mate(this.g, id, m.card); mt.conn = c; this.mates.set(id, mt); this.links.set(c, mt); c.send({ t: 'ok', id }); this.roster(); this.g.audio.sfx('honk'); return;
+        let id = 1; while (this.mates.has(id)) id++; const mt = new Mate(this.g, id, m.card); mt.conn = c; this.mates.set(id, mt); this.links.set(c, mt); c.send({ t: 'ok', id }); this.roster();for(const [id,code] of this.designs||[])c.send({t:'offer',id,code}); this.g.audio.sfx('honk'); return;
       } if (from) { from.last = performance.now(); try { this.fromClient(m, from); } catch (e) { console.warn('net', e); } }
     });
     const gone = () => { const m = this.links.get(c); if (!m) return; this.links.delete(c); this.drop(m); }; c.on('close', gone); c.on('error', gone);
   }
-  drop(m) { if (!this.mates.has(m.id)) return; this.mates.delete(m.id); m.hide(); const g = this.g; UI.add(m.name + ' LEFT', 'r'); if (this.host) { if (g.ball.holder === m) { g.ball.holder = null; g.ball.state = 'free'; g.ball.free = 0; } if (g.ball.ret === m) g.ball.ret = null; this.roster(); } }
+  drop(m) { if (!this.mates.has(m.id)) return; this.mates.delete(m.id);this.designs?.delete(m.id); m.hide(); const g = this.g; UI.add(m.name + ' LEFT', 'r'); if (this.host) { if (g.ball.holder === m) { g.ball.holder = null; g.ball.state = 'free'; g.ball.free = 0; } if (g.ball.ret === m) g.ball.ret = null; this.roster(); } }
   join(code) {
     this.close(); code = String(code).toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 5) return this.status('Room codes are 5 letters.', true); this.code = code; this.status('Looking for room ' + code); const P = (this.peer = new Peer(this.opts()));
     const fail = (t) => { if (this.peer !== P || this.on) return; this.close(); this.status(t, true); this.lobby(); }; this.joinT = setTimeout(() => fail('No answer from that room. Some work and school networks block direct connections.'), 15000);
@@ -73,11 +74,11 @@ export class Net {
     P.on('error', (e) => fail(this.why(e)));
   }
   lost(P) { if (this.peer !== P || !this.on) return; const g = this.g; this.close(); g.toMenu(); this.status('The host left, so that room is closed.', true); this.lobby(); UI.show('lobby'); }
-  close() { clearTimeout(this.joinT); for (const m of this.mates.values()) m.hide(); this.mates.clear(); this.links.clear(); const p = this.peer; this.peer = null; this.up = null; this.on = this.host = this.playing = false; this.id = 0; this.wasHold = false; try { p?.destroy(); } catch { /* already gone */ } }
+  close() { this.designs?.clear();clearTimeout(this.joinT); for (const m of this.mates.values()) m.hide(); this.mates.clear(); this.links.clear(); const p = this.peer; this.peer = null; this.up = null; this.on = this.host = this.playing = false; this.id = 0; this.wasHold = false; try { p?.destroy(); } catch { /* already gone */ } }
   // ---------- lobby ----------
   roster() { const L = [{ id: 0, c: this.me() }, ...[...this.mates.values()].map((m) => ({ id: m.id, c: m.card }))]; this.cast({ t:'ros',config:this.g.tourConfig,L,mode: this.mode }); this.lobby(); }
   setMode(m) { this.mode = m; this.roster(); }
-  lobby() { lobby(this.g);
+  lobby() { lobby(this.g);trade(this);
     $('lbOut').hidden = this.on; $('lbIn').hidden = !this.on; if (!this.on) return; $('lbCode').textContent = this.code; const all = [{ n: this.me().n, l: this.me().l, id: this.id }, ...[...this.mates.values()].map((m) => ({ n: m.name, l: m.card.l, id: m.id }))].sort((a, b) => a.id - b.id);
     $('lbList').replaceChildren(...Array.from({ length: MAX }, (_, i) => { const e = document.createElement('div'), p = all[i]; e.className = 'lbp' + (p ? '' : ' empty'); e.textContent = p ? `${p.n}  level ${p.l}${p.id === 0 ? '  (host)' : ''}${p.id === this.id ? '  (you)' : ''}` : 'Open spot'; return e; }));
     for (const b of $('lbModes').children) { b.setAttribute('aria-pressed', b.dataset.m === this.mode); b.disabled = !this.host; } $('bGo').hidden = !this.host; const need = this.mode === 'versus' && all.length < 2; $('bGo').disabled = need; $('lbWait').textContent = !this.host ? 'Waiting for the host to start' : need ? 'Versus needs at least 2 players' : '';
@@ -102,6 +103,7 @@ export class Net {
     plan?.confine(m.tp,null,.22); m.ty = num(a[4]); m.pitch = num(a[5], -1.6, 1.6); m.hp = num(a[6], -100, 999); m.gun = num(a[7], 0, GUNS.length - 1) | 0; m.hold = !!a[8]; m.max = num(a[11], 1, 999); }
   // ---------- host receives ----------
   fromClient(m, x) {
+    if(m.t==='design'){if(performance.now()>(x.offerAt||0)){x.offerAt=performance.now()+1000;shareDesign(this,m.code,x.id)}return}
     const g = this.g, b = g.ball; if (!g.clowns) return;
     switch (m.t) {
       case 'bonus': if(g.state==='play')g.mad?.request(m,x);break;
@@ -129,6 +131,7 @@ export class Net {
   event(m) { const g = this.g; if (m.t === 'saved') { UI.banner('LIFE SAVER', `You patched up ${clean(m.n)}`, 'teal', 1.8); g.track('revive', {}); g.zCash?.(300, 'REVIVE'); } if (m.t === 'pvp' && g.mode==='versus') { const before=g.player.hp; const f = this.mates.get(num(m.from)); g.hurt(num(m.d, 0, 200), f ? f.pos : g.player.pos, f ? f.name : 'A RIVAL', null, num(m.from)); if(m.court && g.player.hp<before) rivalReaction(g,m); } }
   // ---------- client receives ----------
   fromHost(m) {
+    if(m.t==="offer"){shareDesign(this,m.code,m.id,true);return}
     const g = this.g;
     switch (m.t) {
       case 'tour': if(g.state==='play')g.mad?.event(m);break;

@@ -59,7 +59,7 @@ export const Combat = {
     if (key === 11) {
       if (u.mute > t) return;
       if (t < (u.gunAt || 0) || (this.mode === 4 && id === 0)) return;
-      const seat = s.seats.indexOf(id);
+      const seat = s.why?.fleet?-1:s.seats.indexOf(id);
       if (seat === 3) {
         u.gunAt = t + 0.35;
         s.hp = Math.min(500, s.hp + 18);
@@ -82,6 +82,7 @@ export const Combat = {
       return;
     }
     const car = new V(...s.ride);
+    if(key===0&&s.why?.fleet)return this.boardFleet(id);
     if (key === 0) {
       if (s.seats.includes(id)) {
         s.seats = s.seats.filter((k) => k !== id);

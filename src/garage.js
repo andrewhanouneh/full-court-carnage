@@ -7,6 +7,7 @@ export const specials =
   );
 export const Garage = {
   special(id) {
+    if(this.s.why?.fleet)return this.nitro(id);
     const { s, t, g, m } = this,
       e = s.engine,
       i = s.mount;
@@ -70,6 +71,7 @@ export const Garage = {
     }
   },
   controls(id, msg) {
+    if(this.s.why?.fleet)return this.driveFleet(id,msg);
     if (this.s.seats[0] !== id) return;
     this.axes = {
       id,
@@ -82,6 +84,7 @@ export const Garage = {
     };
   },
   traffic(dt) {
+    if(this.s.why?.fleet)return this.fleetTick(dt);
     const { g, s, m, t } = this,
       p = g.player,
       car = this.car.root;
@@ -192,7 +195,7 @@ export const Garage = {
     if (!s.seats.includes(m.id)) return;
     const p = g.player;
     cam.position.copy(p.pos).y += 2.15;
-    if (m.id === s.seats[0]) {
+    if (s.why?.fleet||m.id === s.seats[0]) {
       cam.position.x += Math.sin(p.yaw) * 5;
       cam.position.z += Math.cos(p.yaw) * 5;
       cam.position.y += 0.9;

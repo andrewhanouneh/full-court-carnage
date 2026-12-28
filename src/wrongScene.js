@@ -5,6 +5,7 @@ import { lots, docks, street, undead } from './wrongData.js';
 import { fleet } from './fleet.js';
 import { block } from './blocks.js';
 import { titan } from './titans.js';
+const sDocks = (a) => a.s.why.fleet.map((c) => [c.x, c.z]);
 const boards = new Map();
 function sign(parent, text, x, y, z, angle, color) {
   if (!boards.has(text)) {
@@ -59,6 +60,7 @@ function pedestrian(root, i) {
   return { body, limbs };
 }
 export const WrongScene = {
+  streetSign: sign,
   hitLot(o, dir, range, power, id) {
     let best,
       hit = range;
@@ -72,7 +74,8 @@ export const WrongScene = {
       }
     }
     if (best) {
-      this.smash(best.i, power * 0.53);
+      const wing = Math.abs(dir.z) > Math.abs(dir.x) ? (dir.z > 0 ? 0 : 1) : 2;
+      this.smash(best.i, power * 0.53, wing);
       if (street(this.mode)) {
         this.s.why.offender = id;
         this.s.why.heat = Math.min(5, this.s.why.heat + 1);
@@ -82,6 +85,8 @@ export const WrongScene = {
   citizen(i) {
     const [x, z] = lots[i],
       t = this.t * 0.2 + i;
+    const npc = this.s.why?.locals?.[i];
+    if (npc) return [npc.x, npc.z];
     if (this.t % 90 > 67) return [x, z + 1];
     return [x * 0.57 + Math.sin(t) * 2, z + Math.cos(t) * 4];
   },
@@ -100,12 +105,15 @@ export const WrongScene = {
         const roof = shape(root, navy, 0, 4.34, 0, 8, 0.32, 8);
         const edge = shape(root, c, 0, 4, 0, 8, 0.48, 8);
         shape(root, '#332542', 0, 0.06, 0, 7.96, 0.12, 7.96);
-        shape(root, navy, Math.sign(x) * 3.9, 2, 0, 0.2, 4, 8);
+        const wings = [group(root), group(root), group(root)];
+        shape(wings[2], navy, Math.sign(x) * 3.9, 2, 0, 0.2, 4, 8);
         for (const side of [-1, 1]) {
-          shape(root, navy, 0, 2, side * 3.9, 8, 4, 0.2);
-          for (const k of [-1, 1]) shape(root, c, k * 3.72, 2, side * 3.7, 0.4, 4, 0.4);
-          for (let j = -2; j <= 2; j++) shape(root, '#ffdf83', j * 1.36, 2.4, side * 4.03, 1, 1.55, 0.09);
+          const wing = wings[side < 0 ? 0 : 1];
+          shape(wing, navy, 0, 2, side * 3.9, 8, 4, 0.2);
+          for (const k of [-1, 1]) shape(wing, c, k * 3.72, 2, side * 3.7, 0.4, 4, 0.4);
+          for (let j = -2; j <= 2; j++) shape(wing, '#ffdf83', j * 1.36, 2.4, side * 4.03, 1, 1.55, 0.09);
         }
+        wings.forEach(batch);
         batch(root);
         if (!undead(r))
           sign(
@@ -123,7 +131,7 @@ export const WrongScene = {
         const debris = [];
         for (let j = 0; j < 6; j++)
           debris.push(shape(site, j % 2 ? c : navy, Math.cos(j) * 2, 0.28, Math.sin(j) * 2, 2, 0.48, 1.8));
-        return { i, x, z, root, edge, roof, shop, lift, debris };
+        return { i, x, z, root, edge, roof, shop, lift, debris, wings };
       });
     }
     if (street(r)) {
@@ -146,9 +154,10 @@ export const WrongScene = {
         for (let z = -30; z <= 30; z += 3) shape(this.metro, mint, side * 4.2, 2, z, 0.25, 0.8, 1.4);
       }
       batch(this.metro);
+      this.buildMetro();
       this.janitors = lots.map((_, i) => pedestrian(w, i));
-      this.trafficArt = docks.map(([x, z], i) => {
-        const b = fleet(i);
+      this.trafficArt = sDocks(this).map(([x, z], i) => {
+        const b = fleet(i % 4);
         attach(w, b.root, x, 0, z);
         return b;
       });
@@ -196,7 +205,7 @@ export const WrongScene = {
     const { m, g, t, s, mode: r } = this,
       p = g.player,
       q = s.why;
-    if (street(r) || r === 71) {
+    if (r === 71) {
       const type = r === 71 ? 5 : q.car;
       if (this.vehicleModel !== type || this.wrongCar !== this.car) {
         this.wrongCar = this.car;
@@ -228,14 +237,36 @@ export const WrongScene = {
         shop.clear();
         shop.add(block(type));
       }
+      const cracks = q.cracks?.[i] || 0;
+      a.wings.forEach((w, j) => {
+        w.visible = !(cracks & (1 << j));
+        w.rotation.x = 0;
+      });
       if (lost && !a.lost) a.collapse = t;
       a.lost = lost;
+      const tier = q.levels?.[i] || 0;
+      if (a.tier !== tier) {
+        a.tier = tier;
+        for (const star of a.stars || []) star.removeFromParent();
+        a.stars = Array.from({ length: tier }, (_, j) =>
+          shape(a.root, gold, (j - 1) * 1.1, 4.96, 0, 0.9, 0.9, 0.9, 1),
+        );
+      }
       const f = lost ? Math.min(1, (t - a.collapse) * 1.4) : 0;
       root.visible = f < 1;
       root.scale.y = 1 - 0.97 * f * f;
       a.debris.forEach((b, j) => {
         b.visible = lost;
-        b.position.y = 0.26 + Math.sin(f * Math.PI) * (1 + j * 0.38);
+        const age = Math.max(0, t - (a.collapse ?? t)),
+          v = 3 + j * 0.6,
+          dt = Math.min(age, (2 * v) / 14),
+          bounce = Math.min(Math.max(0, age - dt), (0.6 * v) / 14);
+        const dist = 1.6 + Math.min(1.5, age) * (0.7 + j * 0.2);
+        b.position.set(
+          Math.cos(j) * dist,
+          0.26 + v * dt - 7 * dt * dt + 0.3 * v * bounce - 7 * bounce * bounce,
+          Math.sin(j) * dist,
+        );
         b.rotation.z = f * (j - 3) * 0.27;
       });
       a.base ??= edge.material;
@@ -248,20 +279,24 @@ export const WrongScene = {
       const dx = p.pos.x - x,
         dz = p.pos.z - z;
       if (Math.abs(dx) < 4.25 && Math.abs(dz) < 4.25) {
-        if (Math.abs(dz) > 3.46) p.pos.z = z + Math.sign(dz) * (Math.abs(dz) > 3.9 ? 4.26 : 3.45);
-        if (dx * Math.sign(x) > 3.46) p.pos.x = x + Math.sign(x) * (Math.abs(dx) > 3.9 ? 4.26 : 3.45);
+        if (a.wings[dz < 0 ? 0 : 1].visible && Math.abs(dz) > 3.46)
+          p.pos.z = z + Math.sign(dz) * (Math.abs(dz) > 3.9 ? 4.26 : 3.45);
+        if (a.wings[2].visible && dx * Math.sign(x) > 3.46)
+          p.pos.x = x + Math.sign(x) * (Math.abs(dx) > 3.9 ? 4.26 : 3.45);
       }
     }
     if (street(r)) {
-      this.trafficArt.forEach((car, i) => {
-        car.root.visible = i !== q.car;
-        car.tick(t, 0, 0, 0);
-      });
+      this.drawMetro();
       this.janitors.forEach(({ body, limbs }, i) => {
         const [x, z] = this.citizen(i);
         body.position.set(x, 0, z);
-        body.rotation.y = t * 0.2 + i + Math.PI / 2;
-        limbs.forEach((l, j) => (l.rotation.x = Math.sin(t * 6 + i) * (j === 0 || j === 3 ? 1 : -1) * 0.45));
+        body.rotation.y = q.locals[i].yaw;
+        body.rotation.z = q.locals[i].panic ? 0.09 * Math.sin(t * 12) : 0;
+        limbs.forEach(
+          (l, j) =>
+            (l.rotation.x =
+              Math.sin(t * (q.locals[i].panic ? 12 : 6) + i) * (j === 0 || j === 3 ? 1 : -1) * 0.45),
+        );
       });
       this.sunGlow.position.set(9 * Math.cos(t * 0.07), 9, 10 * Math.sin(t * 0.07));
       this.sunGlow.color.setHSL(0.07 + 0.6 * (1 - Math.cos(t * 0.07)) * 0.5, 0.91, 0.57);
