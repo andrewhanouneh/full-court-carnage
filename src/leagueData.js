@@ -56,7 +56,7 @@ export const disasters = list(
   'Moon repossessed|Raccoon referees|Safety inspection failed|Second court incoming|Body swap|Sentient basketball|Chicken ammo|Vehicle tornado|Senior discount|Hand of fate|Double apocalypse|Hostile announcer|Downhill court|Vending machine revenge',
 );
 export const jobs = list(
-  'Board / exit|Barricade $20|Turret $60|Shock fence $40|Launch pad $25|Mutation $35|Fuse next weapon $60|Rescue / repair|Mode ability|Black market $45|Rebuild $50',
+  'Board / exit|Barricade $20|Turret $60|Shock fence $40|Launch pad $25|Mutation $35|Fuse next weapon $60|Rescue / repair|Mode ability|Black market $45|Rebuild $50|Crowd vote|Ride special • ',
 );
 export function campaign(c) {
   return c?.mode === 0 || c?.mode === 16;

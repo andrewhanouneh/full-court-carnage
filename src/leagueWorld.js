@@ -34,7 +34,7 @@ export const World = {
         }
       }
     }
-    return best;
+    return this.panelHit(ray, range, best);
   },
   sabotage(i, power) {
     const s = this.s;
@@ -57,6 +57,12 @@ export const World = {
   },
   shock(pos, r, power) {
     if (!this.layers) return;
+    const struck = new Set();
+    for (const panel of this.panels)
+      if (this.intact(panel) && panel.box.distanceToPoint(pos) < r && !struck.has(panel.tower.i)) {
+        this.fracture(panel, power);
+        struck.add(panel.tower.i);
+      }
     for (const [i, b] of this.layers.entries())
       if (!this.s.broken.includes(i) && b.columns.some((box) => box.distanceToPoint(pos) < r))
         this.sabotage(i, power * 0.58);

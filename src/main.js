@@ -142,10 +142,11 @@ class Game {
   }
 
   // ---------- match flow ----------
-  setArena(id) {
+  setArena(id,place=this.tourConfig?.league?.place) {
+    this.district=place;
     if (this.arena) { this.scene.remove(this.arena.group); this.arena.dispose(); }
     this.arenaId = id; this.meta = ARENAS.find((a) => a.id === id); const g = this.meta.gravity ?? 9.81; this.gk = g > 3 ? g / 9.81 : g; // accept m/s2 or a factor
-    this.arena = buildArena(id, { quality: this.quality }); realizeTree(this.arena.group); this.scene.add(this.arena.group); this.scene.background = this.arena.background || null; this.scene.fog = this.arena.fog || null; this.scene.environment = this.arena.env || this.roomEnv;
+    this.arena = buildArena(id, { place,quality: this.quality }); realizeTree(this.arena.group); this.scene.add(this.arena.group); this.scene.background = this.arena.background || null; this.scene.fog = this.arena.fog || null; this.scene.environment = this.arena.env || this.roomEnv;
   }
   newMatch(mode = 'match', arena, config=null) { this.tourConfig=settings(config); if(this.tourConfig) arena='mad'+this.tourConfig.map;
     this.track('start'); this.wk = null; this.eggT = 0; this.eggQ.length = 0; this.mode = mode; this.arc = ARC[mode] || null; this.mercy = 0; this.el = 0; this.bet = null; this.betT = this.save.games ? 16 : 45; this.goldT = 26; this.tipT = 0; this.god = false; const ids = ['pier', 'bigtop', 'canyon', 'moon', 'market']; this.arenaPick = arena || this.arc?.arena || (mode === 'match' ? '' : mode === 'zombies' ? ids[(this.save.zn = ((this.save.zn ?? -1) + 1) % ids.length)] : pick(ids)); this.pts = 0; for (const m of this.net.mates.values()) { m.pts = 0; m.kills = 0; } this.sendAll({ t:'start', config:this.tourConfig, mode, a: this.arenaPick, d: this.save.diff });
@@ -504,7 +505,7 @@ class Game {
       if (this.state !== 'play') { I.end(); return; }
       if (this.fire > 0) this.fire -= dt; if (this.heat > 0 && (this.heatT -= dt) <= 0) { this.heat--; this.heatT = 9; } if (this.boss) UI.boss(this.boss.d.name, this.boss.hp / this.boss.max);
     } else if (this.state === 'ending') { this.endT -= rdt; if (this.endT <= 0) return this.afterQuarter(); }
-    for (const c of [...this.clowns]) if (!c.dead) { tickCourt(this,c,dt); if(!c.dead) c.update(dt*(this.mad?.tempo(c)??1), this.time); if(!c.dead)c.hero?.pose(this.mad); } this.updateGore(dt); this.updateShots(dt); this.placeCam(rdt); this.updateBall(dt); this.fx.update(dt, this.gk); this.contacts(this); this.hoops.forEach((h) => h.tick(dt, this.t, this.ball.pos)); this.arena.update(this.t, dt, { intensity: clamp(this.clowns.length / 12 + this.heat * 0.1) }); this.net.tick(rdt); this.audio.setIntensity(clamp(this.clowns.length / 10 + (this.boss ? 0.5 : 0) + this.heat * 0.08));
+    for (const c of [...this.clowns]) if (!c.dead) { tickCourt(this,c,dt); if(!c.dead) c.update(dt*(this.mad?.tempo(c)??1), this.time); if(!c.dead)c.hero?.pose(this.mad); } this.updateGore(dt); this.updateShots(dt); this.placeCam(rdt); this.mad?.apoc?.shot(this.cam); this.updateBall(dt); this.fx.update(dt, this.gk); this.contacts(this); this.hoops.forEach((h) => h.tick(dt, this.t, this.ball.pos)); this.arena.update(this.t, dt, { intensity: clamp(this.clowns.length / 12 + this.heat * 0.1) }); this.net.tick(rdt); this.audio.setIntensity(clamp(this.clowns.length / 10 + (this.boss ? 0.5 : 0) + this.heat * 0.08));
     const p = this.player; this.vm.update(rdt, { empty:!this.ammo[this.gun] && this.fire<=0 && !this.pw.ammo, dx: I.dx, dy: I.dy, bob: p.bob, move: p.moving || 0, ads: p.ads, sprint: p.sprint, reload: this.rl > 0 ? this.rl / this.rlMax : 0, ball: this.holding, dr: this.dr, charge: this.charge >= 0 ? clamp(this.charge) : 0 }); if (this.tick % 2 === 0) { this.refreshHud(); UI.radar(this); } I.end();
   }
   /** Clock, spawns and rules for whichever mode is running. */

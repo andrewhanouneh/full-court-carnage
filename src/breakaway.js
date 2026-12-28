@@ -403,7 +403,8 @@ export function buildBreakaway(m) {
     const target = trace(o, d, range);
     if (!target) return range;
     if (m.host) {
-      if(target.support!=null)m.apoc.sabotage(target.support,power);
+      if(target.panel)m.apoc.fracture(target.panel,power);
+      else if(target.support!=null)m.apoc.sabotage(target.support,power);
       else if (target.trap) trigger(target.trap.index);
       else damage(target.b, power);
     } else if (!remote) g.net.send({ t: 'bonus', op: 'structure', map: i, dir: d.toArray(), melee: range <= 4.5 });
@@ -442,6 +443,7 @@ export function buildBreakaway(m) {
     return top;
   }
   function wall(p, r, enemy) {
+    m.apoc?.solid(p,r,enemy)
     for (const b of blocks) {
       if (!alive(b) || b.kind === 'span' || !inside(b, p, r) || p.y >= b.y + b.h / 2 || p.y + 1.7 < b.y - b.h / 2)
         continue;
@@ -457,6 +459,7 @@ export function buildBreakaway(m) {
     }
   }
   function ball(p, v, r, prev) {
+    m.apoc?.solid(p,r,null,v)
     for (const b of blocks) {
       if (!alive(b) || !inside(b, p, r) || Math.abs(p.y - b.y) > b.h / 2 + r) continue;
       const dims = [
