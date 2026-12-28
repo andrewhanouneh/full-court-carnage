@@ -97,6 +97,18 @@ body:is([data-screen=play],[data-screen=none]):has(#broadcast:not([hidden])) #pr
 @media(prefers-reduced-motion:reduce){#streak.ready,#heat.fire::before{animation:none}}
 #headliner{position:absolute;left:14px;top:39%;width:clamp(130px,19vw,260px);border:2px solid var(--gold);border-radius:9px}
 .touch #headliner{display:none}
+#leagueOpen,#leagueTab{background:#ffc741;color:#251139}
+#leagueTab{margin:0 0 14px;font-size:17px}
+#leaguePanel .mdFields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,196px),1fr))}#leaguePanel label{min-width:0}#leaguePanel #lpTop{grid-template-columns:repeat(auto-fit,minmax(min(100%,268px),1fr))}#leaguePanel #lpPlay{font-size:clamp(18px,4vw,27px);white-space:normal}#lpBrief{background:#100921;padding:12px 16px;margin:14px 0;border-left:4px solid #ffb533}
+#lpBrief strong{color:#ffca49;font-size:21px}
+#festival #lpHint{margin:5px 0 0}
+#lpShelf{white-space:pre-line}
+#leaguePanel select:disabled{opacity:.5}
+#leaguePanel details{margin-top:16px}
+#touch #madTouch #jobKey{left:calc(4% + 104px)}
+#touch #madTouch #actKey{left:calc(4% + 156px)}
+@media(max-height:500px){.inLeague.touch #madHud{bottom:5%;left:36%;max-width:29vw;font-size:10px;pointer-events:none}.inLeague.touch #madTouch button{top:45%}}
+@media(orientation:portrait){.inLeague.touch #madHud{bottom:29%;pointer-events:none}}
 #mdOpen,#mdRoom{background:#b9ff41;color:#181033}
 #festival{box-sizing:border-box;width:min(740px,96vw);max-height:94dvh;margin:auto;text-align:left;color:#fff6df;background:linear-gradient(125deg,#281346,#110d29);border:2px solid #b9ff41;border-radius:20px;padding:clamp(16px,3vw,36px);overflow:auto}
 #festival::backdrop{background:#06021bd9}
@@ -156,7 +168,7 @@ body:is([data-screen=play],[data-screen=none]):has(#broadcast:not([hidden])) #pr
   <div id="banner"><div id="bT"></div><div id="bS"></div></div>
   <div id="cap" role="status"><span id="capWho"></span><span id="capTxt"></span></div>
 </div>
-<div id="touch"><div id="madTouch" hidden><button data-a="bonus">GEAR</button><button data-a="change">NEXT</button></div><div id="stick"><div id="nub"></div></div>
+<div id="touch"><div id="madTouch" hidden><button data-a="bonus">GEAR</button><button data-a="change">NEXT</button><button hidden id="jobKey" data-a="job">JOB</button><button hidden id="actKey" data-a="act">USE</button></div><div id="stick"><div id="nub"></div></div>
   <button data-a="fire" style="right:26px;bottom:96px;width:88px;height:88px;background:#ff2e6377">SHOOT</button><button data-a="alt" style="right:124px;bottom:78px">AIM/<br>BEAN</button><button data-a="jump" style="right:30px;bottom:12px;width:74px;height:74px;background:#0f8f8a99">JUMP</button><button data-a="use" style="right:104px;bottom:148px">BALL</button><button data-a="slide" style="right:174px;bottom:66px;width:54px;height:54px;font-size:13px">MOVE</button><button data-a="reload" style="right:118px;bottom:8px">LOAD/<br>DUNK</button><button data-a="swap" style="right:26px;bottom:192px;width:54px;height:54px">SWAP</button><button data-a="streak" style="right:178px;bottom:134px;width:58px;height:58px;font-size:13px">STREAK</button><button data-a="pause" style="left:calc(50% - 160px);top:auto;bottom:8px;width:44px;height:44px">II</button></div>
 
 <section class="screen on" id="menu"><div class="mwrap">
@@ -164,7 +176,7 @@ body:is([data-screen=play],[data-screen=none]):has(#broadcast:not([hidden])) #pr
   <h1><span>Full</span><span>Court</span><span>Carnage</span></h1>
   <p>Shoot clowns. Shoot threes. Earn enough tokens and an 84 year old point guard sings to you.</p>
   <div id="profile"></div>
-  <div class="row" style="margin-bottom:12px"><button class="big" id="bPlay">Tip off</button><button class="big z" id="bZombies">Zombies</button><button class="big o" id="bOnline">Play online</button><button id="mdOpen" class="big">Absolute Madness</button><button class="big m" id="bModes">All modes</button></div>
+  <div class="row" style="margin-bottom:12px"><button class="big" id="bPlay">Tip off</button><button class="big z" id="bZombies">Zombies</button><button class="big o" id="bOnline">Play online</button><button id="mdOpen" class="big">Absolute Madness</button><button class="big" id="leagueOpen">Apocalypse League</button><button class="big m" id="bModes">All modes</button></div>
   <div class="row" style="margin-bottom:14px"><button class="alt" id="bCareer">Career and shop</button><button class="alt" id="bTheatre">Absurdity vault</button><button class="alt" id="bSettings">Settings</button></div>
   <div class="row gr" id="gores" role="group" aria-label="Gore"></div><div class="row" id="diffs" role="group" aria-label="Difficulty"></div>
   <div class="keys" id="keys"></div>

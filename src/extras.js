@@ -197,7 +197,7 @@ export const Arsenal = {
       s = this.s,
       r = this.rule,
       I = g.input,
-      change = I.hit('change');
+      change = !this.apoc && I.hit('change');
     if (!this.lootMeshes) this.lootMeshes = [];
     if (this.host) {
       if (this.t >= this.dropAt && s.loot.length < 5) {
@@ -276,7 +276,7 @@ export const Arsenal = {
     if (r === 20 && this.throwables > 0) this.weapon = 12;
     if (r === 5) this.prompt = this.me.frags >= 8 ? 'H • FOAM FINGER' : 'Get a player KO';
     if (r === 16 && this.me.infected) this.prompt = 'H • Infect at close range';
-    if (!g.paused && I.down('bonus') && !g.holding && !g.dunk) this.fire(this.weapon);
+    if (!this.apoc && !g.paused && I.down('bonus') && !g.holding && !g.dunk) this.fire(this.weapon);
     for (let j = this.objects.length - 1; j >= 0; j--) {
       const o = this.objects[j];
       o.age += dt;

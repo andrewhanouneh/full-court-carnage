@@ -370,6 +370,7 @@ export function buildBreakaway(m) {
   }
   function explode(p, r, power) {
     if (!m.host) return;
+    m.apoc?.shock(p,r,power);
     for (const b of blocks) if (alive(b) && b.box.distanceToPoint(p) < r) damage(b, power);
   }
   function trigger(j) {
@@ -396,13 +397,14 @@ export function buildBreakaway(m) {
         found = { trap, dist: along };
       }
     }
-    return found;
+    return m.apoc?.supportHit(ray,range) || found;
   }
   function strike(o, d, range, power, remote = false) {
     const target = trace(o, d, range);
     if (!target) return range;
     if (m.host) {
-      if (target.trap) trigger(target.trap.index);
+      if(target.support!=null)m.apoc.sabotage(target.support,power);
+      else if (target.trap) trigger(target.trap.index);
       else damage(target.b, power);
     } else if (!remote) g.net.send({ t: 'bonus', op: 'structure', map: i, dir: d.toArray(), melee: range <= 4.5 });
     g.fx.sparks(o.clone().addScaledVector(d, target.dist), 5, gold);
