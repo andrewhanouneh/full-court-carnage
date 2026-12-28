@@ -158,7 +158,7 @@ export const Environment = {
     const pad = this.pads.some((o) => Math.abs(o.position.x - x) < 2 && Math.abs(o.position.z - z) < 2 && y > 0.48)
       ? 0.8
       : 0;
-    return Math.max(this.wild?.support(x,z,y)||0,pad, y >= surface - 0.42 ? surface : 0);
+    return Math.max(this.apoc?.floor(x,z,y)||0,this.wild?.support(x,z,y)||0,pad, y >= surface - 0.42 ? surface : 0);
   },
   blast(pos, r, d) {
     this.emit('blast', { at: pos.toArray(), r });

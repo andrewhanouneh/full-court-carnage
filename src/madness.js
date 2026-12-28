@@ -1,3 +1,4 @@
+import { League } from './league.js'
 import {buildBreakaway} from './breakaway.js'
 import { Overtime } from './overtime.js';
 import { Reel } from './reel.js';
@@ -75,6 +76,7 @@ export class Madness {
     this.winner = null;
     this.props = new Map();
     this.buffs = [];
+    if(this.league)this.apoc=new League(this);
     this.setupMap();
     if (this.rule === 18) {
       this.lamp = new T.SpotLight(0xfff1c9, 95, 35, 0.56, 0.42);
@@ -109,7 +111,7 @@ export class Madness {
     this.buildMap();
     this.wild=buildBreakaway(this)
     g.arena.terrain.wild=this.wild
-    this.backroom();
+    this.backroom();this.apoc?.build();
     if (this.rule === 18) this.dark();
   }
   dark() {
@@ -118,6 +120,7 @@ export class Madness {
     g.r.toneMappingExposure = 0.44;
   }
   destroy() {
+    this.apoc?.dispose();
     for (const e of this.ends || []) e.hero.dispose();
     this.reelTarget?.dispose();
     this.wild?.dispose()
@@ -160,13 +163,14 @@ export class Madness {
       !state ||
       !Number.isInteger(state.map) ||
       !venues[state.map] ||
+      (this.apoc&&!state.lg) ||
       !state.players ||
       !state.players[this.id] ||
       !Array.isArray(state.loot)
     )
       return;
     this.s = state;
-    if (state.map !== this.map) this.setupMap();
+    if (state.map !== this.map || this.apoc&&this.apoc.built!==state.lg?.place) this.setupMap();
   }
   emit(kind, data = {}) {
     if (!this.host) return;
@@ -180,6 +184,7 @@ export class Madness {
     const g = this.g,
       p = g.player;
     if (m.to != null && m.to !== this.id) return;
+    if(m.kind==='league')return this.apoc?.event(m);
     switch (m.kind) {
       case 'power':
         if (powers[m.i]) this.gain(m.i);
@@ -216,6 +221,7 @@ export class Madness {
       case 'end':
         this.winner = m.text;
         this.won = Array.isArray(m.winners) && m.winners.includes(this.id);
+        if(this.apoc&&this.won){this.apoc.stats.wins++;this.apoc.award(this.apoc.mode===8?'I Can Explain':null,150)}
         break;
       case 'secret':
         this.badge('Off the books');
@@ -243,7 +249,9 @@ export class Madness {
     }
   }
   request(m, x) {
-    if (!this.host || !this.s.players[x.id] || x.hp <= 0 || this.s.players[x.id].out) return;
+    if (!this.host || !this.s.players[x.id] || this.s.players[x.id].out) return;
+    if(m.op==='league')return this.apoc?.action(x.id,m);
+    if(x.hp<=0)return;
     if (m.op === 'tag' && this.s.players[m.id] && m.id !== x.id) this.pass(x.id, m.id);
     if (m.op === 'fire' && Number.isInteger(m.i) && m.i >= 0 && m.i <= 13) this.shoot(x.id, m.i);
     if(m.op==='structure'||m.op==='groundbreak')return this.wild.request(m,x)
@@ -272,6 +280,7 @@ export class Madness {
   bucket(id, pts) {
     if (!this.host) return;
     const u = this.s.players[id];
+    this.apoc?.bucket(id,pts);
     if (u) u.time += pts * 4;
     this.s.chaos += pts * 7;
     if (id === this.id) this.record('Bucket +' + pts);
@@ -288,6 +297,7 @@ export class Madness {
       v = s.players[id],
       k = s.players[by];
     if (!v) return;
+    this.apoc?.death(id,by);
     if (this.rule === 8) this.out(id);
     if (this.rule === 16) v.infected = true;
     if (k && id !== by) {
@@ -318,7 +328,7 @@ export class Madness {
   }
   speed() {
     if (this.me.out) return 0;
-    let k = 1 + this.stats.boots * 0.04;
+    let k = (this.apoc?.speed()??1) + this.stats.boots * 0.04;
     if (this.rule === 6) k *= this.s.giant === this.id ? 0.8 : 1.65;
     if (this.rule === 16 && this.me.infected) k *= 1.65;
     if (this.active(2) || this.active(3)) k *= 1.5;
@@ -329,6 +339,7 @@ export class Madness {
     return this.active(18) && c.pos.distanceTo(this.g.player.pos) < 9 ? 0.34 : 1;
   }
   hurt(d, by) {
+    if(this.apoc)d=this.apoc.hurt(d,by);
     if (this.me.out || this.active(7) || (this.rule === 10 && this.host && this.g.net.on)) return 0;
     if (this.rule === 16 && by != null && this.s.players[by]?.infected === this.me.infected) return 0;
     if (this.rule === 6 && this.id === this.s.giant) d *= 0.45;
@@ -352,6 +363,7 @@ export class Madness {
   damage(c, d, o) {
     if (this.me.out && o.by == null && c.mate) return 0;
     if (!this.host) return d;
+    if(this.apoc)d=this.apoc.damage(c,d,o);
     if (c.variant === 100 && !o.silent) d = Math.min(d, Math.max(0, c.hp - c.max * 0.1));
     if (c.variant === 102 && o.gid === 'bazooka') {
       c.hp = Math.min(c.max, c.hp + 10);
@@ -371,6 +383,7 @@ export class Madness {
     return d;
   }
   round(n) {
+    this.apoc?.round(n);
     const g = this.g;
     if (this.rule === 21 && this.host && n > 1 && n <= 10) {
       this.s.map = (this.map + 1) % 12;
@@ -383,6 +396,7 @@ export class Madness {
     }
   }
   override() {
+    if(this.apoc?.override())return true;
     if (this.lock > this.t || this.me.out || (this.rule === 10 && this.host && this.g.net.on)) return true;
     if ((this.rule === 5 && this.me.frags >= 8) || (this.rule === 16 && this.me.infected)) {
       this.fire(11);
@@ -474,7 +488,7 @@ export class Madness {
         }
         u.thrownBy = null;
       }
-      if (r === 7) u.still = (m.sp ?? m.vel.length()) < 0.35 ? u.still + dt : 0;
+      if (r === 7 || this.apoc?.mode===8) u.still = (m.sp ?? m.vel.length()) < 0.35 ? u.still + dt : 0;
       if (r === 3 && s.tag === id && !u.out && this.pulse <= 0) g.fx.ring(m.pos, 1.3, red);
       if (r === 1 && !u.out && (u.time -= dt) <= 0) this.out(id);
       if (r === 8 || r === 4) {
@@ -533,7 +547,7 @@ export class Madness {
             : !g.stats.kills && !g.stats.makes
               ? 'Least Helpful Teammate'
               : 'Crowd Favorite';
-    $('ovS').textContent = award + ' • ' + s.xp + ' tour XP';
+    $('ovS').textContent = this.apoc ? award+' • '+this.apoc.stats.xp+' League XP • '+this.apoc.s.rescued+' rescued' : award + ' • ' + s.xp + ' tour XP';
     const reel = document.createElement('div');
     reel.textContent = this.log.join('   /   ');
     $('ovXp').append(reel);
@@ -551,18 +565,18 @@ export class Madness {
     this.cool -= dt;
     if (this.t > 2.9 && !this.intro) {
       this.intro = true;
-      UI.banner(games[this.rule][0], games[this.rule][2], 'teal', 3);
+      if(!this.apoc)UI.banner(games[this.rule][0], games[this.rule][2], 'teal', 3);
     }
     this.rules(dt);
     if (g.state !== 'play') return;
     this.g.arena.terrain?.tick(this.t);
     this.world(dt);
     if (g.state !== 'play') return;
-    this.enemies(dt);
+    if(!this.apoc)this.enemies(dt);
     this.extras(dt);
     this.wild.tick(dt);
     this.doorTick();
-    this.fly();
+    this.fly();this.apoc?.tick(dt);
     if (this.pulse <= 0) this.pulse = 0.56;
     if (g.tick % 4 === 0) {
       const keys = g.input.touch ? ['Gear', 'Next'] : g.input.pad ? ['↓', '←'] : ['H', 'J'];
@@ -593,6 +607,7 @@ export class Madness {
                         : this.me.out
                           ? 'OUT'
                           : games[this.rule][0];
+      if(this.apoc){$('madHud').textContent=this.apoc.hud();return}
       $('madHud').textContent =
         (this.me.out ? 'OUT • WATCHING' : team) +
         ' • CHAOS ' +

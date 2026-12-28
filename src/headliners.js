@@ -43,6 +43,7 @@ const attacks = [
 export const Enemies = {
   spawn(c) {
     if (!this.host) return;
+    if(this.apoc)return this.apoc.spawn(c);
     if (c.type === 'boss') {
       const i = this.secretBoss
         ? 8
@@ -59,6 +60,7 @@ export const Enemies = {
     } else if (this.z) this.dress(c, (this.index++ + this.map) % 12);
   },
   dress(c, v) {
+    if(this.apoc)return this.apoc.dress(c,v);
     const boss = v >= 100,
       i = boss ? v - 100 : v;
     if (!Number.isInteger(v) || !(boss ? bosses : types)[i]) return;
@@ -136,6 +138,7 @@ export const Enemies = {
     this.introUntil = this.t + 2.5;
   },
   killed(c, o) {
+    if(this.apoc)return this.apoc.kill(c,o);
     const g = this.g,
       v = c.variant;
     if ((o.by ?? 0) === this.id) this.mark = this.t + 0.35;

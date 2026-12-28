@@ -1,3 +1,5 @@
+import { leagueMenu,settingsLeague } from './leagueMenu.js'
+import { modes,places,arms } from './leagueData.js'
 import {blueprint} from './blueprint.js'
 import { cabinet } from './cabinet.js';
 import { $, UI } from './ui.js';
@@ -5,6 +7,7 @@ import { games, venues, gear, bosses, powers } from './tour.js';
 import { Madness } from './madness.js';
 
 export function settings(cfg) {
+  if(cfg?.league)return settingsLeague(cfg.league);
   const valid = (n, len) => (Number.isInteger(n) && n >= 0 && n < len ? n : 0);
   return cfg
     ? {
@@ -94,6 +97,7 @@ export function setup(g) {
     }
   };
   let room = false;
+  const tab=leagueMenu(g,dialog,()=>room);
   function refresh() {
     const { rule, map } = read(),
       [, mode, hint] = games[rule];
@@ -119,10 +123,11 @@ export function setup(g) {
     }
     refresh();
     shelf();
-    dialog.showModal();
+    tab(!!g.tourConfig?.league);dialog.showModal();
   }
   $('mdRate').value = 2;
   $('mdOpen').onclick = () => open(false);
+  $('leagueOpen').onclick=()=>{open(false);tab(true)};
   $('mdRoom').onclick = () => open(true);
   $('mdClear').onclick = () => {
     g.tourConfig = null;
@@ -157,7 +162,8 @@ export function begin(g) {
 export function lobby(g) {
   $('mdRoom').hidden = !g.net.host;
   const cfg = g.tourConfig;
-  $('mdRoomLabel').textContent = cfg
+  const l=cfg?.league;
+  $('mdRoomLabel').textContent = l ? modes[l.mode][0]+' • '+places[l.place]+' • '+arms[l.arm] : cfg
     ? games[cfg.rule][0] + ' • ' + venues[cfg.map][0] + ' • ' + gear[cfg.weapon]
     : '';
 }
