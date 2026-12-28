@@ -299,7 +299,7 @@ class Game {
     if (c.type === 'boss' && !c.undead) this.bossDown(mid);
   }
   bossDown(mid) {
-    { this.track('boss', { undead: false }); this.boss = null; this.bossDone = true; UI.boss(null); this.score[0] += 10; this.slowmo(2.5); this.shake(1); this.fx.explosion(mid, 9); UI.banner(this.mad?'HEADLINER DOWN':'GIGGLES RETIRED', '+10 points, +400 tokens', 'teal', 3); this.audio.sfx('crowd'); this.clock = Math.min(this.clock, 4); }
+    { this.track('boss', { undead: false }); this.boss = null; this.bossDone = true; UI.boss(null); this.score[0] += 10; this.slowmo(2.5); this.shake(1); this.fx.explosion(mid, 9); UI.banner(this.mad?'HEADLINER DOWN':'GIGGLES RETIRED', '+10 points, +400 tokens', 'teal', 3); this.audio.sfx('crowd'); if(this.mad?.apoc?.mode!==157)this.clock = Math.min(this.clock, 4); }
   }
   booth(key){
     if(this.t<(this.nextCall||0))return;
