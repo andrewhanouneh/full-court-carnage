@@ -1,3 +1,4 @@
+import {disasters as everything} from './disasterData.js'
 import {list as series} from './infinityData.js'
 // Stable room numbers. Each entry selects a ruleset, arena, set piece and headline fight.
 export const titans =
@@ -220,6 +221,6 @@ import { events as complaintEvents } from './complaintData.js';
 import {runs} from './orbitWorld.js'
 routes.push(...complaintEvents);
 routes.push(...runs.map(([title,kind,brief],i)=>({title,kind,brief,place:i,theme:i,boss:i%7,prop:i})))
-routes.push(...series)
+routes.push(...series,...everything)
 export const extension = routes.map((r) => [r.title, r.kind, r.brief]);
 export const routeFor = (mode) => routes[mode - 85];

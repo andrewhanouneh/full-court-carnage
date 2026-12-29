@@ -104,6 +104,7 @@ export function leagueCfg(v) {
     c.boss = c.work[5];
   }
   if (c.mode >= 17) c.pet = Number.isInteger(v.pet) && v.pet >= 0 && v.pet <= 3 ? v.pet : 0;
+  if(c.mode>=254)for(const [k,n] of Object.entries({world:14,slot:2,hero:9,forecast:11,pattern:3,ghostJob:7,mutation:13,arm:17}))c[k]=Number.isInteger(v[k])&&v[k]>=0&&v[k]<=n?v[k]:0;
   if(c.mode>=213){c.stage=Number.isInteger(v.stage)&&v.stage>=1&&v.stage<=15?v.stage:0;c.titan=Number.isInteger(v.titan)&&v.titan>=1&&v.titan<=10?v.titan:0}
   if(c.mode>=159){
  c.fusions=Array.isArray(v.fusions)?v.fusions.filter(x=>Number.isInteger(x)&&x>=0&&x<10).slice(0,3):[]

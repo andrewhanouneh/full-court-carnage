@@ -61,7 +61,8 @@ export function workshop(parent, g) {
     },
   );
   const paint = () => {
-    if (wrap.open && !wrap.hidden) preview(g.r, wrap.querySelector('canvas'), kit, slot, design, editor.view);
+    if (wrap.open && !wrap.hidden)
+      preview(g.r, wrap.querySelector('canvas'), kit, slot, design, editor.view, editor.test);
   };
   wrap.ontoggle = paint;
   function render(message = '') {
@@ -126,7 +127,9 @@ export function workshop(parent, g) {
   fit.onclick = () => {
     const copy = kit.slice();
     copy[slot] = +choice.value;
-    change(design.pose ? { ...design, kit: copy } : copy);
+    const d = design.pose ? { ...design, kit: copy } : copy;
+    if (!copy[slot] && d.links) d.links = d.links.map(([p, c]) => [p === slot ? -1 : p, c]);
+    change(d);
   };
   choice.onchange = () => {
     wrap.querySelector('[data-info]').textContent =
@@ -134,6 +137,6 @@ export function workshop(parent, g) {
   };
   render();
   return (mode) => {
-    wrap.hidden = !(mode === 235 || mode === 236 || mode === 213 || mode === 214);
+    wrap.hidden = !(mode === 235 || mode === 236 || mode === 213 || mode === 214 || mode >= 254);
   };
 }

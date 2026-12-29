@@ -1,6 +1,9 @@
+import {Presence,keepResults} from './disasterPresence.js';
+import {packets,Inbox} from './disasterWire.js';
+import {roomConfig} from './disasterData.js';
 import {settings,lobby} from './festival.js';
 /**
- * Online play, up to 4 people. Browsers talk directly to each other (WebRTC); the room's host simulates clowns, ball and score,
+ * Online play, up to 8 people. Browsers talk directly to each other (WebRTC); the room's host simulates clowns, ball and score,
  * everyone simulates their own movement and aim. A small signalling server only introduces players to each other.
  * Default server: the free public PeerJS cloud. For a real launch run your own (`npm run server`) and set window.FCC_SERVER
  * or open the game with ?server=host:port. See docs/ONLINE.md.
@@ -17,7 +20,7 @@ import { POWER } from './arcade.js';
 import { UI, $ } from './ui.js';
 import { clamp, damp, angDiff, raySphere } from './util.js';
 import {trade,shareDesign} from './exchange.js';
-const V3 = THREE.Vector3, VER = 18, PRE = 'fcc-v2-', MAX = 8, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
+const V3 = THREE.Vector3, VER = 19, PRE = 'fcc-v2-', MAX = 8, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
 const r2 = (x) => Math.round(x * 100) / 100, num = (x, lo = -1e4, hi = 1e4) => clamp(Number.isFinite(+x) ? +x : 0, lo, hi), vec = (a) => new V3(num(a?.[0]), num(a?.[1]), num(a?.[2])), arr = (v) => [r2(v.x), r2(v.y), r2(v.z)];
 export const clean = (s, n = 14) => String(s ?? '').replace(/[^\p{L}\p{N} _.'!-]/gu, '').trim().slice(0, n) || 'Player';
 const card = (c) => ({ n: clean(c?.n), t: c?.t ? clean(c.t, 28) : '', l: num(c?.l, 1, 999) | 0, o: c?.o ? clean(c.o, 30) : '', h: c?.h ? clean(c.h, 30) : '', c: /^#[0-9a-f]{6}$/i.test(c?.c) ? c.c : '', b: c?.b ? clean(c.b, 30) : '', s: Number.isInteger(c?.s) ? clamp(c.s, 0, 99) : undefined });
@@ -42,7 +45,7 @@ export class Mate {
 }
 
 export class Net {
-  constructor(g) { this.g = g; this.mates = new Map(); this.on = false; this.host = false; this.id = 0; this.acc = 0; this.mode = 'coop'; this.links = new Map(); this.playing = false; }
+  constructor(g) { this.g = g; this.presence=new Presence(this); this.mates = new Map(); this.on = false; this.host = false; this.id = 0; this.acc = 0; this.mode = 'coop'; this.links = new Map(); this.playing = false; }
   name() { return clean(this.me().n); }
   me() { return card(this.g.prog?.card?.() || { n: 'Rookie' }); }
   opts() {
@@ -51,7 +54,7 @@ export class Net {
   status(t, bad) { const e = $('lbMsg'); e.textContent = t || ''; e.classList.toggle('bad', !!bad); }
   create(tries = 0) {
     this.close(); const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ', b = crypto.getRandomValues(new Uint8Array(5)); this.code = [...b].map((x) => A[x % 24]).join(''); this.status('Opening a room'); const P = (this.peer = new Peer(PRE + this.code, this.opts()));
-    P.on('open', () => { if (this.peer !== P) return; this.on = this.host = true; this.id = 0; this.status(''); this.lobby(); });
+    P.on('open', () => { if (this.peer !== P) return; this.on = this.host = true; this.presence.start(); this.id = 0; this.status(''); this.lobby(); });
     P.on('connection', (c) => this.accept(c)); P.on('disconnected', () => { if (this.peer === P && !P.destroyed) setTimeout(() => !P.destroyed && P.reconnect(), 1500); });
     P.on('error', (e) => { if (this.peer !== P) return; if (e.type === 'unavailable-id' && tries < 4) return this.create(tries + 1); if (!this.on) { this.close(); this.status(this.why(e), true); this.lobby(); } });
   }
@@ -66,17 +69,17 @@ export class Net {
     });
     const gone = () => { const m = this.links.get(c); if (!m) return; this.links.delete(c); this.drop(m); }; c.on('close', gone); c.on('error', gone);
   }
-  drop(m) { if (!this.mates.has(m.id)) return; this.mates.delete(m.id);this.designs?.delete(m.id); m.hide(); const g = this.g; UI.add(m.name + ' LEFT', 'r'); if (this.host) { if (g.ball.holder === m) { g.ball.holder = null; g.ball.state = 'free'; g.ball.free = 0; } if (g.ball.ret === m) g.ball.ret = null; this.roster(); } }
+  drop(m) { if (this.mates.get(m.id)!==m) return; this.mates.delete(m.id);this.designs?.delete(m.id); m.hide(); const g = this.g; UI.add(m.name + ' LEFT', 'r'); if (this.host) { if (g.ball.holder === m) { g.ball.holder = null; g.ball.state = 'free'; g.ball.free = 0; } if (g.ball.ret === m) g.ball.ret = null; this.roster(); } }
   join(code) {
     this.close(); code = String(code).toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 5) return this.status('Room codes are 5 letters.', true); this.code = code; this.status('Looking for room ' + code); const P = (this.peer = new Peer(this.opts()));
     const fail = (t) => { if (this.peer !== P || this.on) return; this.close(); this.status(t, true); this.lobby(); }; this.joinT = setTimeout(() => fail('No answer from that room. Some work and school networks block direct connections.'), 15000);
-    P.on('open', () => { const c = (this.up = P.connect(PRE + code, { reliable: true, serialization: 'json' })); c.on('open', () => c.send({ t: 'hi', v: VER, card: this.me() })); c.on('data', (m) => { if (m && typeof m === 'object') try { this.fromHost(m); } catch (e) { console.warn('net', e); } }); c.on('close', () => this.lost(P)); c.on('error', () => this.lost(P)); });
+    P.on('open', () => { if(this.peer!==P)return; const c = (this.up = P.connect(PRE + code, { reliable: true, serialization: 'json' })); c.on('open', () => c.send({ t: 'hi', v: VER, card: this.me() })); c.on('data', (m) => { if(this.peer!==P||this.up!==c)return; if (m && typeof m === 'object') try { this.presence.heard();this.fromHost(m); } catch (e) { console.warn('net', e); } }); c.on('close', () => this.lost(P)); c.on('error', () => this.lost(P)); });
     P.on('error', (e) => fail(this.why(e)));
   }
-  lost(P) { if (this.peer !== P || !this.on) return; const g = this.g; this.close(); g.toMenu(); this.status('The host left, so that room is closed.', true); this.lobby(); UI.show('lobby'); }
-  close() { this.designs?.clear();clearTimeout(this.joinT); for (const m of this.mates.values()) m.hide(); this.mates.clear(); this.links.clear(); const p = this.peer; this.peer = null; this.up = null; this.on = this.host = this.playing = false; this.id = 0; this.wasHold = false; try { p?.destroy(); } catch { /* already gone */ } }
+  lost(P) { if (this.peer !== P || !this.on) return; const g = this.g; this.close(); if(keepResults(g))return; g.toMenu(); this.status('The host left, so that room is closed.', true); this.lobby(); UI.show('lobby'); }
+  close() { this.presence.bye();this.inbox=null;this.designs?.clear();clearTimeout(this.joinT); for (const m of this.mates.values()) m.hide(); this.mates.clear(); this.links.clear(); const p = this.peer; this.peer = null; this.up = null; this.on = this.host = this.playing = false; this.id = 0; this.wasHold = false; try { p?.destroy(); } catch { /* already gone */ } }
   // ---------- lobby ----------
-  roster() { const L = [{ id: 0, c: this.me() }, ...[...this.mates.values()].map((m) => ({ id: m.id, c: m.card }))]; this.cast({ t:'ros',config:this.g.tourConfig,L,mode: this.mode }); this.lobby(); }
+  roster() { const L = [{ id: 0, c: this.me() }, ...[...this.mates.values()].map((m) => ({ id: m.id, c: m.card }))]; this.cast({ t:'ros',config:roomConfig(this.g.tourConfig),L,mode: this.mode }); this.lobby(); }
   setMode(m) { this.mode = m; this.roster(); }
   lobby() { lobby(this.g);trade(this);
     $('lbOut').hidden = this.on; $('lbIn').hidden = !this.on; if (!this.on) return; $('lbCode').textContent = this.code; const all = [{ n: this.me().n, l: this.me().l, id: this.id }, ...[...this.mates.values()].map((m) => ({ n: m.name, l: m.card.l, id: m.id }))].sort((a, b) => a.id - b.id);
@@ -86,7 +89,11 @@ export class Net {
   start() { if (!this.host || this.playing) return; this.playing = true; const m = { coop: 'match', zombies: 'zombies', versus: 'versus' }[this.mode]; this.g.newMatch(m,null,this.g.tourConfig); }
   // ---------- sending ----------
   send(m) { try { if (this.up?.open) this.up.send(m); } catch { /* closing */ } }
-  cast(m, not) { if (!this.on || !this.host) return; for (const x of this.mates.values()) if (x !== not) this.to(x, m); }
+  cast(m, not) {
+    if (!this.on || !this.host) return;
+    const batch = m.t==='tour' && m.kind==='end' && m.finalShow?.edition ? packets(m) : [m];
+    for (const x of this.mates.values()) if (x !== not) for (const packet of batch) this.to(x,packet);
+  }
   to(x, m) { try { if (x.conn?.open) x.conn.send(m); } catch { /* closing */ } }
   /** From any machine to one player (or everyone when to is undefined). */
   relay(m) { if (!this.host) return this.send({ t: 'rel2', m }); if (m.to === 0) return this.event(m, this.id); const x = this.mates.get(m.to); if (x) this.to(x, m); }
@@ -96,13 +103,23 @@ export class Net {
     this.acc += dt; if (this.acc < HZ) return; this.acc %= HZ; const p = g.player, me = [0, r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r2(p.yaw), r2(p.pitch), Math.round(p.hp), g.gun, g.holding ? 1 : 0, g.pts || 0, g.stats.kills || 0, p.max];
     if (!this.host) { this.send({ t: 'p', a: me }); return; }
     const b = g.ball, s = { t:'s',tour:g.mad?.sync(),P: [me, ...[...this.mates.values()].map((m) => [m.id, r2(m.tp.x), r2(m.tp.y), r2(m.tp.z), r2(m.ty), r2(m.pitch), Math.round(m.hp), m.gun, m.hold ? 1 : 0, m.pts, m.kills, m.max])], c: g.clowns.map((c) => [c.id, TK.indexOf(c.type), c.seed, r2(c.pos.x), r2(c.pos.y), r2(c.pos.z), r2(c.c.root.rotation.y), r2(c.atk), r2(Math.hypot(c.vel.x, c.vel.z)), Math.round(clamp(c.hp / c.max) * 100), (c.stun > 0 ? 1 : 0) | (c.wall > 0 ? 2 : 0) | (c.wrapped > 0 ? 4 : 0), r2(c.c.root.rotation.z),c.variant,c.hero?r2(c.c.scale):null]), b: [...arr(b.pos), BS.indexOf(b.state), b.carrier?.id || 0], sc: g.score, ck: r2(Math.min(g.clock, 9999)), m: g.mod || 0, z: g.z && g.mode === 'zombies' ? [g.z.round, g.z.left,g.z.wait] : 0 };
-    for (const m of this.mates.values()) if ((m.conn.dataChannel?.bufferedAmount || 0) < 60000) this.to(m, s);
+    const frame = g.mad?.orbit?.wire?.encode(s.tour);
+    const shared = new Map();
+    for (const m of this.mates.values()) {
+      if ((m.conn.dataChannel?.bufferedAmount || 0) >= 60000) continue;
+      if (!frame) { this.to(m,s); continue; }
+      const next = frame(m);
+      if (!shared.has(next)) shared.set(next,packets({...s,tour:next}));
+      for (const packet of shared.get(next)) this.to(m,packet);
+    }
   }
   put(m, a) { const plan=this.g.arena?.terrain?.plan;
     m.tp.set(num(a[1],plan?-plan.width:-14,plan?plan.width:14), num(a[2],-1,this.g.mad?.apoc?70:24),num(a[3],plan?plan.start:-19,plan?plan.end:19));
     plan?.confine(m.tp,null,.22); m.ty = num(a[4]); m.pitch = num(a[5], -1.6, 1.6); m.hp = num(a[6], -100, 999); m.gun = num(a[7], 0, GUNS.length - 1) | 0; m.hold = !!a[8]; m.max = num(a[11], 1, 999); }
   // ---------- host receives ----------
   fromClient(m, x) {
+    if(m.t==='present')return;
+    if(m.t==='depart'){this.links.delete(x.conn);this.drop(x);return;}
     if(m.t==='design'){if(performance.now()>(x.offerAt||0)){x.offerAt=performance.now()+1000;shareDesign(this,m.code,x.id)}return}
     const g = this.g, b = g.ball; if (!g.clowns) return;
     switch (m.t) {
@@ -131,11 +148,17 @@ export class Net {
   event(m) { const g = this.g; if (m.t === 'saved') { UI.banner('LIFE SAVER', `You patched up ${clean(m.n)}`, 'teal', 1.8); g.track('revive', {}); g.zCash?.(300, 'REVIVE'); } if (m.t === 'pvp' && g.mode==='versus') { const before=g.player.hp; const f = this.mates.get(num(m.from)); g.hurt(num(m.d, 0, 200), f ? f.pos : g.player.pos, f ? f.name : 'A RIVAL', null, num(m.from)); if(m.court && g.player.hp<before) rivalReaction(g,m); } }
   // ---------- client receives ----------
   fromHost(m) {
+    if(m.t==='present')return;
+    if(m.t==='depart'){this.lost(this.peer);return;}
+    if(m.t==='edition'){
+      m=(this.inbox??=new Inbox()).accept(m);
+      if(!m)return;
+    }else if(m.t==='start')this.inbox=null;
     if(m.t==="offer"){shareDesign(this,m.code,m.id,true);return}
     const g = this.g;
     switch (m.t) {
       case 'tour': if(g.state==='play')g.mad?.event(m);break;
-      case 'ok': this.on = true; this.host = false; this.id = num(m.id, 1, 9); clearTimeout(this.joinT); this.status(''); this.lobby(); break;
+      case 'ok': this.on = true; this.host = false; this.presence.start(); this.id = num(m.id, 1, 9); clearTimeout(this.joinT); this.status(''); this.lobby(); break;
       case 'no': { const w = clean(m.why, 90); this.close(); this.status(w, true); this.lobby(); break; }
       case 'ros': {g.tourConfig=settings(m.config); this.mode = ['coop', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'coop'; const seen = new Set(); for (const r of m.L || []) { const id = num(r.id, 0, 9); if (id === this.id) continue; seen.add(id); if (!this.mates.has(id)) this.mates.set(id, new Mate(g, id, r.c)); } for (const x of [...this.mates.values()]) if (!seen.has(x.id)) this.drop(x); this.lobby(); break; }
       case 'start': this.playing = true; g.netDiff = clean(m.d, 10); g.newMatch(['match', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'match', clean(m.a, 12),settings(m.config)); break;

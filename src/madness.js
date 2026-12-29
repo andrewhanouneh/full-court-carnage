@@ -1,3 +1,4 @@
+import {Disaster} from './disasterGame.js'
 import {Show,resetShow} from './infinity.js'
 import {Orbit,resetOrbit} from './orbit.js'
 import { League } from './league.js'
@@ -79,8 +80,8 @@ export class Madness {
     this.props = new Map();
     this.buffs = [];
     if(this.league)this.apoc=new League(this);
-    this.setupMap();
-    if(this.apoc?.mode>=213){resetShow(this);this.orbit=new Show(this)}else if(this.apoc?.mode>=205){resetOrbit(this);this.orbit=new Orbit(this)}
+    if(this.apoc?.mode>=254)this.apoc.built=this.s.lg.place;else this.setupMap();
+    if(this.apoc?.mode>=254){this.orbit=new Disaster(this)}else if(this.apoc?.mode>=213){resetShow(this);this.orbit=new Show(this)}else if(this.apoc?.mode>=205){resetOrbit(this);this.orbit=new Orbit(this)}
     if (this.rule === 18) {
       this.lamp = new T.SpotLight(0xfff1c9, 95, 35, 0.56, 0.42);
       g.cam.add(this.lamp);
@@ -172,6 +173,10 @@ export class Madness {
       !Array.isArray(state.loot)
     )
       return;
+    if(this.orbit?.wire){
+      state=this.orbit.wire.decode(state);
+      if(!state)return;
+    }
     this.s = state;
     if (state.map !== this.map || this.apoc&&this.apoc.built!==state.lg?.place) this.setupMap();
   }
@@ -321,7 +326,7 @@ export class Madness {
     this.s.players[id].out = true;
     this.emit('out', { to: id });
   }
-  end(text, id) {
+  end(text, id, recipients) {
     if (!this.host || this.g.state !== 'play' || this.winner) return;
     const name = id === 0 ? this.g.net.name() : this.g.net.mates.get(id)?.name;
     const winners = this.list
@@ -330,8 +335,8 @@ export class Madness {
         if (this.rule === 16) return this.s.players[key].infected === (text === 'Infected win');
         return id == null || key === id;
       });
-    this.emit('end', { winners, finalShow:this.apoc?.mode>=213?this.s.planet:undefined, text: name ? name + ' • ' + text : text });
-    this.g.gameOver(id !== -1);
+    this.emit('end', { winners:recipients||winners, finalShow:this.apoc?.mode>=213?this.s.planet:undefined, text: name ? name + ' • ' + text : text });
+    this.g.gameOver(recipients?recipients.includes(this.id):id !== -1);
   }
   speed() {
     if (this.me.out) return 0;

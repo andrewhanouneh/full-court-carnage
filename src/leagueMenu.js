@@ -1,3 +1,5 @@
+import { disasterRoom, disasterFields } from './disasterMenu.js';
+import { instruments } from './disasterData.js';
 import { workshop } from './scrapMenu.js';
 import { maps, giants, guns as showGuns, city, cityKey } from './infinityData.js';
 import { bosses as newBosses, worlds, guns, rides as comicRides } from './complaintData.js';
@@ -46,8 +48,14 @@ export function leagueMenu(g, dialog, host) {
   const fields = {
     mode: [
       'Series',
-      modes.map(([n, m]) => (m === 'versus' ? 'PVP' : m === 'match' ? 'CO-OP' : 'Z') + ' / ' + n),
+      modes.map(
+        ([n, m], i) =>
+          (i >= 254 && m === 'match' ? 'PLAY' : m === 'versus' ? 'PVP' : m === 'match' ? 'CO-OP' : 'Z') +
+          ' / ' +
+          n,
+      ),
     ],
+    ...disasterFields,
     stage: ['Infinity world', ['Director’s pick', ...maps]],
     titan: ['Infinity boss', ['Director’s pick', ...giants]],
     place: ['World', places],
@@ -69,7 +77,7 @@ export function leagueMenu(g, dialog, host) {
     items.forEach((x, i) => el.add(new Option(x, i)));
     row.append(el);
     $(
-      ['mode', 'place', 'stage', 'titan'].includes(k)
+      ['mode', 'place', 'stage', 'titan', 'world'].includes(k)
         ? 'lpTop'
         : ['skin', 'avatar', 'voice'].includes(k)
           ? 'lpStyle'
@@ -120,17 +128,19 @@ export function leagueMenu(g, dialog, host) {
     }
   };
   const showGarage = workshop($('lpTop'), g);
+  const epic = disasterRoom(panel, selectors, editor, refresh, mutations);
   function refresh() {
     const c = values().league,
       [n, mode, hint] = modes[c.mode];
-    const show = c.mode >= 213;
+    const show = c.mode >= 213,
+      disaster = c.mode >= 254;
     showGarage(c.mode);
-    selectors.stage.parentElement.hidden = selectors.titan.parentElement.hidden = !show;
+    selectors.stage.parentElement.hidden = selectors.titan.parentElement.hidden = !show || disaster;
     selectors.place.parentElement.hidden = show;
     $('lpMap').hidden = show;
     $('lpKeys').hidden = show;
-    $('cityShelf').hidden = !show;
-    if (show) cityReport();
+    $('cityShelf').hidden = !show || disaster;
+    if (show && !disaster) cityReport();
     for (const k of ['place', 'boss', 'ride']) {
       selectors[k].disabled =
         campaign(c) || (c.mode >= 65 && (k === 'place' || k === 'boss' || (k === 'ride' && c.mode === 71)));
@@ -139,10 +149,18 @@ export function leagueMenu(g, dialog, host) {
     if (c.mode === 4) selectors.ride.value = 0;
     selectors.boss.parentElement.hidden = mode === 'versus' || c.mode >= 85;
     Array.from(selectors.arm.options).forEach((o, i) => {
-      o.hidden = c.mode >= 85 && i >= (show ? showGuns : c.mode >= 159 ? guns : weapons).length;
-      o.textContent = c.mode >= 85 ? (show ? showGuns : c.mode >= 159 ? guns : weapons)[i] || '' : arms[i];
+      o.hidden =
+        c.mode >= 85 &&
+        i >= (disaster ? instruments : show ? showGuns : c.mode >= 159 ? guns : weapons).length;
+      o.textContent =
+        c.mode >= 85
+          ? (disaster ? instruments : show ? showGuns : c.mode >= 159 ? guns : weapons)[i] || ''
+          : arms[i];
     });
-    if (c.mode >= 85 && c.arm >= (show ? showGuns : c.mode >= 159 ? guns : weapons).length)
+    if (
+      c.mode >= 85 &&
+      c.arm >= (disaster ? instruments : show ? showGuns : c.mode >= 159 ? guns : weapons).length
+    )
       selectors.arm.value = 0;
     Array.from(selectors.ride.options).forEach(
       (o, i) => (o.textContent = (c.mode >= 159 ? comicRides : rides)[i]),
@@ -150,6 +168,8 @@ export function leagueMenu(g, dialog, host) {
     selectors.ride.parentElement.hidden = show || campaign(c) || c.mode === 71;
     editor.update(c);
     hostButton.hidden = host() || c.mode < 17 || mode === 'versus' || c.mode === 60;
+    joinButton.hidden = !disaster || host() || g.net.on;
+    hostButton.textContent = disaster ? 'Host room' : 'Host this event';
     $('lpTitle').textContent = show
       ? 'Infinity / ' + n
       : c.mode >= 205
@@ -216,6 +236,7 @@ export function leagueMenu(g, dialog, host) {
       : mode === 'versus' || c.mode === 11 || c.mode === 60
         ? 'Create online room'
         : 'Play ' + n;
+    epic.update(c);
     const level = Math.min(100, 1 + Math.floor(stats.xp / 100));
     for (const o of selectors.avatar.options) o.disabled = level < +o.value * 3;
     if (selectors.avatar.selectedOptions[0]?.disabled) selectors.avatar.value = 0;
@@ -263,7 +284,8 @@ export function leagueMenu(g, dialog, host) {
     tab.textContent = on ? 'Back to Absolute Madness' : 'Play Apocalypse League';
     if (on) {
       if (g.tourConfig?.league)
-        for (const [k, s] of Object.entries(selectors)) s.value = g.tourConfig.league[k];
+        for (const [k, s] of Object.entries(selectors))
+          if (g.tourConfig.league[k] != null) s.value = g.tourConfig.league[k];
       refresh();
     }
     dialog.scrollTop = 0;
@@ -272,10 +294,22 @@ export function leagueMenu(g, dialog, host) {
   hostButton.className = 'alt';
   hostButton.textContent = 'Host this event';
   hostButton.id = 'whyHost';
-  $('lpPlay').after(hostButton);
+  const joinButton = document.createElement('button');
+  joinButton.id = 'whyJoin';
+  joinButton.type = 'button';
+  joinButton.textContent = 'Join by code';
+  joinButton.onclick = () => {
+    const cfg = values();
+    epic.store(cfg.league);
+    dialog.close();
+    g.openLobby();
+    $('lbIn2').focus();
+  };
+  $('lpPlay').after(hostButton, joinButton);
   hostButton.onclick = () => {
     const cfg = values(),
       kind = modes[cfg.league.mode][1];
+    if (cfg.league.mode >= 254) epic.store(cfg.league);
     dialog.close();
     g.openLobby();
     g.tourConfig = cfg;
@@ -290,6 +324,7 @@ export function leagueMenu(g, dialog, host) {
   $('lpPlay').onclick = () => {
     const cfg = values(),
       mode = modes[cfg.league.mode][1];
+    if (cfg.league.mode >= 254) epic.store(cfg.league);
     dialog.close();
     if (host()) {
       g.tourConfig = cfg;
