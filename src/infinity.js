@@ -246,7 +246,7 @@ export class Show extends Orbit {
     if (--p.life === 0) {
       b.coins += 10;
       b.points += 8;
-      q.bounty++;
+      this.q.bounty++;
       if (this.q.j === 22 && p.id < 10) this.q.city.lots[p.id] = 0;
       if (this.q.j === 7) b.coins += 16;
       if (this.q.j === 13) b.load++;
