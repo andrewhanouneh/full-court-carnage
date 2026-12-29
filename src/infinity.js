@@ -1,3 +1,4 @@
+import { mount, absorb, valid, drive, blueprint, weld } from './scrap.js';
 import { specials } from './infinitySpecials.js';
 import { Orbit } from './orbit.js';
 import { InfinityView } from './infinityView.js';
@@ -72,6 +73,41 @@ export class Show extends Orbit {
     this.history = {};
     this.tapes = [];
     if (m.host) this.start();
+  }
+  tick(dt) {
+    const q = this.q,
+      b = q?.crew?.[this.m.id];
+    if (
+      !this.m.host &&
+      q?.j === 10 &&
+      b?.rig &&
+      !b.signed &&
+      this.t - q.start < 8 &&
+      !(this.nextKit > this.g.t)
+    ) {
+      this.nextKit = this.g.t + 0.45;
+      this.g.net.send({ t: 'bonus', op: 'planet', kit: blueprint(), round: q.round });
+    }
+    super.tick(dt);
+  }
+  receive(id, msg) {
+    if (msg.kit) {
+      const q = this.q,
+        b = q.crew[id];
+      if (
+        this.m.host &&
+        b?.rig &&
+        !b.signed &&
+        msg.round === q.round &&
+        this.t - q.start < 8 &&
+        valid(msg.kit)
+      ) {
+        mount(b, msg.kit);
+        b.signed = true;
+      }
+      return;
+    }
+    super.receive(id, msg);
   }
   save() {
     if (!this.live || !this.ready || !this.q?.ticked) return;
@@ -151,6 +187,10 @@ export class Show extends Orbit {
       pad: pos(0, 0),
       last: 0,
     });
+    q.scrap = [];
+    q.finishId = null;
+    q.race = q.job === 10 && !this.m.z;
+    q.gates = [];
     this.history = {};
     this.tapes = [];
     this.sample = 0;
@@ -167,6 +207,10 @@ export class Show extends Orbit {
         ride: false,
         stun: 0,
       });
+      b.gates = 0;
+      b.rig = null;
+      b.signed = b.id === this.m.id;
+      if (j === 10) mount(b, blueprint());
     }
     const { x, z } = size;
     for (let i = 0; i < 24; i++) {
@@ -181,6 +225,14 @@ export class Show extends Orbit {
         life: 3,
       });
     }
+    if (j === 10)
+      q.gates = Array.from({ length: q.goal }, (_, i) => {
+        const { x, z } = q.props[(i * 5 + q.round * 2) % 12];
+        return { x, z };
+      });
+    if (j === 10)
+      for (const p of q.props.slice(0, 10))
+        q.scrap.push({ x: p.x * 0.75, z: p.z * 0.75, id: ++q.serial, k: p.id + 1, at: t });
     if (j === 22) q.city.lots.forEach((l, i) => Object.assign(q.props[i], { life: l ? 3 + l : 0, kind: i }));
     this.place();
     this.news(maps[map] + ' • ' + sports[j], q.round === 1 ? 0 : 2);
@@ -191,12 +243,14 @@ export class Show extends Orbit {
       p = q.props[i];
     q.pad =
       q.j === 5 ? q.boss : q.j === 22 ? pos(q.props[q.done % 10].x, q.props[q.done % 10].z) : pos(p.x, p.z);
+    if (q.j === 10) q.pad = q.gates[q.done] || q.pad;
     if (q.j === 1) q.pad = pos((q.done % 2 ? 1 : -1) * 3, 0);
     if (q.j === 12) q.pad = pos(0, -5);
   }
   hurt(b, d) {
     const { q, t } = this;
     if (b.ghost || this.g.god || b.shield > t) return;
+    if (b.rig) d = absorb(this, b, d);
     b.hp = Math.max(0, b.hp - d * (b.power.includes(6) ? 0.5 : 1));
     b.shield = t + 0.75;
     if (!b.hp) {
@@ -482,7 +536,8 @@ export class Show extends Orbit {
       if (j === 15) b.hp = 100;
       return this.score(b);
     }
-    if (distance(b, q.pad) > 3) {
+    if (distance(b, q.race ? q.gates[b.gates] : q.pad) > 3) {
+      if (b.rig) return weld(this, b);
       if (q.map === 12 && b.coins >= 3) {
         const p = q.props[23];
         Object.assign(p, pos(b.x, b.z), { life: 4 });
@@ -534,6 +589,15 @@ export class Show extends Orbit {
         this.swap();
         break;
       case 10:
+        if (q.race) {
+          b.gates++;
+          if (b.gates <= q.done) {
+            b.coins += 18;
+            b.points += 100;
+            return;
+          }
+          if (b.gates === q.goal) q.finishId = b.id;
+        }
         b.ride = true;
         break;
       case 11:
@@ -633,7 +697,7 @@ export class Show extends Orbit {
       if (b.ghost) b.role = (b.role + 1) % 10;
       else b.tool = (b.tool + 1) % 16;
     }
-    if (k & 4) {
+    if (k & 4 && !b.rig) {
       if (q.j === 22) b.lot = (b.lot + 1) % 10;
       else if (b.coins >= 10) {
         b.coins -= 10;
@@ -656,13 +720,24 @@ export class Show extends Orbit {
       dir = q.limit === 4 && Math.floor(t / 7) % 2 ? -1 : 1;
     const speed = (q.law === 3 ? 16 : 10) * slow * (b.ghost || b.ride || b.power.includes(3) ? 1.6 : 1) * dir;
     const ease = Math.min(1, dt * (q.law === 1 ? 4 : 16));
-    b.vx += (speed * (a.x || 0) - b.vx) * ease;
-    b.vz += (-speed * (a.y || 0) - b.vz) * ease;
+    if (!b.rig || b.ghost) {
+      b.vx += (speed * (a.x || 0) - b.vx) * ease;
+      b.vz += (-speed * (a.y || 0) - b.vz) * ease;
+    }
     if (b.power.includes(3) && a.y && b.h > 0) b.v = Math.max(b.v, -2);
     if (b.power.includes(7)) for (const x of q.mobs) if (distance(b, x) < 7) pull(x, b, dt * 3);
     if (b.power.includes(4)) for (const p of q.props) if (p.life && distance(p, b) < 5) pull(p, b, dt * 2);
     if (q.limit === 5 && t % 6 < 0.45) b.vx += Math.cos(t * 30) * 3;
-    this.physics(b, dt);
+    if (b.rig && !b.ghost) drive(this, b, a, k, dt, speed);
+    else this.physics(b, dt);
+    if (
+      b.rig &&
+      !b.ghost &&
+      !q.cleared &&
+      Math.hypot(b.vx, b.vz) > 4 &&
+      distance(b, q.race ? q.gates[b.gates] : q.pad) < 2.45
+    )
+      this.use(b);
     if (!b.h && !b.ghost && !b.power.includes(9)) {
       const hole =
         (q.map === 7 && Math.abs(b.x) < 1.6 && Math.abs(b.z) > 2) ||
@@ -918,7 +993,7 @@ export class Show extends Orbit {
       q.city.lastGun = crew[0].tool;
       this.save();
       const win = endless ? q.won >= 3 : q.cleared;
-      const top = crew.sort((a, b) => b.points - a.points)[0];
+      const top = q.crew[q.finishId] || crew.sort((a, b) => b.points - a.points)[0];
       const duel = !m.z && q.job >= 0 && q.job < 15 && crew.length > 1;
       return m.end(
         win
@@ -935,7 +1010,7 @@ export class Show extends Orbit {
     this.save();
     this.live = false;
     this.view.dispose();
-    const leader = Object.values(q.crew).sort((a, b) => b.points - a.points)[0];
+    const leader = q.crew[q.finishId] || Object.values(q.crew).sort((a, b) => b.points - a.points)[0];
     document.getElementById('ovS').textContent =
       'WHY TV • P' +
       (leader.id + 1) +

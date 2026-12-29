@@ -1,3 +1,4 @@
+import { workshop } from './scrapMenu.js';
 import { maps, giants, guns as showGuns, city, cityKey } from './infinityData.js';
 import { bosses as newBosses, worlds, guns, rides as comicRides } from './complaintData.js';
 import { weapons, titans, routeFor } from './unnecessaryData.js';
@@ -118,10 +119,12 @@ export function leagueMenu(g, dialog, host) {
       shelf.querySelector('p').textContent = 'Storage unavailable';
     }
   };
+  const showGarage = workshop($('lpTop'), g);
   function refresh() {
     const c = values().league,
       [n, mode, hint] = modes[c.mode];
     const show = c.mode >= 213;
+    showGarage(c.mode);
     selectors.stage.parentElement.hidden = selectors.titan.parentElement.hidden = !show;
     selectors.place.parentElement.hidden = show;
     $('lpMap').hidden = show;
@@ -197,7 +200,10 @@ export function leagueMenu(g, dialog, host) {
       ctx.stroke();
     }
     $('lpHint').textContent = show
-      ? hint + ' • WASD move • L interact • H fire • J weapon • K fuse • Space jump'
+      ? hint +
+        (c.mode === 235 || c.mode === 236
+          ? ' • Space jump • R drop cargo'
+          : ' • WASD move • L interact • H fire • J weapon • K fuse • Space jump')
       : c.mode >= 205
         ? hint + ' • Checkpoints save in this browser.'
         : hint +

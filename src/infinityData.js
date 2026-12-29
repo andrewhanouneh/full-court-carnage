@@ -27,7 +27,7 @@ export const sports = words(
   'Divorce Court|Human Jenga|The Floor Is Players|Reverse Hide and Seek|Birth of a Planet|Everybody Is the Boss|Worst Orchestra|Bankruptcy Royale|Competitive Time Travel|One Brain Eight Bodies|Shopping Cart Derby|Protect the Idiot|Weaponized Friendship|Competitive Renovation|Last Normal Person|Last Restaurant|Questionable Medicine|Infinite Funeral Train|City That Eats People|Raise Your Apocalypse|Zombie World War|Survive Until Yesterday|Whyopolis Online',
 );
 export const tips = words(
-  'Seize furniture. Haul it to the gold court.|Pull supports and jump clear before the tower falls.|Jump between safe rings. Allies make safe ground.|Copy the prop at the ring. Stand still to fool the seeker.|Feed the little world. Dodge its expanding orbit.|Become a giant. Punch through the boss armor with H.|Play the lit instrument on the beat for double credit.|Every shot costs money. Collect rent before you go broke.|Record a lap. Your time doubles fire on your behalf.|Claim rings before the next body swap.|Salvage a cart, then race through checkpoints.|Lead the runaway to safety. Stay close to claim.|Launch a teammate or a stand-in through the target.|Upgrade property. Wreck rival buildings to fund repairs.|Each stop adds a mutation. Stay alive through the changes.|Cook at the stove and serve the waiting undead.|Collect parts and operate on patients for new powers.|Sever infected cars before the next train arrives.|Pull the teeth, then destroy the heart.|Feed the hatchling. Each meal changes its attack.|Capture enemy flags and repel the counterattack.|Make a circuit while your past lives cover you.|Build on marked lots. K cycles buildings. Your crew keeps the city.',
+  'Seize furniture. Haul it to the gold court.|Pull supports and jump clear before the tower falls.|Jump between safe rings. Allies make safe ground.|Copy the prop at the ring. Stand still to fool the seeker.|Feed the little world. Dodge its expanding orbit.|Become a giant. Punch through the boss armor with H.|Play the lit instrument on the beat for double credit.|Every shot costs money. Collect rent before you go broke.|Record a lap. Your time doubles fire on your behalf.|Claim rings before the next body swap.|Drive through four gold gates or press L inside. K selects a socket. L outside fits salvage.|Lead the runaway to safety. Stay close to claim.|Launch a teammate or a stand-in through the target.|Upgrade property. Wreck rival buildings to fund repairs.|Each stop adds a mutation. Stay alive through the changes.|Cook at the stove and serve the waiting undead.|Collect parts and operate on patients for new powers.|Sever infected cars before the next train arrives.|Pull the teeth, then destroy the heart.|Feed the hatchling. Each meal changes its attack.|Capture enemy flags and repel the counterattack.|Make a circuit while your past lives cover you.|Build on marked lots. K cycles buildings. Your crew keeps the city.',
 );
 export const first = 213,
   last = 253;
@@ -48,7 +48,12 @@ for (let j = 0; j < 15; j++)
       sports[j] + (z ? ' • Undead' : ''),
       z,
       j,
-      tips[j] + (z ? ' Work together against the horde.' : ' In rooms the highest score wins.'),
+      tips[j] +
+        (z
+          ? ' Work together against the horde.'
+          : j === 10
+            ? ' First to finish wins.'
+            : ' In rooms the highest score wins.'),
     );
 for (let j = 15; j <= 21; j++) add(sports[j], true, j, tips[j]);
 for (const z of [false, true]) add(sports[22] + (z ? ' • Siege' : ''), z, 22, tips[22]);
