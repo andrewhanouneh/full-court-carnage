@@ -135,3 +135,35 @@ for (const fr of packets(ending)) {
 }
 assert.deepEqual(result, ending);
 console.log('Eight-player closing reel round trip passed.');
+
+// Cut a duck exactly across a nominal fragment boundary and force downsizing.
+for (const prefix of [12544, 12545, 12546, 12547, 12548, 12549, 12550]) {
+  const state = {
+    t: 's',
+    tour: { disasterSeq: 31, planet: { data: 'a'.repeat(prefix) + '🦆'.repeat(11300) } },
+  };
+  for (const p of packets(state)) {
+    assert(!/[\ud800-\udbff]$/.test(p.body));
+    assert(!/^[\udc00-\udfff]/.test(p.body));
+    assert(Buffer.byteLength(JSON.stringify(p)) < 15800);
+    result = channel.accept(json(p));
+  }
+  assert.deepEqual(result, state);
+}
+const cascade = {
+  ...ending,
+  finalShow: {
+    ...ending.finalShow,
+    city: { records: [1, 2] },
+    fx: Array(2000).fill({ color: 'mint'.repeat(93) }),
+  },
+};
+const closeBatch = packets(cascade);
+assert(closeBatch.length < 48);
+for (const fr of closeBatch) result = channel.accept(json(fr));
+assert.equal(cascade.finalShow.fx.length, 2000);
+assert.deepEqual(result.winners, ids);
+assert.deepEqual(result.finalShow.city, cascade.finalShow.city);
+assert.deepEqual(result.finalShow.crew, cascade.finalShow.crew);
+assert.deepEqual(result.finalShow.fx, []);
+console.log('Fragment boundaries and an oversized cosmetic finale passed.');

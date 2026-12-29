@@ -78,6 +78,7 @@ export class Wire {
 // Split only large snapshots. Ordered delivery lets us keep one partial frame.
 const encoder = new TextEncoder();
 const limit = 15800;
+const maxFragments = 48;
 export function packets(state) {
   const data = JSON.stringify(state);
   if (data.length < limit && encoder.encode(data).length < limit) return [state];
@@ -86,6 +87,8 @@ export function packets(state) {
   for (let pos = 0; pos < data.length;) {
     let n = Math.min(data.length - pos, 12600);
     while (true) {
+      // Keep a non-BMP character in one fragment, even on a resized cut.
+      if (n > 1 && data.charCodeAt(pos + n - 1) >= 0xd800 && data.charCodeAt(pos + n - 1) <= 0xdbff) n--;
       const fragment = {
         t: 'edition',
         seq,
@@ -102,6 +105,12 @@ export function packets(state) {
     }
     pos += n;
   }
+  // The final record must always fit the receiver. A long closing cascade
+  // may be omitted from the last still, never from the authoritative save.
+  if (frames.length > maxFragments && seq === -1 && state.finalShow?.fx?.length) {
+    const still = { ...state.finalShow, fx: [], stunts: [], wrecks: [], fires: [], corpses: [] };
+    return packets({ ...state, finalShow: still });
+  }
   return frames;
 }
 export class Inbox {
@@ -111,7 +120,7 @@ export class Inbox {
       !Number.isSafeInteger(m.seq) ||
       !Number.isInteger(m.i) ||
       m.i < 0 ||
-      m.i >= 48 ||
+      m.i >= maxFragments ||
       typeof m.body !== 'string' ||
       m.body.length > 12600
     )

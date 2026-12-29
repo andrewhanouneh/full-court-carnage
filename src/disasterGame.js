@@ -115,6 +115,15 @@ export class Disaster extends Orbit {
     if (m.host) {
       const peers = g.net.mates;
       for (const u of team(q)) {
+        // A crashed browser can stay in the roster until the WebRTC timeout.
+        // Require contact during the ballot, even if the peer cast an early vote.
+        if (
+          u.id !== m.id &&
+          q.intermission &&
+          u.pick != null &&
+          performance.now() - peers.get(u.id)?.last > 4800
+        )
+          u.pick = null;
         if (u.id !== m.id && !peers.has(u.id)) {
           u.left = true;
           sim.ids = sim.ids.filter((i) => i !== u.id);
@@ -146,12 +155,14 @@ export class Disaster extends Orbit {
       this.t >= this.saveAt ||
       (q.finished && !this.finalSave) ||
       checkpoint !== this.checkpoint ||
+      q.round !== this.savedRound ||
       b.copy !== this.lastCopy
     ) {
       this.save();
       this.finalSave = q.finished;
       this.saveAt = this.t + 4;
       this.checkpoint = checkpoint;
+      this.savedRound = q.round;
       this.lastCopy = b.copy;
     }
     this.tv.record(q, this.t);

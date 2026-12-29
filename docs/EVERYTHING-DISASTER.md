@@ -80,7 +80,7 @@ Pick one of **18 weapons**, **14 powers** and **eight ghost jobs**. Open the equ
 - Choose one of three browser-local city files. War, Undead War and the five Zombies routes each have their own checkpoint in that file. Reach a checkpoint before leaving. Use **Continue save** to wake up at the next stop.
 - The room uses its host's world. Guests keep a separate copy. **Swap with guest city** exchanges that copy with the local city. Changing browsers or clearing local data can lose progress.
 - **Design an arena** edits a 9 by 7 layout. Save it, then choose **My arena**. **Show code** makes a snapshot of your lots, exhibition rig and arena. Friends can paste it in **Set rival city** and choose **Rival arena**. A town code is a snapshot. It does not transfer checkpoint history or open a connection between rooms.
-- At the end, open **Watch the replay**. Pick a highlight, pilot or camera. Drag the timeline to pause on a shot. **Make the front page** and **Save PNG** turn that shot into a local copy of *The Whyopolis Times*. Replays keep game state in memory only until you leave the result.
+- At the end, open **Watch the replay**. Pick a highlight, pilot or camera. Drag the timeline to pause on a shot. **Make the front page** and **Save PNG** turn that shot into a local copy of *The Whyopolis Times*. If the host leaves after the result arrives, guests can still watch the replay and choose **Set up another game**. Replays stay in memory until you leave the result.
 
 ## Tour stops and boss tactics
 

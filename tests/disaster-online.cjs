@@ -41,6 +41,13 @@ async function run() {
         (!process.env.ONLY || process.env.ONLY.split(',').includes(String(n))),
     );
   assert(modes.length > 0);
+  const leave = !!process.env.DEPART,
+    congestion = !!process.env.BUSY;
+  if (leave || congestion) {
+    assert(!process.env.LIVE && modes.length === 1 && [254, 255, 286, 290].includes(modes[0]));
+    if (leave) assert(count === 4);
+    if (congestion) assert(count === 2 && !leave);
+  }
   browser = await chromium.launch({ headless: true, args: headless });
   const clients = [];
   const all = (f) => Promise.all(clients.map(f));
@@ -331,7 +338,12 @@ async function run() {
           );
         }, count);
         await local(host, 'r');
-        await allState(() => Object.values(__FCC.mad.orbit.q.crew).every((b) => b.seat == null));
+        // With only two pilots the seat was already gone. Wait for the
+        // driver's exit input itself to be processed before staging a landing.
+        await allState(() => {
+          const crew = __FCC.mad.orbit.q.crew;
+          return !crew[0].ride && Object.values(crew).every((b) => b.seat == null);
+        });
         // Crew stations are separate from the Personal Gravity landing mechanic.
         await host.evaluate(() => {
           const s = __FCC.mad.orbit.sim,
@@ -397,20 +409,103 @@ async function run() {
       }
       if ([254, 255, 286, 290].includes(mode)) {
         const before = cc[0][5];
+        if (congestion) {
+          // Simulate a full send buffer for one guest through the first tick
+          // of a new level. Shorten the ballot so periodic saving cannot mask it.
+          await guest.evaluate(() => {
+            const game = __FCC.mad.orbit;
+            game.saveAt = game.t + 90;
+            window.written = [];
+            const save = game.save.bind(game);
+            game.save = () => {
+              window.written.push([game.q.round, !!game.q.intermission]);
+              save();
+            };
+          });
+          await host.evaluate(() => {
+            const m = __FCC.net.mates.get(1);
+            const ch = m.conn.dataChannel;
+            Object.defineProperty(ch, 'bufferedAmount', { value: 60000, configurable: true });
+            window.releaseBuffer = () => {
+              delete ch.bufferedAmount;
+            };
+          });
+        }
         await host.evaluate(() => {
           const s = __FCC.mad.orbit.sim;
           s.score(s.q.crew[0], s.q.goal);
         });
-        await allState(() => __FCC.mad.orbit.q.intermission > 0);
-        const pick = await host.evaluate(() => __FCC.mad.orbit.q.poll[1]);
-        await local(guest, '2');
-        await allState(() => __FCC.mad.orbit.q.crew[1].pick === 1);
-        await host.evaluate(() => {
-          const s = __FCC.mad.orbit.sim;
-          s.q.intermission = s.t;
-        });
-        await allState((n) => __FCC.mad.orbit.q.round === n + 1 && __FCC.mad.orbit.q.crew[1].signed, before);
-        await allState((i) => __FCC.mad.orbit.q.forecast?.id === i || __FCC.mad.orbit.q.disaster === i, pick);
+        if (congestion) {
+          await host.waitForFunction(() => __FCC.mad.orbit.q.intermission > 0);
+          await host.evaluate(() => {
+            const s = __FCC.mad.orbit.sim;
+            s.q.intermission = s.t;
+          });
+          await host.waitForFunction((n) => __FCC.mad.orbit.q.round === n + 1, before);
+          assert.equal(await guest.evaluate(() => __FCC.mad.orbit.q.round), before);
+          await host.evaluate(() => window.releaseBuffer());
+          await guest.waitForFunction(
+            (n) => __FCC.mad.orbit.q.round === n + 1 && window.written.length > 0,
+            before,
+          );
+          const report = await guest.evaluate(() => {
+            const o = __FCC.mad.orbit;
+            return [
+              window.written[0],
+              JSON.parse(localStorage.getItem('why-everything-v1-' + o.slot + '-guest')).records[
+                o.q.saveIndex
+              ],
+            ];
+          });
+          assert.deepEqual(report, [[before + 1, false], 1]);
+          console.log('Missed ballot and first next-level full update, recovered new round and guest save');
+        } else {
+          await allState(() => __FCC.mad.orbit.q.intermission > 0);
+          const pick = await host.evaluate(() => __FCC.mad.orbit.q.poll[1]);
+          await local(guest, '2');
+          await allState(() => __FCC.mad.orbit.q.crew[1].pick === 1);
+          if (leave) {
+            const other = clients.slice(2);
+            await Promise.all(other.map((p) => local(p, '1')));
+            await allState(() => {
+              const q = __FCC.mad.orbit.q;
+              return q.crew[2].pick === 0 && q.crew[3].pick === 0;
+            });
+            await allState(() => {
+              const o = __FCC.mad.orbit;
+              return (
+                JSON.parse(localStorage.getItem('why-everything-v1-' + o.slot + (o.m.host ? '' : '-guest')))
+                  .records[o.q.saveIndex] === 1
+              );
+            });
+            clients.splice(2);
+            if (process.env.DEPART === 'quit')
+              await Promise.all(other.map((p) => p.evaluate(() => __FCC.net.close())));
+            await Promise.all(other.map((p) => p.close()));
+            // Let the vote run naturally, including the emergency path where
+            // the tab vanishes without a WebRTC close notification.
+          } else {
+            await host.evaluate(() => {
+              const s = __FCC.mad.orbit.sim;
+              s.q.intermission = s.t;
+            });
+          }
+          await allState(
+            (n) => __FCC.mad.orbit.q.round === n + 1 && __FCC.mad.orbit.q.crew[1].signed,
+            before,
+          );
+          await allState(
+            (i) => __FCC.mad.orbit.q.forecast?.id === i || __FCC.mad.orbit.q.disaster === i,
+            pick,
+          );
+          if (leave) {
+            await allState(() => {
+              const q = __FCC.mad.orbit.q;
+              return Object.values(q.crew).filter((b) => !b.left).length === 2;
+            });
+            console.log('Two departures, saved copies and majority recalculation passed', mode);
+          }
+        }
       }
       // Inject a goal-line state to exercise final authority and personal records on each peer.
       const expected = await host.evaluate(() => {
@@ -419,7 +514,9 @@ async function run() {
         if (q.saveIndex >= 0) q.chapter = q.total - 1;
         if (q.type === 'party' && q.index === 2) q.game.rollers = Object.keys(q.crew).map(Number);
         s.score(q.crew[1], q.goal);
-        return Object.values(q.crew).map((b) => !q.race || (q.teamGame ? b.side === 1 : b.id === 1));
+        return Object.values(q.crew)
+          .filter((b) => !b.left)
+          .map((b) => !q.race || (q.teamGame ? b.side === 1 : b.id === 1));
       });
       await allState(
         () => __FCC.state === 'over' && document.querySelector('#edition20') && __FCC.mad.orbit.q.finished,
@@ -440,6 +537,18 @@ async function run() {
         expected,
       );
       for (const row of result) assert.deepEqual(row.slice(1), result[0].slice(1));
+      if (leave) {
+        if (process.env.DEPART === 'quit') await host.evaluate(() => __FCC.net.close());
+        await host.close();
+        clients.shift();
+        await guest.waitForFunction(() => !__FCC.net.on && !__FCC.net.playing && __FCC.mad.orbit.hostLeft);
+        assert.equal(
+          await guest.evaluate(() => JSON.parse(localStorage.getItem('why-everything-v1-2-guest')).wins),
+          2,
+        );
+        assert.equal(await guest.innerText('#bAgain'), 'Set up another game');
+        console.log('Host gone, guest has saved results');
+      }
       if (mode === modes[0]) {
         await guest.locator('#edition20 button').evaluate((el) => el.click());
         await guest.waitForFunction(
@@ -455,6 +564,18 @@ async function run() {
         await guest.locator('#reel20 figure button').evaluate((el) => el.click());
         await guest.locator('#reel20 > div:first-child button:last-of-type').evaluate((el) => el.click());
         await guest.waitForFunction(() => !document.querySelector('#reel20'));
+        if (leave) {
+          await guest.locator('#bAgain').evaluate((b) => b.click());
+          await guest.waitForFunction(
+            (n) =>
+              __FCC.state === 'menu' &&
+              document.querySelector('#festival')?.open &&
+              +document.querySelector('#lpmode').value === n,
+            mode,
+          );
+          assert.equal(await guest.evaluate(() => __FCC.net.presence.timer), null);
+          console.log('Replay available and room teardown clean during rematch');
+        }
       }
       assert.deepEqual(errors, []);
       console.log('Disaster room', mode, count, z ? 'Z' : 'M', 'verified');

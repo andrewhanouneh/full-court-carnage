@@ -135,7 +135,7 @@ const { chromium } = require('playwright-core'),
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto(new URL('../index.html#whyworld', root).href, { waitUntil: 'domcontentloaded' });
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
-    assert.equal(await p.locator('#tourSelect option').count(), 237);
+    assert.equal(await p.locator('#tourSelect option').count(), 300);
     await p.fill('#shared', 'WHY' + '0'.repeat(46));
     await p.click('#imports button');
     await p.waitForFunction(() => document.getElementById('response')?.textContent.includes('loaded'));

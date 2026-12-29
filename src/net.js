@@ -1,3 +1,4 @@
+import {Presence,keepResults} from './disasterPresence.js';
 import {packets,Inbox} from './disasterWire.js';
 import {roomConfig} from './disasterData.js';
 import {settings,lobby} from './festival.js';
@@ -44,7 +45,7 @@ export class Mate {
 }
 
 export class Net {
-  constructor(g) { this.g = g; this.mates = new Map(); this.on = false; this.host = false; this.id = 0; this.acc = 0; this.mode = 'coop'; this.links = new Map(); this.playing = false; }
+  constructor(g) { this.g = g; this.presence=new Presence(this); this.mates = new Map(); this.on = false; this.host = false; this.id = 0; this.acc = 0; this.mode = 'coop'; this.links = new Map(); this.playing = false; }
   name() { return clean(this.me().n); }
   me() { return card(this.g.prog?.card?.() || { n: 'Rookie' }); }
   opts() {
@@ -53,7 +54,7 @@ export class Net {
   status(t, bad) { const e = $('lbMsg'); e.textContent = t || ''; e.classList.toggle('bad', !!bad); }
   create(tries = 0) {
     this.close(); const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ', b = crypto.getRandomValues(new Uint8Array(5)); this.code = [...b].map((x) => A[x % 24]).join(''); this.status('Opening a room'); const P = (this.peer = new Peer(PRE + this.code, this.opts()));
-    P.on('open', () => { if (this.peer !== P) return; this.on = this.host = true; this.id = 0; this.status(''); this.lobby(); });
+    P.on('open', () => { if (this.peer !== P) return; this.on = this.host = true; this.presence.start(); this.id = 0; this.status(''); this.lobby(); });
     P.on('connection', (c) => this.accept(c)); P.on('disconnected', () => { if (this.peer === P && !P.destroyed) setTimeout(() => !P.destroyed && P.reconnect(), 1500); });
     P.on('error', (e) => { if (this.peer !== P) return; if (e.type === 'unavailable-id' && tries < 4) return this.create(tries + 1); if (!this.on) { this.close(); this.status(this.why(e), true); this.lobby(); } });
   }
@@ -68,15 +69,15 @@ export class Net {
     });
     const gone = () => { const m = this.links.get(c); if (!m) return; this.links.delete(c); this.drop(m); }; c.on('close', gone); c.on('error', gone);
   }
-  drop(m) { if (!this.mates.has(m.id)) return; this.mates.delete(m.id);this.designs?.delete(m.id); m.hide(); const g = this.g; UI.add(m.name + ' LEFT', 'r'); if (this.host) { if (g.ball.holder === m) { g.ball.holder = null; g.ball.state = 'free'; g.ball.free = 0; } if (g.ball.ret === m) g.ball.ret = null; this.roster(); } }
+  drop(m) { if (this.mates.get(m.id)!==m) return; this.mates.delete(m.id);this.designs?.delete(m.id); m.hide(); const g = this.g; UI.add(m.name + ' LEFT', 'r'); if (this.host) { if (g.ball.holder === m) { g.ball.holder = null; g.ball.state = 'free'; g.ball.free = 0; } if (g.ball.ret === m) g.ball.ret = null; this.roster(); } }
   join(code) {
     this.close(); code = String(code).toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 5) return this.status('Room codes are 5 letters.', true); this.code = code; this.status('Looking for room ' + code); const P = (this.peer = new Peer(this.opts()));
     const fail = (t) => { if (this.peer !== P || this.on) return; this.close(); this.status(t, true); this.lobby(); }; this.joinT = setTimeout(() => fail('No answer from that room. Some work and school networks block direct connections.'), 15000);
-    P.on('open', () => { const c = (this.up = P.connect(PRE + code, { reliable: true, serialization: 'json' })); c.on('open', () => c.send({ t: 'hi', v: VER, card: this.me() })); c.on('data', (m) => { if (m && typeof m === 'object') try { this.fromHost(m); } catch (e) { console.warn('net', e); } }); c.on('close', () => this.lost(P)); c.on('error', () => this.lost(P)); });
+    P.on('open', () => { if(this.peer!==P)return; const c = (this.up = P.connect(PRE + code, { reliable: true, serialization: 'json' })); c.on('open', () => c.send({ t: 'hi', v: VER, card: this.me() })); c.on('data', (m) => { if(this.peer!==P||this.up!==c)return; if (m && typeof m === 'object') try { this.presence.heard();this.fromHost(m); } catch (e) { console.warn('net', e); } }); c.on('close', () => this.lost(P)); c.on('error', () => this.lost(P)); });
     P.on('error', (e) => fail(this.why(e)));
   }
-  lost(P) { if (this.peer !== P || !this.on) return; const g = this.g; this.close(); g.toMenu(); this.status('The host left, so that room is closed.', true); this.lobby(); UI.show('lobby'); }
-  close() { this.designs?.clear();clearTimeout(this.joinT); for (const m of this.mates.values()) m.hide(); this.mates.clear(); this.links.clear(); const p = this.peer; this.peer = null; this.up = null; this.on = this.host = this.playing = false; this.id = 0; this.wasHold = false; try { p?.destroy(); } catch { /* already gone */ } }
+  lost(P) { if (this.peer !== P || !this.on) return; const g = this.g; this.close(); if(keepResults(g))return; g.toMenu(); this.status('The host left, so that room is closed.', true); this.lobby(); UI.show('lobby'); }
+  close() { this.presence.bye();this.inbox=null;this.designs?.clear();clearTimeout(this.joinT); for (const m of this.mates.values()) m.hide(); this.mates.clear(); this.links.clear(); const p = this.peer; this.peer = null; this.up = null; this.on = this.host = this.playing = false; this.id = 0; this.wasHold = false; try { p?.destroy(); } catch { /* already gone */ } }
   // ---------- lobby ----------
   roster() { const L = [{ id: 0, c: this.me() }, ...[...this.mates.values()].map((m) => ({ id: m.id, c: m.card }))]; this.cast({ t:'ros',config:roomConfig(this.g.tourConfig),L,mode: this.mode }); this.lobby(); }
   setMode(m) { this.mode = m; this.roster(); }
@@ -117,6 +118,8 @@ export class Net {
     plan?.confine(m.tp,null,.22); m.ty = num(a[4]); m.pitch = num(a[5], -1.6, 1.6); m.hp = num(a[6], -100, 999); m.gun = num(a[7], 0, GUNS.length - 1) | 0; m.hold = !!a[8]; m.max = num(a[11], 1, 999); }
   // ---------- host receives ----------
   fromClient(m, x) {
+    if(m.t==='present')return;
+    if(m.t==='depart'){this.links.delete(x.conn);this.drop(x);return;}
     if(m.t==='design'){if(performance.now()>(x.offerAt||0)){x.offerAt=performance.now()+1000;shareDesign(this,m.code,x.id)}return}
     const g = this.g, b = g.ball; if (!g.clowns) return;
     switch (m.t) {
@@ -145,6 +148,8 @@ export class Net {
   event(m) { const g = this.g; if (m.t === 'saved') { UI.banner('LIFE SAVER', `You patched up ${clean(m.n)}`, 'teal', 1.8); g.track('revive', {}); g.zCash?.(300, 'REVIVE'); } if (m.t === 'pvp' && g.mode==='versus') { const before=g.player.hp; const f = this.mates.get(num(m.from)); g.hurt(num(m.d, 0, 200), f ? f.pos : g.player.pos, f ? f.name : 'A RIVAL', null, num(m.from)); if(m.court && g.player.hp<before) rivalReaction(g,m); } }
   // ---------- client receives ----------
   fromHost(m) {
+    if(m.t==='present')return;
+    if(m.t==='depart'){this.lost(this.peer);return;}
     if(m.t==='edition'){
       m=(this.inbox??=new Inbox()).accept(m);
       if(!m)return;
@@ -153,7 +158,7 @@ export class Net {
     const g = this.g;
     switch (m.t) {
       case 'tour': if(g.state==='play')g.mad?.event(m);break;
-      case 'ok': this.on = true; this.host = false; this.id = num(m.id, 1, 9); clearTimeout(this.joinT); this.status(''); this.lobby(); break;
+      case 'ok': this.on = true; this.host = false; this.presence.start(); this.id = num(m.id, 1, 9); clearTimeout(this.joinT); this.status(''); this.lobby(); break;
       case 'no': { const w = clean(m.why, 90); this.close(); this.status(w, true); this.lobby(); break; }
       case 'ros': {g.tourConfig=settings(m.config); this.mode = ['coop', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'coop'; const seen = new Set(); for (const r of m.L || []) { const id = num(r.id, 0, 9); if (id === this.id) continue; seen.add(id); if (!this.mates.has(id)) this.mates.set(id, new Mate(g, id, r.c)); } for (const x of [...this.mates.values()]) if (!seen.has(x.id)) this.drop(x); this.lobby(); break; }
       case 'start': this.playing = true; g.netDiff = clean(m.d, 10); g.newMatch(['match', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'match', clean(m.a, 12),settings(m.config)); break;

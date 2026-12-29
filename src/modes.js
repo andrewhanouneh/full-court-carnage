@@ -57,7 +57,12 @@ export const Modes = {
   slamFx(pos, name) { this.fx.ring(pos, 9, '#ff2e63', 0.7); this.shake(0.8); this.audio.sfx('dunk', { rate: 0.6 }); const p = this.player, d = Math.hypot(p.pos.x - pos.x, p.pos.z - pos.z); if (d < 7.5 && p.pos.y < 0.5) { this.hurt(24, pos, name); p.vel.y = 7; } },
   modFx(id) { const m = MODS.find((x) => x.id === id); if (!m) return; UI.banner(m.name, m.sub, 'teal', 2.6); this.audio.sfx('horn'); if (id === 'ducks') this.rain('duck'); },
   // ---------- screens ----------
-  again() { if (this.net.on) { this.net.playing = false; this.net.lobby(); UI.show('lobby'); } else this.newMatch(this.mode,null,this.tourConfig); },
+  again() {
+    if(this.mad?.orbit?.hostLeft){
+      const last=this.mad.orbit.mode;
+      this.toMenu();this.browseSeries(last);return;
+    }
+    if (this.net.on) { this.net.playing = false; this.net.lobby(); UI.show('lobby'); } else this.newMatch(this.mode,null,this.tourConfig); },
   hubBack() { UI.show(this.state === 'over' ? 'over' : this.state === 'pause' ? 'pause' : 'menu'); this.prog?.menuChip?.(); },
   openLobby(code) { this.net.status(''); this.net.lobby(); UI.show('lobby'); if (code) { $('lbIn2').value = code; this.net.join(code); } },
   bindModes(on) {

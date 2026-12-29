@@ -130,7 +130,7 @@ export function setup(g) {
   $('mdRate').value = 2;
   $('mdOpen').onclick = () => open(false);
   $('leagueOpen').onclick=()=>{open(false);tab(true)};
-  const launch=r=>{open(false);tab(true);tab.select(r)}
+  const launch=r=>{open(false);tab(true);tab.select(r)};g.browseSeries=launch;
   $('worldOpen').onclick=()=>launch(17)
   $('edOpen').onclick=()=>launch(254)
   const key=new URLSearchParams(location.search).get('series')
