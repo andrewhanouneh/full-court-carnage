@@ -64,7 +64,28 @@ const assert = require('node:assert/strict');
         (!process.env.ONLY || process.env.ONLY.split(',').includes(String(n))),
     )) {
       if (mode === 235 || mode === 236) {
-        await guest.evaluate(() => localStorage.setItem('why-cart-v1', '[0,4,0,7,1,10,1,7]'));
+        await guest.evaluate(() =>
+          localStorage.setItem(
+            'why-cart-v1',
+            JSON.stringify({
+              kit: [0, 4, 0, 7, 1, 10, 1, 7, 11, 12, 13],
+              frame: [114, 164, 3],
+              pose: [
+                [-100, 100],
+                [0, 100],
+                [100, 100],
+                [100, 0],
+                [100, -100],
+                [0, -100],
+                [-100, -100],
+                [-100, 0],
+                [-190, 175],
+                [0, -206],
+                [170, 155],
+              ].map(([x, z], i) => [x, z, 95, i === 10 ? 25 : 0]),
+            }),
+          ),
+        );
       }
       await host.evaluate((mode) => {
         const g = __FCC;
@@ -138,7 +159,9 @@ const assert = require('node:assert/strict');
             const b = __FCC.mad.s.planet.crew[1];
             return (
               b.signed &&
-              b.rig.kit.join(',') === '0,4,0,7,1,10,1,7' &&
+              b.rig.kit.join(',') === '0,4,0,7,1,10,1,7,11,12,13' &&
+              b.rig.pose[10][3] === 25 &&
+              b.rig.frame[1] === 164 &&
               __FCC.mad.s.planet.crew[0].rig.kit[0] === 2
             );
           }),

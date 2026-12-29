@@ -1,3 +1,4 @@
+import { forge } from './forge.js';
 import { preview } from './scrapArt.js';
 import { parts, presets, blueprint, valid, weight, tuning, key } from './scrap.js';
 const order = [0, 1, 2, 7, -1, 3, 6, 5, 4];
@@ -21,13 +22,14 @@ export function workshop(parent, g) {
  <div data-controls><select aria-label="Starter cart"></select><button type="button">Load preset</button><button type="button">Undo</button></div>
  <canvas aria-label="Cart preview with selected socket marked in white" style="display:block;width:100%;max-width:350px;border-radius:10px;margin:8px auto" width="560" height="315"></canvas><div data-board></div>
  <div data-controls><select aria-label="Cart part"></select><button type="button">Fit part</button></div>
- <p></p><output aria-live="polite"></output>`;
+ <p data-info></p><output aria-live="polite"></output>`;
   parent.after(wrap);
   const board = wrap.querySelector('[data-board]'),
     [preset, choice] = wrap.querySelectorAll('select'),
     [load, undo, fit] = wrap.querySelectorAll('button'),
     out = wrap.querySelector('output');
-  let kit = blueprint(),
+  let design = blueprint(),
+    kit = design.kit || design,
     slot = 1;
   const history = [];
   presets.forEach(([name], i) => preset.add(new Option(name, i)));
@@ -49,61 +51,86 @@ export function workshop(parent, g) {
     board.append(btn);
     cells[i] = btn;
   }
+  const editor = forge(
+    wrap,
+    () => ({ design, slot, part: +choice.value }),
+    change,
+    (i) => {
+      slot = i;
+      render();
+    },
+  );
   const paint = () => {
-    if (wrap.open && !wrap.hidden) preview(g.r, wrap.querySelector('canvas'), kit, slot);
+    if (wrap.open && !wrap.hidden) preview(g.r, wrap.querySelector('canvas'), kit, slot, design, editor.view);
   };
   wrap.ontoggle = paint;
   function render(message = '') {
-    cells.forEach((c, i) => {
-      c.textContent = i + 1 + ' ' + parts[kit[i]][0];
-      c.setAttribute('aria-pressed', String(i === slot));
-    });
-    const s = tuning(kit);
+    kit = design.kit || design;
+    slot = Math.min(slot, kit.length - 1);
+    editor.sync();
+    board.style.display = design.pose ? 'none' : 'grid';
+    [...choice.options].forEach((o) => (o.disabled = !design.pose && +o.value > 10));
+    if (!design.pose)
+      cells.forEach((c, i) => {
+        c.textContent = i + 1 + ' ' + parts[kit[i]][0];
+        c.setAttribute('aria-pressed', String(i === slot));
+      });
+    const s = tuning(kit, design);
     out.textContent =
       message +
       'Mass ' +
       weight(kit) +
-      '/20 kg • Speed ' +
+      (design.pose ? ' kg • ' + kit.length + '/24 mounts • Speed ' : '/20 kg • Speed ') +
       s.speed.toFixed(1) +
       ' • Grip ' +
       s.grip +
       ' • Thrust ' +
-      s.jet +
+      s.jet.toFixed(1) +
       ' • Ram ' +
-      s.ram;
+      s.ram.toFixed(1) +
+      (design.pose
+        ? ' • Balance ' + Math.round(s.drift * 100) + ' • Stability ' + Math.round(s.stability * 100) + '%'
+        : '');
     paint();
     choice.value = kit[slot];
     choice.onchange();
     undo.disabled = !history.length;
   }
-  function change(next, save = true) {
+  function change(next, save = true, index = slot) {
     if (!valid(next)) {
-      out.textContent = 'Over 20 kg. Remove a part or choose a lighter one.';
+      out.textContent = next.pose
+        ? 'Use up to 24 mounts, 58 cm apart and within the pad.'
+        : 'Over 20 kg. Remove a part or choose a lighter one.';
       return;
     }
     if (save) {
-      history.push(kit);
+      history.push([design, slot]);
       if (history.length > 30) history.shift();
     }
-    kit = next;
+    design = next;
+    slot = index;
     try {
-      localStorage.setItem(key, JSON.stringify(kit));
+      localStorage.setItem(key, JSON.stringify(design));
       render('Saved here. ');
     } catch {
       render('Browser storage unavailable. ');
     }
   }
-  load.onclick = () => change(presets[+preset.value][1].slice());
+  load.onclick = () => change(structuredClone(presets[+preset.value][1]));
   undo.onclick = () => {
-    if (history.length) change(history.pop(), false);
+    if (history.length) {
+      const [d, i] = history.pop();
+      change(d, false, i);
+    }
   };
   fit.onclick = () => {
     const copy = kit.slice();
     copy[slot] = +choice.value;
-    change(copy);
+    change(design.pose ? { ...design, kit: copy } : copy);
   };
   choice.onchange = () => {
-    wrap.querySelector('p').textContent = 'Socket ' + (slot + 1) + ' • ' + parts[+choice.value][2];
+    wrap.querySelector('[data-info]').textContent =
+      (design.pose ? 'Mount ' : 'Socket ') + (slot + 1) + ' • ' + parts[+choice.value][2];
   };
   render();
   return (mode) => {

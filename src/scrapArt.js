@@ -1,5 +1,5 @@
 import { group, shape as box } from './tour.js';
-import { sockets } from './scrap.js';
+import { sockets, paints } from './scrap.js';
 const dark = '#181935',
   steel = '#6276a6',
   white = '#effaff',
@@ -59,21 +59,46 @@ export function component(p, k, side = 1) {
       for (let i = 0; i < 4; i++) ring(root, teal, 0, i * 0.17, 0, 0.7).rotation.x = 1.57;
       add(gold, 0, 0.68, 0, 0.4, 0.4, 0.4, 1);
       break;
+    case 11:
+      add(red, 0, 0, 0, 0.55, 0.42, 0.55);
+      for (let i = 0; i < 10; i++) {
+        const a = (i * Math.PI) / 5;
+        add(i % 2 ? white : gold, Math.sin(a) * 0.58, 0.22, Math.cos(a) * 0.58, 0.31, 0.12, 0.47).rotation.y =
+          a + 0.45;
+      }
+      add(gold, 0, 0.22, 0, 1.1, 0.14, 1.1, 2);
+      break;
+    case 12:
+      add(teal, 0, 0, 0, 0.85, 0.58, 0.65);
+      for (const x of [-0.32, 0.32]) add(steel, x, 0.43, 0, 0.15, 0.58, 0.25).rotation.z = -x;
+      add(red, 0, 0.64, 0, 0.19, 0.44, 0.2);
+      add(red, 0, 0.64, 0, 0.45, 0.17, 0.2);
+      break;
+    case 13:
+      add(gold, 0, 0, 0, 0.78, 0.48, 0.76);
+      for (let n = 0; n < 5; n++)
+        add([red, white, teal, dark, gold][n], 0, n * 0.15, n * 0.17, 0.58, 0.58, 0.27).rotation.x = -0.7;
+      break;
   }
   return root;
 }
-export function cart(parent, kit, color) {
+export function cart(parent, kit, color, layout) {
+  const pose = layout?.pose,
+    [width, length, paint] = layout?.frame || [120, 145, 0],
+    w = width / 100,
+    l = length / 100;
+  if (pose) color = paints[paint];
   const root = group(parent);
-  box(root, dark, 0, 0.48, 0, 2.45, 0.4, 2.92);
-  box(root, color, 0, 0.73, 0, 2.32, 0.17, 2.85);
+  box(root, dark, 0, 0.48, 0, 2 * w + 0.05, 0.4, 2 * l + 0.02);
+  box(root, color, 0, 0.73, 0, 2 * w - 0.08, 0.17, 2 * l - 0.05);
   for (const side of [-1, 1]) {
-    box(root, gold, side * 0.37, 0.62, 1.5, 0.48, 0.21, 0.14);
-    box(root, steel, side * 0.81, 1, -1.32, 0.09, 0.98, 0.09);
+    box(root, gold, side * 0.37, 0.62, l + 0.05, 0.48, 0.21, 0.14);
+    box(root, steel, side * w * 0.68, 1, 0.13 - l, 0.09, 0.98, 0.09);
   }
-  box(root, red, 0, 1.45, -1.32, 1.84, 0.19, 0.16);
+  box(root, red, 0, 1.45, 0.13 - l, w * 1.53, 0.19, 0.16);
   const wheels = [];
-  for (const x of [-1.2, 1.2])
-    for (const z of [-0.9, 0.9]) {
+  for (const x of [-w, w])
+    for (const z of [-l * 0.65, l * 0.65]) {
       const hub = group(root, x, 0.45, z);
       wheels.push(hub);
       ring(hub, dark, 0, 0, 0, 0.89).rotation.y = Math.PI / 2;
@@ -81,9 +106,24 @@ export function cart(parent, kit, color) {
       box(hub, gold, Math.sign(x) * 0.2, 0, 0, 0.09, 0.44, 0.12);
     }
   const parts = kit.map((k, i) => {
-    const [x, z] = sockets[i],
+    const [x, z, h, angle] = pose ? pose[i] : sockets[i],
       a = component(root, k, x < 0 ? -1 : 1);
-    a.position.set(x * 0.98, 0.95, z * 1.32);
+    if (pose) {
+      a.position.set(x / 100, h / 100, z / 100);
+      a.rotation.y = (angle * Math.PI) / 180;
+      const base = new T.Vector3(
+        Math.max(-w, Math.min(w, x / 100)),
+        0.69,
+        Math.max(-l, Math.min(l, z / 100)),
+      );
+      const dir = a.position.clone().sub(base);
+      if (dir.length() > 0.1) {
+        const mid = base.addScaledVector(dir, 0.5);
+        const beam = box(root, steel, mid.x, mid.y, mid.z, 0.16, dir.length(), 0.16);
+        beam.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize());
+      }
+      box(root, k ? color : steel, x / 100, h / 100 - 0.15, z / 100, 0.4, 0.14, 0.4);
+    } else a.position.set(x * 0.98, 0.95, z * 1.32);
     return a;
   });
   const cursor = box(root, white, 0, 0, 0, 0.4, 0.48, 0.4, 3);
@@ -95,18 +135,22 @@ export function cart(parent, kit, color) {
       for (const hub of wheels) hub.rotation.x = r.spin;
       parts.forEach((a, i) => {
         a.rotation.z = r.health[i] > 0 && r.health[i] < 50 ? 0.28 : 0;
+        if (kit[i] === 11 && !still) a.rotation.y = t * 10;
+        if (kit[i] === 12) a.children.at(-1).visible = still || t >= r.pulse;
+        if (kit[i] === 13) a.rotation.x = r.mortar > t + 1.25 ? -0.3 : 0;
         if (kit[i] === 1) a.children.at(-1).scale.y = r.boost > t ? 2.6 : 0.5;
       });
       cursor.visible = local;
       cursor.position.copy(parts[r.slot].position);
-      cursor.position.y = 2.36 + (still ? 0 : Math.sin(t * 4) * 0.1);
+      cursor.position.y =
+        (pose ? parts[r.slot].position.y + 1.15 : 2.36) + (still ? 0 : Math.sin(t * 4) * 0.1);
     },
   };
 }
 
 // Draw only on a garage edit. Reuse the game's GL context and restore its target.
 import * as T from 'three';
-export function preview(renderer, canvas, kit, slot) {
+export function preview(renderer, canvas, kit, slot, layout, view = 0) {
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-4.9, 4.9, 2.75, -2.75, 0.1, 60);
   scene.background = new T.Color('#201936');
@@ -114,9 +158,18 @@ export function preview(renderer, canvas, kit, slot) {
   const sun = new T.DirectionalLight(0xffe0bf, 2.2);
   sun.position.set(-4, 9, 5);
   scene.add(sun);
-  const model = cart(scene, kit, '#49f2cb');
+  const model = cart(scene, kit, '#49f2cb', layout);
   model.tick({ slot, boost: 0, health: kit.map(() => 100), heading: 0, spin: 0 }, 0, true, true);
-  camera.position.set(5, 7, 7);
+  if (layout?.pose) {
+    const bounds = new T.Box3().setFromObject(model.root);
+    const center = bounds.getCenter(new T.Vector3());
+    model.root.position.sub(center);
+    model.root.position.y += 1;
+    const span = bounds.getSize(new T.Vector3());
+    camera.zoom = Math.min(1.22, 5.1 / (0.78 * span.y + 0.63 * Math.hypot(span.x, span.z)));
+    camera.updateProjectionMatrix();
+  }
+  camera.position.set(9 * Math.sin(0.62 + view), 7, 9 * Math.cos(0.62 + view));
   camera.lookAt(0, 1, 0);
   const width = canvas.width,
     height = canvas.height,
