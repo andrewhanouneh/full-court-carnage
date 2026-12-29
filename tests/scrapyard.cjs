@@ -8,7 +8,11 @@ const assert = require('node:assert/strict');
   });
   try {
     for (const width of [390, 1280]) {
-      const p = await browser.newPage({ viewport: { width, height: 840 }, reducedMotion: 'reduce' });
+      const p = await browser.newPage({
+        viewport: { width, height: 840 },
+        hasTouch: true,
+        reducedMotion: 'reduce',
+      });
       const errors = [];
       p.on('pageerror', (e) => errors.push(e.message));
       const mode = width === 390 ? 236 : 235;
@@ -20,7 +24,7 @@ const assert = require('node:assert/strict');
         await p.locator(sel).focus();
         await p.keyboard.press('Enter');
       };
-      await press('#scrapLab summary');
+      await press('#scrapLab > summary');
       await p.selectOption('[aria-label="Starter cart"]', '1');
       await press('#scrapLab [data-controls] button:first-of-type >> nth=0');
       await press('#scrapLab [data-board] button:first-child');
@@ -35,10 +39,56 @@ const assert = require('node:assert/strict');
       assert(await p.locator('#festival').evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
       await p.locator('#scrapLab').evaluate((e) => e.scrollIntoView({ block: 'center' }));
       if (process.env.SNAP) await p.screenshot({ path: process.env.SNAP + '/garage' + width + '.jpg' });
+      if (process.env.FORGE) {
+        await press('#scrapLab [data-mode]');
+        const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('why-cart-v1')));
+        const node = '#scrapLab [data-pad] button:first-of-type';
+        await p.focus(node);
+        await p.keyboard.press('ArrowLeft');
+        assert.equal((await saved()).pose[0][0], -108);
+        await p.locator('[data-pad]').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+        const touch = await p.context().newCDPSession(p);
+        const box = await p.locator(node).boundingBox();
+        const x = box.x + box.width / 2,
+          y = box.y + box.height / 2;
+        for (const [type, dx] of [
+          ['touchStart', 0],
+          ['touchMove', -33],
+          ['touchEnd', 0],
+        ]) {
+          await touch.send('Input.dispatchTouchEvent', {
+            type,
+            touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx, y }],
+          });
+        }
+        await touch.detach();
+        assert((await saved()).pose[0][0] < -130);
+        await press('#scrapLab [data-mirror]');
+        assert.equal((await saved()).pose[8][0], -(await saved()).pose[0][0]);
+        await press('#scrapLab [data-remove]');
+        await p.selectOption('[aria-label="Cart part"]', '11');
+        await press('#scrapLab [data-add]');
+        assert.equal((await saved()).kit[8], 11);
+        await p.focus('[aria-label="Yaw"]');
+        await p.keyboard.press('ArrowRight');
+        assert.equal((await saved()).pose[8][3], 1);
+        await p.locator('#scrapLab [data-pad]').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+        if (process.env.SNAP) await p.screenshot({ path: process.env.SNAP + '/forge' + width + '.jpg' });
+        await press('#scrapLab details summary');
+        await press('#scrapLab [data-save]');
+        await press('#scrapLab [data-export]');
+        await press('#scrapLab [data-clear]');
+        await press('#scrapLab [data-import]');
+        assert.equal((await saved()).kit[8], 11);
+        await press('#scrapLab [data-clear]');
+        await press('#scrapLab [data-load]');
+        assert.equal((await saved()).pose[8][3], 1);
+        assert(await p.locator('#festival').evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
+      }
       await press('#lpPlay');
       await p.waitForFunction(() => __FCC.mad?.s.planet?.crew[0]?.rig && __FCC.mad.t > 0.25);
       const kit = await p.evaluate(() => __FCC.mad.s.planet.crew[0].rig.kit);
-      assert.deepEqual(kit, [0, 4, 0, 7, 1, 10, 1, 7]);
+      assert.deepEqual(kit, [0, 4, 0, 7, 1, 10, 1, 7, ...(process.env.FORGE ? [11] : [])]);
       await p.keyboard.press('k');
       await p.keyboard.press('Space');
       await p.waitForFunction(

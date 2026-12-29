@@ -77,16 +77,19 @@ export class Show extends Orbit {
   tick(dt) {
     const q = this.q,
       b = q?.crew?.[this.m.id];
-    if (
-      !this.m.host &&
-      q?.j === 10 &&
-      b?.rig &&
-      !b.signed &&
-      this.t - q.start < 8 &&
-      !(this.nextKit > this.g.t)
-    ) {
+    if (!this.m.host && q?.j === 10 && b?.rig && !b.signed && !q.cleared && !(this.nextKit > this.g.t)) {
       this.nextKit = this.g.t + 0.45;
       this.g.net.send({ t: 'bonus', op: 'planet', kit: blueprint(), round: q.round });
+    }
+    if (b?.signed && b.rig && q.j === 10) {
+      const { kit, pose, frame } = b.rig;
+      const recovered = JSON.stringify(pose ? { kit, pose, frame } : kit);
+      if (this.recovered !== recovered) {
+        this.recovered = recovered;
+        try {
+          localStorage.setItem('why-wreck', recovered);
+        } catch {}
+      }
     }
     super.tick(dt);
   }
@@ -94,14 +97,7 @@ export class Show extends Orbit {
     if (msg.kit) {
       const q = this.q,
         b = q.crew[id];
-      if (
-        this.m.host &&
-        b?.rig &&
-        !b.signed &&
-        msg.round === q.round &&
-        this.t - q.start < 8 &&
-        valid(msg.kit)
-      ) {
+      if (this.m.host && b?.rig && !b.signed && msg.round === q.round && !q.cleared && valid(msg.kit)) {
         mount(b, msg.kit);
         b.signed = true;
       }
@@ -210,7 +206,7 @@ export class Show extends Orbit {
       b.gates = 0;
       b.rig = null;
       b.signed = b.id === this.m.id;
-      if (j === 10) mount(b, blueprint());
+      if (j === 10) mount(b, b.signed ? blueprint() : [2, 2, 2, 9, 1, 0, 1, 9]);
     }
     const { x, z } = size;
     for (let i = 0; i < 24; i++) {

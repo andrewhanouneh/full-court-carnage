@@ -49,3 +49,68 @@ assert.equal(b.rig.cargo, 0);
 console.log(
   '88 part placements, malformed builds, weight, thrust, armor, repairs, breakage and salvage passed',
 );
+
+const full = {
+  frame: [120, 140, 1],
+  kit: Array.from({ length: 24 }, (_, i) => 1 + (i % 13)),
+  pose: Array.from({ length: 24 }, (_, i) => [((i % 6) - 3) * 105, (Math.floor(i / 6) - 2) * 105, 95, i * 6]),
+};
+for (const d of [...presets.map((p) => p[1]).filter((p) => p.pose), full]) {
+  assert(valid(d));
+  const model = cart(new Group(), d.kit, 'red', d);
+  mount(b, d);
+  model.tick(b.rig, 1, true, false);
+  model.root.updateMatrixWorld();
+  model.root.traverse((n) => assert(n.matrixWorld.elements.every(Number.isFinite)));
+  for (let i = 1; i <= d.kit.length; i++) {
+    drive({ ...o, q: { ...o.q, boss: { hp: 0 } } }, b, {}, 4, 0.02, 16);
+    assert.equal(b.rig.slot, i % d.kit.length);
+  }
+}
+for (const p of [[0, 0, 0, 0], [0, 361, 100, 0], [Infinity, 0, 100, 0], [0, 0, 100, 181], full.pose[1], null])
+  assert(!valid({ ...full, pose: [p, ...full.pose.slice(1)] }));
+assert(!valid({ ...full, frame: [0, 100, 5] }));
+assert(!valid({ ...full, kit: [...full.kit, 1], pose: [...full.pose, [0, 0, 250, 0]] }));
+const d = {
+  kit: [11, 12, 13],
+  frame: [120, 160, 2],
+  pose: [
+    [300, 0, 95, 0],
+    [0, 0, 95, 0],
+    [0, 130, 100, 90],
+  ],
+};
+mount(b, d);
+b.rig.heading = 0;
+b.vx = b.vz = 0;
+const buddy = { ghost: true, x: 2, z: 0 };
+const mob = (x) => ({ x, z: 1.1, h: 0, hp: 100 });
+const victims = [mob(2), mob(9), mob(-9)];
+Object.assign(o, {
+  hit(z, b, d) {
+    z.hp -= d;
+  },
+  ray() {},
+  revive(u) {
+    u.ghost = false;
+  },
+});
+Object.assign(o.q, { boss: { hp: 0 }, mobs: victims, crew: { 0: b, 1: buddy } });
+drive(o, b, {}, 0, 0.01, 16);
+assert(!buddy.ghost);
+assert.deepEqual(
+  victims.map((z) => z.hp),
+  [76, 65, 100],
+);
+assert.equal(b.rig.health[0], 98);
+o.t += 2;
+o.q.race = true;
+o.q.gates = [];
+buddy.ghost = true;
+mount(b, d);
+b.rig.heading = 0;
+drive(o, b, {}, 0, 0.01, 16);
+assert(buddy.ghost);
+console.log(
+  '24 mounts, transformations, cycling, malformed designs, saw, directional mortar and co-op defib passed',
+);

@@ -118,7 +118,7 @@ Each event saves its own city. When reopened, the economy advances one day per m
 
 ## Whymania Infinity • events 213–253
 
-Choose a world and boss in the event picker or let the director pick them. All players need room version 17. The host supplies the city, random draw, combat and end result.
+Choose a world and boss in the event picker or let the director pick them. All players need room version 18. The host supplies the city, random draw, combat and end result.
 
 - **213–214**. Win three contracts in up to six rounds. Each round lasts up to 60 seconds. A win moves the crew to the next world immediately. A timeout spends one of your chances. When a bonus appears, fulfil it and make one more claim for an early clear. Dead Air adds the undead council and its changing policies.
 - **215–244**. Fifteen party games, each with a scored race and an undead counterpart. In a multiplayer race you can shoot opponents within eight metres. The highest score wins when the room finishes its objective, except in Shopping Cart Derby where the first finisher wins. The undead events use a team victory.
@@ -133,8 +133,16 @@ The 15 worlds and ten bosses use original procedural models. Their special rules
 
 ## Scrapyard • Shopping Cart Derby
 
-Open event **235** to race or **236** to run a relay against the undead. Expand **Scrapyard** in setup. Load a preset or start with a bare chassis. Select a socket, choose a part and use **Fit part**. Slots 1–3 are the front bumper and 5–7 are the rear. Parts must weigh at most 20 kg together. Undo steps back through garage edits. The browser saves your design automatically. Guests can build before joining. Each player uses their own cart. The garage also applies when Infinity draws Derby.
+Open event **235** to race or **236** to run a relay against the undead. Expand **Scrapyard** in setup. Load a preset or start with a bare chassis. Select a socket, choose a part and use **Fit part**. Slots 1–3 are the front bumper and 5–7 are the rear. Classic carts have a 20 kg limit. Select **Go freeform** to convert your cart and lift the weight limit. Undo steps back through garage edits. The browser saves your design automatically. Guests can build before joining. Each player uses their own cart. The garage also applies when Infinity draws Derby.
 
-Drive through four checkered gates. The white trail marks your next gate. L inside the ring also counts. The regular race tracks each driver separately. In Zombies, any teammate can take the next gate. K selects a socket. L outside the ring installs collected scrap and keeps the old part as cargo. With no cargo L repairs a damaged part for $5. R drops cargo. Race damage and salvage reset after the match.
+Drive through four checkered gates. The white trail marks your next gate. L inside the ring also counts. The regular race tracks each driver separately. In Zombies, any teammate can take the next gate. K selects a socket. L outside the ring installs collected scrap and keeps the old part as cargo. With no cargo L repairs a damaged part for $5. R drops cargo. Health and loose cargo reset after the match. Use **Recover last race layout** to keep your welded parts and empty mounts.
 
 Rear jets boost on Space. Fit a pair of wings on opposite sides for a longer glide. Add springs and a coil to shock the horde when you land. Plows hit harder in front and wear down on impact. Shields break under fire. Magnets collect distant salvage, tires improve grip, cannons auto-fire and medkits heal at gates.
+
+### Freeform garage
+
+Choose **Pizza funeral**, **Flying ambulance** or **Confetti cathedral** and load the preset. Or convert a classic cart and choose **New chassis**. Drag mounts on the plan, front up. Use arrow keys for 10 cm steps or Shift with an arrow for 1 cm. Use Previous and Next for stacked pieces. Set height and yaw, resize the frame and choose paint. **Fit part** replaces the selected part. **Add part** makes another mount. **Mirror copy** reflects a part across the centerline. **Orbit view** turns the preview.
+
+You get 24 mounts, up to 3.6 m from center on each axis and 65 cm to 3.6 m high. Mount centers need 58 cm of clearance. Automatic struts reach out from the chassis. The mount check allows decorative overlap. Weight reduces speed, tall towers reduce grip and off-center jets pull under boost. Point jets forward to go faster. Low, wide plows reach more props. Try the spinning pizza saw on zombies or rival parts. Aim confetti mortars seven meters ahead of their mounts. Defibs revive a nearby ghost in co-op or heal an injured driver.
+
+**Fleet & share codes** saves six designs per browser. Park here replaces the selected bay. Show code selects text you can share manually. Import loads a code as your active cart. Undo restores the previous active design. Each guest should pick their cart before joining. The host accepts one valid design per player per round, including late arrivals before the finish. Reload everyone for room version 18.
