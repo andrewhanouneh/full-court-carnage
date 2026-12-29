@@ -1,3 +1,4 @@
+import { appeals, answer } from './appealPlus.js';
 import { Vector3 as V } from 'three';
 import { bases } from './leagueData.js';
 import { worlds, events, hub, bosses, chain, guns, rides, pairs, combos, places } from './complaintData.js';
@@ -71,6 +72,7 @@ export const Complaint = {
       q.levels = businesses.map((_, i) => Math.min(4, Math.max(0, saved?.[i] | 0)));
     } else q.fleet.length = 4;
     Object.assign(q, {
+      shattered: {},
       theme: d.theme,
       chief: d.boss,
       game: r < 174 ? r - 159 : hub(r) ? 20 : r >= 191 ? 21 : 15 + ((r - 174) % 5),
@@ -237,6 +239,11 @@ export const Complaint = {
     }
     if (k === 17 || k === 19) q.rating = Math.min(100, q.rating + 16);
     if (k === 21) {
+      if (q.chief === 3 && g.boss && !g.boss.dead) {
+        q.naps = (q.naps || 0) + 1;
+        if (q.naps >= 3) return this.finish('Nap time • The toddler finally fell asleep');
+        this.headline('Lullaby ' + q.naps + '/3 • reach the next ring');
+      }
       s.armor = 0;
       if (g.boss && !g.boss.dead) {
         g.boss.stun = 2;
@@ -252,6 +259,7 @@ export const Complaint = {
       k = q.game,
       u = m.s.players[id],
       p = this.who(id).pos;
+    if (k === 21 && answer(this, id)) return;
     if (q.passengers.includes(id) && u.cash >= 10 && q.fleet[0].hp < 400) {
       q.fleet[0].hp += 20;
       u.cash -= 10;
@@ -346,7 +354,7 @@ export const Complaint = {
       return;
     }
     if (this.boardFleet(id)) return;
-    if (k === 11) u.disguise = u.disguise ? 0 : 1 + (u.gun % 3);
+    if (k === 11) u.disguise = u.disguise ? 0 : 1 + (u.gun % 6);
     if (k === 18 && u.recruited) this.sendHorde(id);
   },
   reinforce(type, p) {
@@ -421,6 +429,7 @@ export const Complaint = {
       people = m.list,
       me = this.me,
       p = g.player;
+    appeals(this);
     this.drawComplaint(dt);
     this.shiftTick(dt);
     if (q.loads) {
@@ -627,7 +636,13 @@ export const Complaint = {
         : key;
     return [
       worlds[q.theme],
-      q.quizEnd > t ? 'Pop quiz! L in ring' : label,
+      q.quizEnd > t
+        ? 'Pop quiz! L in ring'
+        : k === 21 && q.chief === 3
+          ? 'L lullaby ' + (q.naps || 0) + '/3'
+          : k === 11 && u.disguise
+            ? 'J disguise ' + u.disguise + '/6'
+            : label,
       k === 20
         ? q.chain < 0
           ? 'Hot dog ready'

@@ -1,3 +1,4 @@
+import { archives } from './orbitFiles.js';
 import { pairs, combos } from './complaintData.js';
 import { kitNames, recipe, triggers, responses, rideFor, isTown } from './whyData.js';
 import { raids, modes, places } from './leagueData.js';
@@ -10,6 +11,7 @@ export function works(g, panel, selectors, stats, refresh) {
   card.id = 'whyWorks';
   card.innerHTML = `<div class="row" id="seriesTabs"></div><details id="studio"><summary>Workshop • Create a challenge</summary><div class="mdFields" id="instructions"></div><p>Tap a square to cycle between empty, wall, turret, fence, lift and hoop.</p><div id="tileSet"></div><label>Room blueprint<input id="blueprintCode" maxlength="54" spellcheck="false"></label><button id="readCode">Load blueprint</button><output id="response" role="status"></output></details><details id="flat"><summary>My apartment</summary><canvas width="660" height="216" style="width:100%" id="gallery"></canvas><div class="row" id="collect"></div><p id="cab"></p></details>`;
   $('lpTop').after(card);
+  archives(card, selectors);
   let w = recipe(stats.blueprint);
   function button(id, label, callback) {
     const b = document.createElement('button');
@@ -20,6 +22,9 @@ export function works(g, panel, selectors, stats, refresh) {
     return b;
   }
   for (const [name, r] of [
+    ['Planet', 205],
+    ['Dead Planet', 206],
+    ['Mech', 212],
     ['Butterfly', 189],
     ['Nightfall', 190],
     ['Complaint', 159],

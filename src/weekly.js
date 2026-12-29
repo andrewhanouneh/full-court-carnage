@@ -39,7 +39,7 @@ export const Weekly = {
   /** One recorder, restarted every 14 s, so memory never grows and only one encode runs. */
   clipStart() {
     this.clipStop(true); if (!this.clipOk()) return; try {
-      this.clipS ||= this.canvas.captureStream(30); const c = this.audio.ctx; if (c && this.audio.master && !this.clipA) { this.clipA = c.createMediaStreamDestination(); this.audio.master.connect(this.clipA); for (const t of this.clipA.stream.getAudioTracks()) this.clipS.addTrack(t); }
+      this.clipS ||= this.canvas.captureStream(30); const c = this.audio.ctx; if (!(this.tourConfig?.league?.mode>=159) && c && this.audio.master && !this.clipA) { this.clipA = c.createMediaStreamDestination(); this.audio.master.connect(this.clipA); for (const t of this.clipA.stream.getAudioTracks()) this.clipS.addTrack(t); }
       this.clipNext();
     } catch { this.clipR = null; }
   },
@@ -47,7 +47,7 @@ export const Weekly = {
     // Tour arena changes can resize the drawing buffer mid-clip. Prefer WebM for these sessions.
     const mp4='video/mp4;codecs=avc1.42E01E,mp4a.40.2', webm=['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm'];
     const type = (this.tourConfig ? [...webm,mp4] : [mp4,webm[1],webm[0],webm[2]]).find((t) => MediaRecorder.isTypeSupported(t)); if (!type) return;
-    const r = new MediaRecorder(this.clipS, { mimeType: type, videoBitsPerSecond: 6e6 }), q = { r, t: performance.now(), parts: [], type: type.split(';')[0] }; q.done = new Promise((ok) => { r.onstop = () => { q.blob = new Blob(q.parts, { type: q.type }); q.len = performance.now() - q.t; q.parts = null; ok(q); }; }); r.ondataavailable = (e) => e.data.size && q.parts?.push(e.data); r.start(); this.clipR = q; clearTimeout(this.clipTm); this.clipTm = setTimeout(() => { if (this.clipR !== q) return; if (this.state !== 'play') return this.clipStop(); this.clipLast = null; r.stop(); q.done.then((x) => { this.clipLast = x; }); this.clipNext(); }, 14000);
+    const r = new MediaRecorder(this.tourConfig?.league?.mode>=159?new MediaStream(this.clipS.getVideoTracks()):this.clipS, { mimeType: type, videoBitsPerSecond: 6e6 }), q = { r, t: performance.now(), parts: [], type: type.split(';')[0] }; q.done = new Promise((ok) => { r.onstop = () => { q.blob = new Blob(q.parts, { type: q.type }); q.len = performance.now() - q.t; q.parts = null; ok(q); }; }); r.ondataavailable = (e) => e.data.size && q.parts?.push(e.data); r.start(); this.clipR = q; clearTimeout(this.clipTm); this.clipTm = setTimeout(() => { if (this.clipR !== q) return; if (this.state !== 'play') return this.clipStop(); this.clipLast = null; r.stop(); q.done.then((x) => { this.clipLast = x; }); this.clipNext(); }, 14000);
   },
   clipStop(drop) { clearTimeout(this.clipTm); const q = this.clipR; this.clipR = null; if (drop) this.clipLast = null; if (q && q.r.state !== 'inactive') { q.r.stop(); if (!drop) q.done.then((x) => { if (x.len > 4000 || !this.clipLast) this.clipLast = x; }); return q.done; } },
   async clipSave() {

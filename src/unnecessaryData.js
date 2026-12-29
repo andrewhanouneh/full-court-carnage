@@ -216,6 +216,8 @@ add(
   0,
 );
 import { events as complaintEvents } from './complaintData.js';
+import {runs} from './orbitWorld.js'
 routes.push(...complaintEvents);
+routes.push(...runs.map(([title,kind,brief],i)=>({title,kind,brief,place:i,theme:i,boss:i%7,prop:i})))
 export const extension = routes.map((r) => [r.title, r.kind, r.brief]);
 export const routeFor = (mode) => routes[mode - 85];

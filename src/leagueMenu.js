@@ -102,13 +102,15 @@ export function leagueMenu(g, dialog, host) {
     editor.update(c);
     hostButton.hidden = host() || c.mode < 17 || mode === 'versus' || c.mode === 60;
     $('lpTitle').textContent =
-      c.mode >= 159
-        ? worlds[routeFor(c.mode).theme] + ' / ' + newBosses[routeFor(c.mode).boss]
-        : c.mode >= 85
-          ? places[c.place] +
-            ' / ' +
-            (mode === 'zombies' || (c.mode >= 122 && c.mode !== 136) ? titans[routeFor(c.mode).boss] : n)
-          : places[c.place] + '  /  ' + (mode === 'versus' ? rides[c.ride] : raids[c.boss]);
+      c.mode >= 205
+        ? 'Planet League / ' + n
+        : c.mode >= 159
+          ? worlds[routeFor(c.mode).theme] + ' / ' + newBosses[routeFor(c.mode).boss]
+          : c.mode >= 85
+            ? places[c.place] +
+              ' / ' +
+              (mode === 'zombies' || (c.mode >= 122 && c.mode !== 136) ? titans[routeFor(c.mode).boss] : n)
+            : places[c.place] + '  /  ' + (mode === 'versus' ? rides[c.ride] : raids[c.boss]);
     const plan = footprint(
       bases[c.place],
       [155, 156, 189, 190].includes(c.mode)
@@ -132,12 +134,29 @@ export function leagueMenu(g, dialog, host) {
     ctx.stroke();
     ctx.strokeStyle = '#ffc64b';
     ctx.strokeRect(-8 * scale, -15 * scale, 16 * scale, 30 * scale);
+    $('planetFiles').refresh();
+    if (c.mode >= 205) {
+      ctx.clearRect(-80, -80, 160, 160);
+      ctx.beginPath();
+      ctx.arc(0, 0, 68, 0, Math.PI * 2);
+      ctx.fillStyle = '#eb7628';
+      ctx.fill();
+      ctx.strokeStyle = '#17162f';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 31, 68, 0.5, 0, Math.PI * 2);
+      ctx.moveTo(-60, -32);
+      ctx.lineTo(60, 32);
+      ctx.stroke();
+    }
     $('lpHint').textContent =
-      hint +
-      (c.mode >= 85 ? ' • L at center for mayhem. H fires, J cycles.' : '') +
-      ' • ' +
-      (plan.end - plan.start) +
-      ' m long';
+      c.mode >= 205
+        ? hint + ' • Checkpoints save in this browser.'
+        : hint +
+          (c.mode >= 85 ? ' • L at center for mayhem. H fires, J cycles.' : '') +
+          ' • ' +
+          (plan.end - plan.start) +
+          ' m long';
     $('lpPlay').textContent = host()
       ? 'Apply to room'
       : mode === 'versus' || c.mode === 11 || c.mode === 60
