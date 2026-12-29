@@ -1,3 +1,4 @@
+import { removeMount, linkRows, cleanDesign, switches } from './rigLinks.js';
 import { parts, valid, free, paints } from './scrap.js';
 
 export function forge(wrap, get, change, redraw) {
@@ -21,17 +22,22 @@ export function forge(wrap, get, change, redraw) {
  <strong data-caption></strong><article><button data-prev>Previous</button><button data-next>Next</button><button data-turn>Orbit view</button></article>
  <div data-pad><i></i></div>
  <article data-sliders></article>
+ <article><label>Support<select aria-label="Support"></select></label><label>Trigger<select aria-label="Trigger"></select></label></article>
+ <article><button data-sim>Test switch</button><button data-all>All on</button></article>
  <article><button data-add>Add part</button><button data-mirror>Mirror copy</button><button data-remove>Remove</button></article>
  <article><select aria-label="Body paint"></select><button data-clear>New chassis</button></article>
  </section>
  <details><summary>Fleet &amp; share codes</summary>
  <article><select aria-label="Garage bay"></select><button data-save>Park here</button><button data-load>Drive this</button></article>
- <article><button data-recover>Recover last race layout</button></article><article><input aria-label="Build code" placeholder="Build code" maxlength="1800"><button data-export>Show code</button><button data-import>Import</button></article></details>`;
+ <article><button data-recover>Recover last race layout</button></article><article><input aria-label="Build code" placeholder="Build code" maxlength="2800"><button data-export>Show code</button><button data-import>Import</button></article></details>`;
   wrap.querySelector('[data-board]').before(area);
   const el = (s) => area.querySelector(s),
     pad = el('[data-pad]'),
     sliders = el('[data-sliders]'),
-    [paint, bay] = area.querySelectorAll('select'),
+    paint = el('[aria-label="Body paint"]'),
+    bay = el('[aria-label="Garage bay"]'),
+    support = el('[aria-label="Support"]'),
+    trigger = el('[aria-label="Trigger"]'),
     code = el('[maxlength]'),
     out = wrap.querySelector('output');
   const warn = (s) => (out.textContent = s);
@@ -41,7 +47,23 @@ export function forge(wrap, get, change, redraw) {
     b.onclick = fn;
   };
   const copy = () => structuredClone(get().design);
-  let view = 0;
+  let view = 0,
+    test = 0;
+  switches.forEach((label, i) => trigger.add(new Option(label, i)));
+  support.onchange = trigger.onchange = () => {
+    const d = copy();
+    d.links ??= linkRows(d.kit.length);
+    d.links[get().slot] = [+support.value, +trigger.value];
+    change(d);
+  };
+  for (const [name, flag] of [
+    ['sim', 1],
+    ['all', 2],
+  ])
+    action(name, () => {
+      test = test === flag ? 0 : flag;
+      redraw(get().slot);
+    });
   action('mode', () => {
     const d = get().design;
     change(Array.isArray(d) ? free(d) : [0, 0, 0, 0, 0, 0, 0, 0], true, 0);
@@ -64,8 +86,7 @@ export function forge(wrap, get, change, redraw) {
       i = get().slot;
     if (d.kit.length === 1) d.kit[0] = 0;
     else {
-      d.kit.splice(i, 1);
-      d.pose.splice(i, 1);
+      removeMount(d, i);
     }
     change(d, true, Math.min(i, d.kit.length - 1));
   });
@@ -75,12 +96,14 @@ export function forge(wrap, get, change, redraw) {
       [x, z, h, a] = d.pose[i];
     d.pose.push([-x, z, h, -a]);
     d.kit.push(d.kit[i]);
+    if (d.links) d.links.push(d.links[i].slice());
     change(d, true, d.kit.length - 1);
   });
   action('add', () => {
     const d = copy();
     if (d.kit.length >= 24) return warn('Full frame. Replace or remove a part.');
     d.kit.push(get().part);
+    if (d.links) d.links.push([-1, 0]);
     for (const h of [95, 175, 255, 335])
       for (let z = 200; z >= -300; z -= 100)
         for (const x of [0, -100, 100, -200, 200, -300, 300]) {
@@ -168,8 +191,7 @@ export function forge(wrap, get, change, redraw) {
     try {
       if (code.value.startsWith('WM1-')) {
         const d = JSON.parse(atob(code.value.slice(4)));
-        if (valid(d))
-          return change(Array.isArray(d) ? d : { kit: d.kit, pose: d.pose, frame: d.frame }, true, 0);
+        if (valid(d)) return change(cleanDesign(d), true, 0);
       }
     } catch {}
     warn('Invalid build code. Your cart is unchanged.');
@@ -180,6 +202,13 @@ export function forge(wrap, get, change, redraw) {
     el('[data-mode]').textContent = active ? 'Return to bare classic cart' : 'Go freeform · 24 parts';
     el('[data-edit]').hidden = !active;
     if (!active) return;
+    support.replaceChildren(new Option('Chassis', -1));
+    for (let n = 0; n < slot; n++) if (d.kit[n]) support.add(new Option(n + 1 + ' ' + parts[d.kit[n]][0], n));
+    const [p, c] = d.links?.[slot] || [-1, 0];
+    support.value = d.kit[p] ? p : -1;
+    trigger.value = c;
+    el('[data-sim]').setAttribute('aria-pressed', String(test === 1));
+    el('[data-all]').setAttribute('aria-pressed', String(test === 2));
     paint.value = d.frame[2];
     const [x, z] = d.pose[slot];
     el('[data-caption]').textContent =
@@ -254,6 +283,9 @@ export function forge(wrap, get, change, redraw) {
   }
   return {
     sync,
+    get test() {
+      return test;
+    },
     get view() {
       return view;
     },

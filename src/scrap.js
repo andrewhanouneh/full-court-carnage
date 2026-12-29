@@ -1,3 +1,4 @@
+import { modules, machinePlans, goodLinks, powerMask, articulate, branch, cleanDesign } from './rigLinks.js';
 // Packed clockwise from the front left. Physical sockets are also the damage locations.
 export const sockets = [
   [-1, 1],
@@ -87,6 +88,8 @@ export const presets = [
     },
   ],
 ];
+parts.push(...modules);
+presets.push(...machinePlans);
 export const key = 'why-cart-v1';
 export const weight = (kit) => kit.reduce((sum, k) => sum + parts[k][1], 0);
 export const paints = ['#43ebca', '#ff5377', '#ffc338', '#82a2ff', '#bd7aff', '#f5f7ff'];
@@ -102,6 +105,7 @@ const within = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
 export function validDesign(d) {
   if (!d || !Array.isArray(d.kit) || !Array.isArray(d.pose) || !Array.isArray(d.frame)) return false;
   const { kit, pose, frame } = d;
+  if (!goodLinks(d)) return false;
   if (
     !within(kit.length, 1, 24) ||
     kit.length !== pose.length ||
@@ -140,7 +144,7 @@ export function valid(kit) {
 export function blueprint() {
   try {
     const k = JSON.parse(localStorage.getItem(key));
-    if (valid(k)) return k;
+    if (valid(k)) return cleanDesign(k);
   } catch {}
   return presets[0][1].slice();
 }
@@ -181,7 +185,7 @@ export function tuning(kit, layout) {
     drift: custom ? Math.min(0.46, Math.max(-0.46, imbalance / 16000)) : 0,
     torque: Math.max(-0.7, Math.min(0.7, torque * 0.12)),
     stability: custom ? Math.min(1.4, layout.frame[0] / 120) / (1 + top / 6000) : 1,
-    grip: 6 + count[9] * 3,
+    grip: 6 + count[9] * 3 + count[18] * 2,
     jet,
     ram,
     armor: count[3],
@@ -198,7 +202,16 @@ export function mount(b, design) {
   b.rig = {
     kit: kit.slice(),
     ...(design.pose
-      ? { pose: design.pose.map((p) => p.slice()), frame: design.frame.slice(), pulse: 0, saw: 0, mortar: 0 }
+      ? {
+          pose: design.pose.map((p) => p.slice()),
+          frame: design.frame.slice(),
+          ...(design.links ? { links: design.links.map((row) => row.slice()) } : {}),
+          mask: 0,
+          active: false,
+          pulse: 0,
+          saw: 0,
+          mortar: 0,
+        }
       : {}),
     health: kit.map((k) => (k ? 100 : 0)),
     slot: 0,
@@ -231,13 +244,18 @@ function bodyContact(b, p, radius) {
     radius - 1.25
   );
 }
-function wear(o, b, i, damage) {
+export function wear(o, b, i, damage) {
   const r = b.rig;
   if (!r.kit[i]) return;
   r.health[i] = Math.max(0, r.health[i] - damage);
   if (!r.health[i]) {
     const k = r.kit[i];
+    if (o.q.edition && [7, 14, 16, 22, 34].includes(k)) {
+      r.spiral = o.t + 3.7;
+      r.skew = Math.sign(r.pose?.[i]?.[0] || 1);
+    }
     r.kit[i] = 0;
+    if (r.links) for (const child of branch(r, i).slice(1)) if (r.kit[child]) wear(o, b, child, 100);
     r.broken++;
     const q = o.q;
     if (q.scrap.length < 30) q.scrap.push({ x: b.x, z: b.z, id: ++q.serial, k, at: o.t + 1 });
@@ -247,6 +265,7 @@ function wear(o, b, i, damage) {
 export function absorb(o, b, d) {
   const r = b.rig;
   let i = r.kit.indexOf(3);
+  if (i < 0) i = r.kit.findIndex((k) => [29, 30, 33, 35, 37].includes(k));
   if (i >= 0) {
     wear(o, b, i, Math.ceil(d * 2));
     return Math.ceil(d * 0.25);
@@ -281,6 +300,18 @@ export function drive(o, b, a, k, dt, speed) {
   const { q, t } = o,
     r = b.rig,
     mod = tuning(r.kit, r);
+  if (r.pose) {
+    if (k & 8 && !q.edition) r.active = !r.active;
+    r.mask = powerMask(
+      r,
+      t,
+      b.h > 0,
+      Math.hypot(b.vx, b.vz),
+      q.mobs.some((z) => dist(b, z) < 10),
+    );
+    if (r.links || r.kit.some((k) => k >= 14)) jointFrames.set(r, articulate(r, t));
+    if (r.kit.some((k) => k >= 14)) machinery(o, b, dt);
+  }
   if (k & 4) r.slot = (r.slot + 1) % r.kit.length;
   if (k & 32) r.cargo = 0;
   if (k & 8 && b.h === 0) {
@@ -355,6 +386,7 @@ export function drive(o, b, a, k, dt, speed) {
     for (const u of Object.values(q.crew))
       if (
         u !== b &&
+        (!q.edition || u.ride) &&
         !u.ghost &&
         u.rig &&
         Math.abs(b.h - u.h) < 1.5 &&
@@ -365,7 +397,7 @@ export function drive(o, b, a, k, dt, speed) {
         if (closing > 6) {
           u.bump = t + 0.45;
           const impulse = Math.max(0.4, Math.min(1.6, (20 + weight(r.kit)) / (20 + weight(u.rig.kit))));
-          if (q.race && u.rig.pose) impact(o, u, b, Math.round(v * impulse));
+          if (q.race && (!q.edition || o.rival(b, u)) && u.rig.pose) impact(o, u, b, Math.round(v * impulse));
           u.vx += b.vx * 0.86 * impulse;
           u.vz += b.vz * 0.86 * impulse;
           u.v = 5;
@@ -381,11 +413,14 @@ export function drive(o, b, a, k, dt, speed) {
       o.note('Found ' + parts[r.cargo][0] + ' • K socket, L weld away from gate');
     }
   }
-  if (dist(q.race ? q.gates[b.gates] || q.pad : q.pad, b) < 3) b.hp = Math.min(100, b.hp + mod.aid * dt * 12);
+  if (dist(q.race ? q.gates?.[b.gates] || q.pad : q.pad, b) < 3)
+    b.hp = Math.min(100, b.hp + mod.aid * dt * 12);
 }
 
+const jointFrames = new WeakMap();
 export function world(b, i) {
-  const [x, z, h, a] = b.rig.pose[i],
+  const row = jointFrames.get(b.rig)?.[i];
+  const [x, z, h, a] = row ? [row.x, row.z, row.h, row.a] : b.rig.pose[i],
     yaw = b.rig.heading;
   return {
     x: b.x + (x * Math.cos(yaw) + z * Math.sin(yaw)) / 100,
@@ -395,7 +430,7 @@ export function world(b, i) {
     i,
   };
 }
-function impact(o, b, at, d) {
+export function impact(o, b, at, d) {
   const r = b.rig;
   let closest = Infinity,
     index = -1;
@@ -428,7 +463,15 @@ function attachments(o, b, v) {
         }
       if (q.race)
         for (const u of Object.values(q.crew)) {
-          if (u === b || u.ghost || !u.rig || dist(u, p) > 2 || Math.abs(u.h + 1 - p.h) > 1.6 || u.shield > t)
+          if (
+            u === b ||
+            (q.edition && (!u.ride || !o.rival(b, u))) ||
+            u.ghost ||
+            !u.rig ||
+            dist(u, p) > 2 ||
+            Math.abs(u.h + 1 - p.h) > 1.6 ||
+            u.shield > t
+          )
             continue;
           if (u.rig.pose) impact(o, u, p, 24);
           else absorb(o, u, 12);
@@ -463,4 +506,119 @@ function attachments(o, b, v) {
   });
   if (saw) r.saw = t + 0.48;
   if (mortar) r.mortar = t + 1.5;
+}
+
+// Powered tools operate on host positions. In a Derby Space also flips the rig switch.
+export function machinery(o, b, dt) {
+  const { q, t } = o,
+    r = b.rig;
+  if (!r?.pose) return;
+  const mass = weight(r.kit),
+    pulse = !(r.machineAt > t);
+  if (pulse) r.machineAt = t + 0.42;
+  let lift = 0,
+    feet = 0,
+    sail = 0,
+    tank = 0,
+    drill = 0;
+  const crowd = q.mobs.filter((z) => z.hp > 0);
+  const moving = q.props.filter((p) => p.life && !p.locked);
+  const targets = [...crowd, ...moving];
+  const enemy = q.race
+    ? Object.values(q.crew).filter(
+        (u) =>
+          u !== b &&
+          u.rig &&
+          !u.ghost &&
+          !u.left &&
+          u.shield <= t &&
+          (!q.edition || (u.ride && o.rival(b, u))),
+      )
+    : [];
+  for (let i = 0; i < r.kit.length; i++) {
+    if (!(r.mask & (1 << i))) continue;
+    const k = r.kit[i];
+    if (k === 16) lift += 38;
+    if (k === 22) lift += 14;
+    if (k === 34) sail++;
+    if (k === 28) feet++;
+    if (k === 26) tank++;
+    if (k === 27) drill++;
+    if (![15, 19, 20, 21, 27, 28, 31, 32, 36].includes(k)) continue;
+    const at = world(b, i);
+    const dx = Math.sin(at.angle),
+      dz = Math.cos(at.angle);
+    if (k === 19 && r.anchor) continue;
+    if (k === 19 || k === 21) {
+      const pool = k === 19 ? targets.filter((a) => !a.base) : [...q.scrap, ...enemy];
+      const item = pool
+        .filter((a) => dist(a, at) < (k === 19 ? 13 : 8))
+        .sort((a, b) => dist(a, at) - dist(b, at))[0];
+      if (!item) continue;
+      const d = dist(item, at) || 1;
+      const pull = Math.min(1, (dt * 9) / d);
+      if (!item.rig) {
+        item.x += (at.x - item.x) * pull;
+        item.z += (at.z - item.z) * pull;
+      } else if (d < 4 && pulse && !r.cargo && !(r.steal > t)) {
+        const j = item.rig.kit.findIndex((v) => v && v !== 3);
+        if (j >= 0) {
+          const k = item.rig.kit[j];
+          wear(o, item, j, 100);
+          r.steal = t + 3;
+          if (q.edition) {
+            r.cargo = k;
+            const loose = q.scrap.findLastIndex((p) => p.k === k && p.at > t && dist(p, item) < 0.1);
+            if (loose >= 0) q.scrap.splice(loose, 1);
+          }
+        }
+      }
+      if (pulse) o.ray(at, item, 2);
+      continue;
+    }
+    if (k === 20) {
+      for (const a of targets)
+        if (dist(a, at) < 1.7) {
+          a.x += dt * 15 * dx;
+          a.z += dt * 15 * dz;
+        }
+      continue;
+    }
+    if (!pulse) continue;
+    const reach = k === 31 ? 6 : k === 28 ? 2.6 : k === 27 ? 2.5 : 1.9;
+    for (const a of [...targets, ...enemy]) {
+      const d = dist(a, at);
+      if (d > reach || Math.abs((a.h || 0) + 1 - at.h) > 2.2) continue;
+      if (k === 31 || k === 32) {
+        const f = (k === 31 ? 11 : 24) / (d || 1);
+        a.vx = (a.x - at.x) * f;
+        a.vz = (a.z - at.z) * f;
+        a.v = 8;
+        if (a.life) {
+          a.x += a.vx * 0.16;
+          a.z += a.vz * 0.16;
+        }
+      }
+      if (a.life !== undefined) o.smash(a, b);
+      else if (a.rig) absorb(o, a, 14);
+      else o.hit(a, b, k === 36 ? 45 : k === 27 ? 32 : 20);
+      o.ray(at, a, 3);
+    }
+  }
+  const hover = lift + Math.min(2, sail) * Math.min(13, Math.hypot(b.vx, b.vz));
+  if (hover > 0 && b.h < 10) {
+    const target = Math.min(8, (hover / (mass + 8)) * 7);
+    b.v += dt * Math.max(0, Math.min(52, 24 + (target - b.h) * 9 - b.v * 5));
+  }
+  if (feet && !(r.stepAt > t) && !b.h) {
+    r.stepAt = t + 0.52;
+    b.v = Math.min(6, 2.4 + 0.65 * feet);
+  }
+  r.tanks = tank;
+  r.dig = drill;
+  if (r.kit.includes(18) && b.v < 0) b.v = Math.max(b.v, -6);
+  if (sail) {
+    b.vx += dt * Math.sin(r.heading) * sail * 5;
+    b.vz += dt * Math.cos(r.heading) * sail * 5;
+  }
 }

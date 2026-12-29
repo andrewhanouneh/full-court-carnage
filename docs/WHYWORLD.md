@@ -1,6 +1,10 @@
 # WhyWorld
 
-Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 237 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 17. One browser hosts and up to seven friends can join. A room lasts while the host stays connected.
+Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 300 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need room version 19. One browser hosts and up to seven friends can join. A room lasts while the host stays connected.
+
+## Everything Disaster
+
+[Start Infinity War](https://andrewhanouneh.github.io/full-court-carnage/play/index.html?series=254) or open the [field guide](EVERYTHING-DISASTER.md). This expansion adds 63 choices. All 15 party games, nine bosses, War, City Hall, Crash Test County, Roulette and Carrier Combat have a regular and an Undead version. The five dedicated campaigns support solo and co-op Zombies. Look for **Host room** and **Join by code**.
 
 ## The milk run
 
@@ -118,7 +122,7 @@ Each event saves its own city. When reopened, the economy advances one day per m
 
 ## Whymania Infinity • events 213–253
 
-Choose a world and boss in the event picker or let the director pick them. All players need room version 18. The host supplies the city, random draw, combat and end result.
+Choose a world and boss in the event picker or let the director pick them. All players need room version 19. The host supplies the city, random draw, combat and end result.
 
 - **213–214**. Win three contracts in up to six rounds. Each round lasts up to 60 seconds. A win moves the crew to the next world immediately. A timeout spends one of your chances. When a bonus appears, fulfil it and make one more claim for an early clear. Dead Air adds the undead council and its changing policies.
 - **215–244**. Fifteen party games, each with a scored race and an undead counterpart. In a multiplayer race you can shoot opponents within eight metres. The highest score wins when the room finishes its objective, except in Shopping Cart Derby where the first finisher wins. The undead events use a team victory.
@@ -145,4 +149,4 @@ Choose **Pizza funeral**, **Flying ambulance** or **Confetti cathedral** and loa
 
 You get 24 mounts, up to 3.6 m from center on each axis and 65 cm to 3.6 m high. Mount centers need 58 cm of clearance. Automatic struts reach out from the chassis. The mount check allows decorative overlap. Weight reduces speed, tall towers reduce grip and off-center jets pull under boost. Point jets forward to go faster. Low, wide plows reach more props. Try the spinning pizza saw on zombies or rival parts. Aim confetti mortars seven meters ahead of their mounts. Defibs revive a nearby ghost in co-op or heal an injured driver.
 
-**Fleet & share codes** saves six designs per browser. Park here replaces the selected bay. Show code selects text you can share manually. Import loads a code as your active cart. Undo restores the previous active design. Each guest should pick their cart before joining. The host accepts one valid design per player per round, including late arrivals before the finish. Reload everyone for room version 18.
+**Fleet & share codes** saves six designs per browser. Park here replaces the selected bay. Show code selects text you can share manually. Import loads a code as your active cart. Undo restores the previous active design. Each guest should pick their cart before joining. The host accepts one valid design per player per round, including late arrivals before the finish. Reload everyone for room version 19.

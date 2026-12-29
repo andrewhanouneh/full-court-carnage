@@ -82,8 +82,8 @@ export class Show extends Orbit {
       this.g.net.send({ t: 'bonus', op: 'planet', kit: blueprint(), round: q.round });
     }
     if (b?.signed && b.rig && q.j === 10) {
-      const { kit, pose, frame } = b.rig;
-      const recovered = JSON.stringify(pose ? { kit, pose, frame } : kit);
+      const { kit, pose, frame, links } = b.rig;
+      const recovered = JSON.stringify(pose ? { kit, pose, frame, links } : kit);
       if (this.recovered !== recovered) {
         this.recovered = recovered;
         try {

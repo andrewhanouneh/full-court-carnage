@@ -22,7 +22,7 @@ export function works(g, panel, selectors, stats, refresh) {
     return b;
   }
   for (const [name, r] of [
-    ['Derby',235],['Dead Derby',236],['Infinity',213],['Dead Air',214],['My city',252],['Siege',253],['Planet', 205],
+    ['Infinity War',254],['Undead War',255],['Crash Lab',293],['100 days',290],['Derby',235],['Dead Derby',236],['Infinity',213],['Dead Air',214],['My city',252],['Siege',253],['Planet', 205],
     ['Dead Planet', 206],
     ['Mech', 212],
     ['Butterfly', 189],

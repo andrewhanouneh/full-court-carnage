@@ -302,8 +302,10 @@ export class InfinityView {
       }));
       place(ring.root, u, 0.12);
       if (u.rig && !u.ghost) {
-        const car = actor('derby' + u.id, JSON.stringify([u.rig.kit, u.rig.pose, u.rig.frame]), () =>
-          cart(this.scene, u.rig.kit, color, u.rig),
+        const car = actor(
+          'derby' + u.id,
+          JSON.stringify([u.rig.kit, u.rig.pose, u.rig.frame, u.rig.links]),
+          () => cart(this.scene, u.rig.kit, color, u.rig),
         );
         place(car.root, u);
         car.tick(u.rig, now, u.id === m.id, this.still);

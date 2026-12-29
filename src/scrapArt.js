@@ -1,3 +1,5 @@
+import { articulate, powerMask } from './rigLinks.js';
+import { mechanism } from './machineArt.js';
 import { group, shape as box } from './tour.js';
 import { sockets, paints } from './scrap.js';
 const dark = '#181935',
@@ -10,6 +12,7 @@ const ring = (p, c, x, y, z, s) => box(p, c, x, y, z, s, s, s, 2);
 export function component(p, k, side = 1) {
   const root = group(p),
     add = (...args) => box(root, ...args);
+  if (k >= 14) mechanism(root, k, side);
   switch (k) {
     case 1:
       add(steel, 0, 0, 0, 0.57, 0.58, 0.92);
@@ -105,6 +108,9 @@ export function cart(parent, kit, color, layout) {
       box(hub, steel, 0, 0, 0, 0.39, 0.81, 0.81, 1);
       box(hub, gold, Math.sign(x) * 0.2, 0, 0, 0.09, 0.44, 0.12);
     }
+  const struts = [],
+    up = new T.Vector3(0, 1, 0),
+    dir = new T.Vector3();
   const parts = kit.map((k, i) => {
     const [x, z, h, angle] = pose ? pose[i] : sockets[i],
       a = component(root, k, x < 0 ? -1 : 1);
@@ -116,13 +122,11 @@ export function cart(parent, kit, color, layout) {
         0.69,
         Math.max(-l, Math.min(l, z / 100)),
       );
-      const dir = a.position.clone().sub(base);
-      if (dir.length() > 0.1) {
-        const mid = base.addScaledVector(dir, 0.5);
-        const beam = box(root, steel, mid.x, mid.y, mid.z, 0.16, dir.length(), 0.16);
-        beam.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize());
-      }
-      box(root, k ? color : steel, x / 100, h / 100 - 0.15, z / 100, 0.4, 0.14, 0.4);
+      struts.push({
+        base,
+        beam: box(root, steel, 0, 0, 0, 0.16, 1, 0.16),
+        plate: box(root, k ? color : steel, 0, 0, 0, 0.4, 0.14, 0.4),
+      });
     } else a.position.set(x * 0.98, 0.95, z * 1.32);
     return a;
   });
@@ -133,8 +137,33 @@ export function cart(parent, kit, color, layout) {
     tick(r, t, local, still) {
       root.rotation.y = r.heading;
       for (const hub of wheels) hub.rotation.x = r.spin;
+      const rows = pose ? articulate({ pose, kit, links: layout.links, mask: r.mask }, t) : null;
       parts.forEach((a, i) => {
-        a.rotation.z = r.health[i] > 0 && r.health[i] < 50 ? 0.28 : 0;
+        if (rows) {
+          const p = rows[i],
+            { beam, plate, base } = struts[i],
+            parent = layout.links?.[i]?.[0] ?? -1;
+          a.position.set(p.x / 100, p.h / 100, p.z / 100);
+          a.rotation.set(-p.pitch, (p.a * Math.PI) / 180, 0, 'YXZ');
+          const from = parent < 0 ? base : parts[parent].position;
+          dir.subVectors(a.position, from);
+          beam.scale.y = dir.length();
+          beam.visible = beam.scale.y > 0.05 && !!kit[i];
+          beam.position.copy(from).addScaledVector(dir, 0.5);
+          beam.quaternion.setFromUnitVectors(up, dir.normalize());
+          plate.position.copy(a.position);
+          plate.position.y -= 0.15;
+          if (r.mask & (1 << i)) {
+            if (kit[i] === 27 && !still) a.rotation.z = t * 9;
+            if (kit[i] === 34) a.rotation.z = (p.x < 0 ? 1 : -1) * 0.65;
+            if (kit[i] === 36 && !still) a.children.at(-1).rotation.x = 0.25 * Math.sin(8 * t);
+            if (kit[i] === 20 && !still)
+              for (let n = 1; n < 7; n++)
+                a.children[n].position.z = -0.62 + (n - 1) * 0.24 + ((t * 2) % 0.24);
+          }
+        }
+        if (r.health[i] > 0 && r.health[i] < 50) a.rotation.z = 0.28;
+        else if (!pose) a.rotation.z = 0;
         if (kit[i] === 11 && !still) a.rotation.y = t * 10;
         if (kit[i] === 12) a.children.at(-1).visible = still || t >= r.pulse;
         if (kit[i] === 13) a.rotation.x = r.mortar > t + 1.25 ? -0.3 : 0;
@@ -150,7 +179,7 @@ export function cart(parent, kit, color, layout) {
 
 // Draw only on a garage edit. Reuse the game's GL context and restore its target.
 import * as T from 'three';
-export function preview(renderer, canvas, kit, slot, layout, view = 0) {
+export function preview(renderer, canvas, kit, slot, layout, view = 0, test = 0) {
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-4.9, 4.9, 2.75, -2.75, 0.1, 60);
   scene.background = new T.Color('#201936');
@@ -159,7 +188,18 @@ export function preview(renderer, canvas, kit, slot, layout, view = 0) {
   sun.position.set(-4, 9, 5);
   scene.add(sun);
   const model = cart(scene, kit, '#49f2cb', layout);
-  model.tick({ slot, boost: 0, health: kit.map(() => 100), heading: 0, spin: 0 }, 0, true, true);
+  const state = {
+    slot,
+    kit,
+    boost: 0,
+    health: kit.map(() => 100),
+    heading: 0,
+    spin: 0,
+    active: test === 1,
+    links: layout?.links,
+  };
+  state.mask = test === 2 ? 0xffffff : powerMask(state, 0.35, false, 0, false);
+  model.tick(state, 0.35, true, true);
   if (layout?.pose) {
     const bounds = new T.Box3().setFromObject(model.root);
     const center = bounds.getCenter(new T.Vector3());

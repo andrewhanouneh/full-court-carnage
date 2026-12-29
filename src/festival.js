@@ -132,6 +132,7 @@ export function setup(g) {
   $('leagueOpen').onclick=()=>{open(false);tab(true)};
   const launch=r=>{open(false);tab(true);tab.select(r)}
   $('worldOpen').onclick=()=>launch(17)
+  $('edOpen').onclick=()=>launch(254)
   const key=new URLSearchParams(location.search).get('series')
   if(key&&/^\d+$/.test(key)&&modes[+key]){
     const ready=()=>{if(g.state==='menu'){launch(+key);const design=new URLSearchParams(location.search).get('design');if(+key===62&&design){$('blueprintCode').value=design.slice(0,50);$('readCode').click()}}else if(g.state!=='play')setTimeout(ready,150)}
@@ -172,7 +173,7 @@ export function lobby(g) {
   $('mdRoom').hidden = !g.net.host;
   const cfg = g.tourConfig;
   const l=cfg?.league;
-  $('mdRoomLabel').textContent = l ? modes[l.mode][0]+' • '+places[l.place]+' • '+(l.mode>=85?weapons:arms)[l.arm] : cfg
+  $('mdRoomLabel').textContent = l?.mode>=254 ? modes[l.mode][0]+' • '+(modes[l.mode][1]==='zombies'?'Zombies':'Multiplayer')+' • Host city '+(l.slot+1) : l ? modes[l.mode][0]+' • '+places[l.place]+' • '+(l.mode>=85?weapons:arms)[l.arm] : cfg
     ? games[cfg.rule][0] + ' • ' + venues[cfg.map][0] + ' • ' + gear[cfg.weapon]
     : '';
 }

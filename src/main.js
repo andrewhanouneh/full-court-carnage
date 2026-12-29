@@ -1,3 +1,5 @@
+import {modalPad} from './disasterPad.js';
+import {roomConfig} from './disasterData.js';
 import {cinema} from './orbitFiles.js'
 import {setup,begin,settings} from './festival.js';
 import {Broadcast} from './broadcast.js';
@@ -126,7 +128,7 @@ class Game {
   }
   /** Drive every menu with a controller: spatial focus, confirm, back. */
   menuNav() {
-    const n = this.input.nav; if (!n) return; if (this.state === 'cut') { if ((n === 'ok' || n === 'back') && this.egg?.t > 0.6) this.endEgg(); return; } const scr = document.querySelector('.screen.on'); if (!scr) return;
+    const n = this.input.nav; if (!n || modalPad(n)) return; if (this.state === 'cut') { if ((n === 'ok' || n === 'back') && this.egg?.t > 0.6) this.endEgg(); return; } const scr = document.querySelector('.screen.on'); if (!scr) return;
     if (n === 'back' || (n === 'start' && (this.state === 'pause' || this.paused))) { const b = { theatre: 'bThBack', settings: 'bSetBack', pause: 'bResume', hub: 'bHubBack', lobby: 'bLbBack', modes: 'bMdBack', ask: 'bAskN' }[scr.id]; if (b) $(b).click(); return; }
     const L = [...scr.querySelectorAll('button:not(:disabled),input,select')].filter((e) => e.offsetParent), a = document.activeElement; if (!L.length) return; if (!L.includes(a)) { (scr.querySelector('.big') || L[0]).focus(); if (n !== 'ok') this.audio.sfx('click', { gain: 0.4 }); return; }
     if (n === 'ok') { if (a.tagName === 'SELECT') { a.selectedIndex = (a.selectedIndex + 1) % a.options.length; a.dispatchEvent(new Event('input', { bubbles: true })); } else a.click(); return; }
@@ -137,7 +139,7 @@ class Game {
   menuCast() { this.clearClowns(); this.cast = ['grunt', 'stilts', 'juggler', 'mime', 'wheelie', 'brute'].map((t, i) => { const c = makeClown(t, 9 + i * 13); c.root.position.set(2.2 + (i % 3) * 1.9 - (i > 2 ? 0.8 : 0), 0, -1 - (i > 2 ? 2.4 : 0)); this.scene.add(c.root); return c; }); this.ball.reset(3.4, 1, 1.2); this.vm.root.visible = false; }
   toMenu() { this.tourConfig=null;begin(this); this.state = 'menu'; this.mode = 'match'; this.arc = null; this.god = false; this.goal(''); this.paused = false; this.downed = false; this.zMood(false); this.prog?.menuChip(); this.input.active = false; this.input.unlock(); this.audio.playMusic('menu'); if (this.arenaId !== 'bigtop') this.setArena('bigtop'); this.clearAll(); this.menuCast(); UI.show('menu'); }
   pause() { if (this.state !== 'play' || this.paused) return; if (this.net.on) this.paused = true; else this.state = 'pause'; this.input.held.clear(); this.input.active = false; this.input.unlock(); this.audio.duck(true); UI.show('pause'); }
-  resume() { this.closeShot?.();this.state = 'play'; this.paused = false; this.input.active = true; this.input.held.clear(); this.input.end(); if (!this.input.touch) this.input.lock(); this.audio.duck(false); UI.show(null); this.canvas.focus(); this.last = performance.now(); }
+  resume() { this.closeShot?.();this.state = 'play'; this.paused = false; this.input.active = true; this.input.held.clear(); this.input.end(); if (!this.input.touch&&!(this.tourConfig?.league?.mode>=254)) this.input.lock(); this.audio.duck(false); UI.show(null); this.canvas.focus(); this.last = performance.now(); }
   theatre() {
     $('thInfo').textContent = `Lifetime tokens: ${this.save.life}. Earn more on the court to unlock the rest.`;
     $('thGrid').innerHTML = EGGS.map((e) => { const ok = this.save.life >= e.threshold; return `<button class="card ${ok ? 'own' : 'lock'}" data-e="${e.id}" ${ok ? '' : 'disabled'}><b>${ok ? e.title : 'Classified nonsense'}</b><span>${ok ? e.blurb : 'Unlocks at ' + e.threshold + ' lifetime tokens'}</span><em>${ok ? 'Watch' : 'Locked'}</em></button>`; }).join(''); UI.show('theatre');
@@ -151,7 +153,7 @@ class Game {
     this.arena = buildArena(id, { place:[155,156,189,190].includes(this.tourConfig?.league?.mode)?16:([65,66,81,82,83,84,137,138,155,156].includes(this.tourConfig?.league?.mode)?15:place),quality: this.quality }); realizeTree(this.arena.group); this.scene.add(this.arena.group); this.scene.background = this.arena.background || null; this.scene.fog = this.arena.fog || null; this.scene.environment = this.arena.env || this.roomEnv;
   }
   newMatch(mode = 'match', arena, config=null) { this.tourConfig=settings(config); if(this.tourConfig) arena='mad'+this.tourConfig.map;
-    this.track('start'); this.wk = null; this.eggT = 0; this.eggQ.length = 0; this.mode = mode; this.arc = ARC[mode] || null; this.mercy = 0; this.el = 0; this.bet = null; this.betT = this.save.games ? 16 : 45; this.goldT = 26; this.tipT = 0; this.god = false; const ids = ['pier', 'bigtop', 'canyon', 'moon', 'market']; this.arenaPick = arena || this.arc?.arena || (mode === 'match' ? '' : mode === 'zombies' ? ids[(this.save.zn = ((this.save.zn ?? -1) + 1) % ids.length)] : pick(ids)); this.pts = 0; for (const m of this.net.mates.values()) { m.pts = 0; m.kills = 0; } this.sendAll({ t:'start', config:this.tourConfig, mode, a: this.arenaPick, d: this.save.diff });
+    this.track('start'); this.wk = null; this.eggT = 0; this.eggQ.length = 0; this.mode = mode; this.arc = ARC[mode] || null; this.mercy = 0; this.el = 0; this.bet = null; this.betT = this.save.games ? 16 : 45; this.goldT = 26; this.tipT = 0; this.god = false; const ids = ['pier', 'bigtop', 'canyon', 'moon', 'market']; this.arenaPick = arena || this.arc?.arena || (mode === 'match' ? '' : mode === 'zombies' ? ids[(this.save.zn = ((this.save.zn ?? -1) + 1) % ids.length)] : pick(ids)); this.pts = 0; for (const m of this.net.mates.values()) { m.pts = 0; m.kills = 0; } this.sendAll({ t:'start', config:roomConfig(this.tourConfig), mode, a: this.arenaPick, d: this.save.diff });
     this.diff = DIFF[this.isClient() ? this.netDiff : this.save.diff] || DIFF.starter; this.score = [0, 0]; this.tokens = 0; this.up = {}; this.owned = GUNS.map((g) => !!g.own); this.gun = 0;
     if(['match','zombies','versus'].includes(mode)){
       GUNS.forEach((g,i)=>{ if(g.court) this.owned[i]=true; });
@@ -162,13 +164,13 @@ class Game {
   }
   startQuarter(q) {
     if (q > 0) this.sendAll({ t: 'q', q }); this.quarter = q; const ids = ARENAS.map(a=>a.id).filter(s=>!s.startsWith('mad')), id = this.tourConfig ? 'mad'+this.tourConfig.map : ids.includes(this.arenaPick) ? this.arenaPick : ids[q % ids.length], m = ARENAS.find((a) => a.id === id);
-    this.state = 'load'; $('loadT').textContent = m.name; $('loadS').textContent = m.blurb || pick(['Inflating clowns', 'Sharpening whistles', 'Waxing the goose']); UI.show('load'); if (!this.input.touch) this.input.lock();
+    this.state = 'load'; $('loadT').textContent = m.name; $('loadS').textContent = m.blurb || pick(['Inflating clowns', 'Sharpening whistles', 'Waxing the goose']); UI.show('load'); if (!this.input.touch&&!(this.tourConfig?.league?.mode>=254)) this.input.lock();
     setTimeout(() => {
       if (this.cast) { this.cast.forEach((c) => this.scene.remove(c.root)); this.cast = null; } this.clearAll(); this.zMood(false); this.setArena(id); this.buildPads(); this.tokBegin(); this.goal('');
       const p = this.player; p.max = 100 + 30 * (this.up.hp || 0); p.hp = p.max; p.snared=0; p.pos.set(this.net.on ? (this.net.id - (this.np() - 1) / 2) * 1.8 : 0, 0, 6); p.vel.set(0, 0, 0); p.yaw = 0; this.paused = false; this.downed = false; this.z = null; for (const m of this.net.mates.values()) { m.last = performance.now(); m.caughtUntil=0; m.nextCourt=0; m.hp = 100; m.hold = false; } p.pitch = 0; p.slide = 0; p.jumps = 0; p.air = 0; p.slam = false; p.jb = 0; this.ammo = GUNS.map((g) => g.mag); this.rl = 0; this.holding = false; this.charge = -1; this.boss = null; this.bossOut = false; this.selectGun(this.gun, true);
       this.ball.reset(0, 4, 0); this.ball.holder = this.ball.ret = this.ball.by = null; this.ball.localT = 0; this.net.wasHold = false; this.clock = this.mode === 'versus' ? 180 : QLEN; this.spawnT = 1.5; this.modT = rnd(22, 30); this.time = 0; this.grace = 2.5; this.vm.root.visible = true; this.lastCount = 99; this.whCd = 0; this.fcd = 0; this.dunk = null; this.hurtT = 9;
       this.state = 'play'; this.clipStart(); this.input.active = true; this.input.held.clear(); this.input.end(); UI.show(null); this.canvas.focus(); this.audio.playMusic(this.meta.music || id); this.audio.sfx('whistle'); this.audio.sfx('crowd');
-      begin(this);if(q===0&&!this.arc)this.tv.introduce(this);
+      begin(this);if(this.mad?.apoc?.mode>=254){if(this.mode==='zombies')this.z={round:1,left:0,wait:0};this.last=performance.now();return}if(q===0&&!this.arc)this.tv.introduce(this);
       $('lblA').textContent = this.mode === 'zombies' ? 'KILLS' : 'YOU'; $('lblB').textContent = this.mode === 'zombies' ? 'LEFT' : this.mode === 'versus' ? 'RIVAL' : 'CLOWNS';
       if (this.mode === 'zombies') { this.zBegin(); if(this.mad?.rule===18)this.mad.dark();this.refreshHud(); this.last = performance.now(); return; } if (this.mode === 'versus') { UI.banner('SHOWDOWN', 'Three minutes. Shoot hoops. Shoot friends.', 'teal', 3); this.refreshHud(); this.last = performance.now(); return; }
       if (this.arc) { this.arcBegin(); this.refreshHud(); this.last = performance.now(); return; }
@@ -494,7 +496,15 @@ class Game {
 
   // ---------- frame ----------
   frame(now) {
-    const raw = Math.max(0, Math.min(0.1, (now - this.last) / 1000)); this.last = now; if (this.manual) return; this.adapt(raw); this.step(Math.min(raw, 0.05)); this.render();
+    const raw = Math.max(0, Math.min(0.1, (now - this.last) / 1000)); this.last = now; if (this.manual) return;
+    // A room handshake and the garage preview should not compete with the
+    // full arena behind an open dialog. Keep inputs and the room clock live.
+    const covered=(this.state==='menu'||this.state==='over')&&(document.body.dataset.screen==='lobby'||$('festival')?.open||$('reel20')?.open);
+    if(!covered)this.adapt(raw);
+    this.step(Math.min(raw, 0.05));
+    if(covered&&this.coveredAt===this.canvas.width+'x'+this.canvas.height)return;
+    this.render();
+    this.coveredAt=covered?this.canvas.width+'x'+this.canvas.height:null;
   }
   adapt(raw) { if (document.hidden || raw <= 0) return; this.ftAvg = lerp(this.ftAvg, raw * 1000, 0.05); this.adT = (this.adT || 0) + raw; if (this.adT > 1.5) { this.adT = 0; const o = this.pr; if (this.ftAvg > 23) this.pr = Math.max(0.55, this.pr * 0.85); else if (this.ftAvg < 14.5 && this.pr < this.prMax) this.pr = Math.min(this.prMax, this.pr * 1.08); if (Math.abs(o - this.pr) > 0.01) this.resize(); } }
   step(dt) {
