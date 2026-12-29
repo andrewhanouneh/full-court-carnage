@@ -39,6 +39,14 @@ export const Combat = {
         }
         return;
       }
+      if (u.exam?.until > t) {
+        u.exam.pick = (u.exam.pick + 1) % 3;
+        return;
+      }
+      if (this.mode === 170 && u.disguise) {
+        u.disguise = (u.disguise % 6) + 1;
+        return;
+      }
       if (this.mode === 172 && id === s.why.intern) {
         u.intern = (u.intern + 1) % 12;
         return;

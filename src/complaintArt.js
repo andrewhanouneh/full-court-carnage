@@ -1,3 +1,4 @@
+import { rotatingStores, turnStores } from './spinner.js';
 import { Vector3 as V } from 'three';
 import { group, shape as box, black, white, gold, red, mint } from './tour.js';
 import { catastrophe } from './butterfly.js';
@@ -148,6 +149,7 @@ export const ComplaintArt = {
     this.shownPrize = -1;
     this.catastrophe = catastrophe(w);
     this.buildShift();
+    this.stores = [7, 9, 10, 12].includes(n) ? rotatingStores(w, c) : null;
     this.monument = landmark(w, n, c);
     this.streetSign(w, worlds[n].toUpperCase(), 0, 10, -11, 0, c);
     this.festivalCars = q.fleet.map((_, i) => comicCar(w, this.carIndex(i)));
@@ -164,8 +166,18 @@ export const ComplaintArt = {
     this.flood = box(w, n === 6 ? '#ff4822' : '#1a9aca', 0, -3, 0, 39, 0.1, 44);
     this.danger = ring(w, red, 0, 0.25, 0, 8);
     this.danger.rotation.x = Math.PI / 2;
-    this.disguises = Array.from({ length: 8 }, (_, i) =>
-      box(w, [red, gold, mint][i % 3], 0, 0, 0, 1.6, 2, 1.6),
+    this.disguises = Array.from({ length: q.game === 11 ? 8 : 0 }, (_, i) =>
+      (() => {
+        const rack = group(w);
+        box(rack, gold, 0, 0, 0, 1.7, 2.2, 1.7);
+        orb(rack, red, 0, 0, 0, 2.5);
+        box(rack, mint, 0, 0, 0, 2, 2.7, 2, 3);
+        ring(rack, gold, 0, 0, 0, 2.8);
+        box(rack, white, 0, 0, 0, 3, 2, 0.48);
+        const kart = comicCar(rack, 3);
+        kart.root.position.y = -1;
+        return rack;
+      })(),
     );
     this.robot = q.game === 1 ? complaintBoss(5) : null;
     if (this.robot) {
@@ -204,6 +216,8 @@ export const ComplaintArt = {
       p = g.player,
       calm = g.save.calm,
       u = this.me;
+    if (!s.seats.includes(m.id)) turnStores(this, p);
+    else if (this.stores) turnStores(this, { pos: new V(0, 100, 0), vel: new V() });
     this.monument(calm ? 0 : t);
     if (q.loads) {
       if (!s.seats.includes(m.id)) this.blockCollision(p.pos, p.vel, 0.4);
@@ -235,7 +249,10 @@ export const ComplaintArt = {
     for (const [i, b] of this.disguises.entries()) {
       const a = this.who(i);
       b.visible = !!a && !!m.s.players[i]?.disguise && i !== m.id;
-      if (b.visible) b.position.copy(a.pos).add(new V(0, 1, 0));
+      if (b.visible) {
+        b.position.copy(a.pos).add(new V(0, 1, 0));
+        b.children.forEach((part, j) => (part.visible = j + 1 === m.s.players[i].disguise));
+      }
     }
     if (this.robot) {
       const pilot = list[q.actor % list.length][1];

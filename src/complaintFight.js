@@ -1,3 +1,5 @@
+import { shootStore } from './spinner.js';
+import { challenge } from './appealPlus.js';
 import { Vector3 as V } from 'three';
 import { attacks, strains, guns } from './complaintData.js';
 export const ComplaintFight = {
@@ -9,6 +11,7 @@ export const ComplaintFight = {
     const at = targets[0]?.aim || o.clone().addScaledVector(d, Math.min(stop, 16));
     u.disguise = 0;
     q.shots++;
+    if (shootStore(this, id, o, d, targets[0]?.aim?.distanceTo(o) ?? stop)) return;
     if (o.y > 4) q.training[0]++;
     if ([1, 7, 14].includes(k)) q.training[1]++;
     if (s.seats.includes(id)) q.training[2]++;
@@ -170,7 +173,7 @@ export const ComplaintFight = {
         q.quizEnd = t + 4;
         this.markGoal();
         strike('fridge', 0, 0);
-        if (phase) m.emit('warp', { to: id, at: [6, 2, 9] });
+        if (phase && q.game === 21) challenge(this, id, true);
         break;
       case 1:
         u.cash = Math.max(0, u.cash - 30);
@@ -184,7 +187,8 @@ export const ComplaintFight = {
           const v = m.s.players[i],
             back = v.monday;
           v.monday = a.pos.toArray();
-          if (back) m.emit('warp', { to: i, at: back });
+          if (this.filmStrip?.[i]?.length > 4) v.rewind = { frames: this.filmStrip[i].slice(), end: t + 1.4 };
+          else if (back) m.emit('warp', { to: i, at: back });
           this.reinforce('runner', a.pos);
         }
         break;
@@ -202,6 +206,7 @@ export const ComplaintFight = {
       case 5:
         u.gun = (u.gun + 5) % 15;
         this.object('fence', at.clone(), id, 5);
+        if (q.game === 21) challenge(this, id, false);
         q.glitch = t + 3;
         strike('piano', 0, 0, 5);
         break;

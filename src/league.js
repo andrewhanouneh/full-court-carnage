@@ -86,7 +86,7 @@ export class League {
     p.max += 5 * this.stats.skills[2] + (c.avatar === 2 ? 40 : 0);
     p.hp = p.max;
     if (!m.z) this.g.clock = this.mode >= 17 && !m.pvp ? 1200 : 240;
-    if (this.mode >= 17) this.openWorld();
+    if(this.mode>=205)return; if (this.mode >= 17) this.openWorld();
   }
   get s() {
     return this.m.s.lg;
@@ -261,7 +261,7 @@ export class League {
     this.m.setupMap();
     this.say(chapters[k], places[s.place] + ' • Find the gold survivor');
   }
-  build() {
+  build() { if(this.mode>=205){this.built=this.s.place;return}
     const s = this.s;
     this.rain?.geometry.dispose();
     this.rain?.material.dispose();
@@ -291,7 +291,7 @@ export class League {
     this.roll = this.t;
   }
   dispose() {
-    this.stationBanner?.remove();
+    this.challengeBox?.remove();this.stationBanner?.remove();
     this.disaster?.dispose();
     this.offAir();
     this.downtown?.dispose();

@@ -1,3 +1,4 @@
+import {Orbit,resetOrbit} from './orbit.js'
 import { League } from './league.js'
 import {buildBreakaway} from './breakaway.js'
 import { Overtime } from './overtime.js';
@@ -78,6 +79,7 @@ export class Madness {
     this.buffs = [];
     if(this.league)this.apoc=new League(this);
     this.setupMap();
+    if(this.apoc?.mode>=205){resetOrbit(this);this.orbit=new Orbit(this)}
     if (this.rule === 18) {
       this.lamp = new T.SpotLight(0xfff1c9, 95, 35, 0.56, 0.42);
       g.cam.add(this.lamp);
@@ -119,7 +121,7 @@ export class Madness {
     g.scene.fog = new T.FogExp2('#050514', 0.133);
     g.r.toneMappingExposure = 0.44;
   }
-  destroy() {
+  destroy() { this.dropClip?.();this.orbit?.dispose();this.orbit=null;
     this.apoc?.dispose();
     for (const e of this.ends || []) e.hero.dispose();
     this.reelTarget?.dispose();
@@ -250,6 +252,7 @@ export class Madness {
   }
   request(m, x) {
     if (!this.host || !this.s.players[x.id] || this.s.players[x.id].out) return;
+    if(this.orbit){if(m.op==='planet')this.orbit.receive(x.id,m);return}
     if(m.op==='echo'&&this.apoc?.mode===59)return this.apoc.echo(x.id);
     if(m.op==='steer')return this.apoc?.controls(x.id,m);
     if(m.op==='league')return this.apoc?.action(x.id,m);
@@ -534,7 +537,7 @@ export class Madness {
     this.log.push(Math.floor(this.t) + 's  ' + label);
     if (this.log.length > 6) this.log.shift();
   }
-  finish(win) {
+  finish(win) { this.apoc?.challengeBox?.remove();
     const g = this.g,
       s = this.stats;
     s.xp += g.stats.kills * 2 + g.stats.dunks * 10 + 10;
@@ -553,7 +556,7 @@ export class Madness {
     $('ovS').textContent = this.apoc ? award+' • '+this.apoc.stats.xp+' League XP • '+this.apoc.s.rescued+' rescued' : award + ' • ' + s.xp + ' tour XP';
     const reel = document.createElement('div');
     reel.textContent = this.log.join('   /   ');
-    $('ovXp').append(reel);this.apoc?.epilogue();if(this.apoc?.mode>=159)this.apoc.frontPage(win);
+    $('ovXp').append(reel);if(this.orbit)return this.orbit.recap();this.apoc?.epilogue();if(this.apoc?.mode>=159)this.apoc.frontPage(win);
     this.highlights();
     this.destroy();
     if (win) this.victory();

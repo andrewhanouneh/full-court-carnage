@@ -1,6 +1,6 @@
 # WhyWorld
 
-Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 188 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 14. One browser hosts and up to seven friends can join. A room lasts while the host stays connected.
+Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 196 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 15. One browser hosts and up to seven friends can join. A room lasts while the host stays connected.
 
 ## The milk run
 
@@ -27,7 +27,7 @@ The twelve storefront concepts are short arcade challenges. The city is a sessio
 
 ## The World Has Gone Wrong
 
-Reload all browsers for room protocol 10. Choose **Wrong City** on the website, or **WhyWorld**, then **Wrong City** in the game. **L** or **Use** activates the selected job. Keep **Mode ability** selected with K. H fires your League weapon. With a controller or a phone use the equivalent labeled controls when available.
+Reload all browsers for room protocol 15. Choose **Wrong City** on the website, or **WhyWorld**, then **Wrong City** in the game. **L** or **Use** activates the selected job. Keep **Mode ability** selected with K. H fires your League weapon. With a controller or a phone use the equivalent labeled controls when available.
 
 ### Wrong City and Outbreak
 
@@ -98,3 +98,20 @@ After building the site, run tests/chaos.cjs and tests/why-online.cjs with the e
 - At results, open WHY News for a silent overhead replay of recent positions. Save a local HTML copy for sharing. The Museum retains twelve editions. Titles, XP and fusion settings stay on this browser.
 
 These sessions use existing court layouts, themed hazards and discrete portals. They do not run in the background. Replay perspectives use position samples and exclude audio, identities and room codes.
+
+## Planet League
+
+The eight planet events support one to eight players. Use **W/S** to move, **A/D** to turn, **Space** to jump, **K** to board, **H** to fire, **J** to choose a building or mutation, **L** to interact. **E** cycles weapons or changes vehicles while parked at the RV garage. **R** splices a fusion or switches the heist trail between the next vault and home. League clip downloads use **U**. Events 159–212 offer silent last-play video when browser capture and the Clips setting are available.
+
+- **205–206**. Hold seven districts, plus five waves on the night shift. Buy a battery farm to power stores. L on a supermarket with the supermarket tool restocks and changes prices. Siege towers fire, hospitals heal and labs repair buildings. Destroyed buildings can black out or damage nearby districts.
+- **207–208**. Board before claiming the eight deliveries. The next stop persists. Bring $10 for repairs.
+- **209–210**. Keep cracking vaults or bank at the Clubhouse. If everyone falls at once, the unbanked haul is gone.
+- **211**. Hunt sentries. Three DNA unlocks one mutation. Reach three mutations and ten KOs on the same player. In other planet night shifts, fallen allies become playable undead and can cure at home.
+- **212**. One pilot, up to seven gunners. Turn your arm with A/D. Fire with H. Jump together and wreck the citadel.
+
+Each event saves its own city. When reopened, the economy advances one day per minute away, capped at 180 days. Combat, wave numbers and temporary mutations restart. The host supplies the world. Guests can adopt their local copy in **Planet saves & trophy room**. Export a JSON file to transfer a city. Import it under the matching event. Undo swaps the last replacement back. There is no account sync or server running while the room is closed.
+
+## Appeals
+
+- Beat detention and hostile system prompts with J and L. Mondays replay the last few seconds of movement backwards. Use L at three rings during the toddler fight for a nap ending.
+- In Prop Hunt, use L away from vehicles and rings to disguise yourself, then J to change shape. Spin Cycle, Assembly Required, Rush Hour and Bad Decisions Museum have revolving shops. Shoot through shelving and walls. Food counters heal and vending machines explode.
