@@ -50,8 +50,10 @@ const { chromium } = require('playwright-core'),
             o.advance(0.05);
           }
         };
+        const z0 = b.z;
+        b.h = b.v = b.vz = 0;
         step(8, false, 1);
-        check(b.h > 0 && b.z < 3.01, 'input');
+        check(b.h > 0 && b.z !== z0 && b.vz < 0, 'input');
         if (r <= 222) {
           b.shield = 0;
           o.hurt(b, 120);
