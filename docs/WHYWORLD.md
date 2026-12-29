@@ -1,6 +1,6 @@
 # WhyWorld
 
-Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 237 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 16. One browser hosts and up to seven friends can join. A room lasts while the host stays connected.
+Open the event picker on the Whymania homepage or press **WhyWorld** on the Full Court Carnage title screen. All 237 selections use the same game, controls and local League profile. For a private room, choose **Host this event** or **Create online room**, then share the room code. All players need version 17. One browser hosts and up to seven friends can join. A room lasts while the host stays connected.
 
 ## The milk run
 
@@ -27,7 +27,7 @@ The twelve storefront concepts are short arcade challenges. The city is a sessio
 
 ## The World Has Gone Wrong
 
-Reload all browsers for room protocol 16. Choose **Wrong City** on the website, or **WhyWorld**, then **Wrong City** in the game. **L** or **Use** activates the selected job. Keep **Mode ability** selected with K. H fires your League weapon. With a controller or a phone use the equivalent labeled controls when available.
+Reload all browsers for room protocol 17. Choose **Wrong City** on the website, or **WhyWorld**, then **Wrong City** in the game. **L** or **Use** activates the selected job. Keep **Mode ability** selected with K. H fires your League weapon. With a controller or a phone use the equivalent labeled controls when available.
 
 ### Wrong City and Outbreak
 
@@ -118,10 +118,10 @@ Each event saves its own city. When reopened, the economy advances one day per m
 
 ## Whymania Infinity • events 213–253
 
-Choose a world and boss in the event picker or let the director pick them. All players need room version 16. The host supplies the city, random draw, combat and end result.
+Choose a world and boss in the event picker or let the director pick them. All players need room version 17. The host supplies the city, random draw, combat and end result.
 
 - **213–214**. Win three contracts in up to six rounds. Each round lasts up to 60 seconds. A win moves the crew to the next world immediately. A timeout spends one of your chances. When a bonus appears, fulfil it and make one more claim for an early clear. Dead Air adds the undead council and its changing policies.
-- **215–244**. Fifteen party games, each with a scored race and an undead counterpart. In a multiplayer race you can shoot opponents within eight metres. The highest score wins when the room finishes its objective. The undead events use a team victory.
+- **215–244**. Fifteen party games, each with a scored race and an undead counterpart. In a multiplayer race you can shoot opponents within eight metres. The highest score wins when the room finishes its objective, except in Shopping Cart Derby where the first finisher wins. The undead events use a team victory.
 - **245–251**. Serve meals before they expire, operate on patients, detach infected train cars, attack the city, raise a pet, seize flags or recruit recordings of earlier movements. These are timed arcade scenarios.
 - **252–253**. Pick a property with K and build with L at the beacon. Increase its level up to five. Defend the city in Siege. Explore the ten lots to find protection, healing, jumps, cars, a lab, containment and a defensive tower. Use the crew record in the lobby to swap in a guest copy. The city and trophy list persist in browser storage. Clearing browser data removes them. When the host leaves the room closes.
 
@@ -130,3 +130,11 @@ Choose a world and boss in the event picker or let the director pick them. All p
 Use WASD or the stick. North is up. The middle panel shows direction and distance to the next ring. L interacts, Space jumps, H auto-targets, J changes weapon, K buys a power for $10 outside city events. You can stack four powers. The oldest drops off when you add a fifth. When the announcer calls a disaster, avoid the pink circle. After death J selects a job, H uses its ability. Use four actions to come back early, or wait 16 seconds.
 
 The 15 worlds and ten bosses use original procedural models. Their special rules operate within the arena. Time doubles trace previous positions and fire independently. The TV ticker uses written jokes and existing recorded calls. The optional video uses the game's silent rolling clip feature.
+
+## Scrapyard • Shopping Cart Derby
+
+Open event **235** to race or **236** to run a relay against the undead. Expand **Scrapyard** in setup. Load a preset or start with a bare chassis. Select a socket, choose a part and use **Fit part**. Slots 1–3 are the front bumper and 5–7 are the rear. Parts must weigh at most 20 kg together. Undo steps back through garage edits. The browser saves your design automatically. Guests can build before joining. Each player uses their own cart. The garage also applies when Infinity draws Derby.
+
+Drive through four checkered gates. The white trail marks your next gate. L inside the ring also counts. The regular race tracks each driver separately. In Zombies, any teammate can take the next gate. K selects a socket. L outside the ring installs collected scrap and keeps the old part as cargo. With no cargo L repairs a damaged part for $5. R drops cargo. Race damage and salvage reset after the match.
+
+Rear jets boost on Space. Fit a pair of wings on opposite sides for a longer glide. Add springs and a coil to shock the horde when you land. Plows hit harder in front and wear down on impact. Shields break under fire. Magnets collect distant salvage, tires improve grip, cannons auto-fire and medkits heal at gates.

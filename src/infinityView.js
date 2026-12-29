@@ -1,3 +1,5 @@
+import { cart, component, arch } from './scrapArt.js';
+import { parts } from './scrap.js';
 import { ads, equipment, objectiveArt } from './infinitySpecials.js';
 import * as T from 'three';
 import { shape as box, group } from './tour.js';
@@ -237,6 +239,11 @@ export class InfinityView {
         }
         return item;
       };
+    for (const p of q.scrap || []) {
+      const part = actor('scrap' + p.id, p.k, () => ({ root: component(this.scene, p.k) }));
+      place(part.root, p, 1.05 + 0.18 * Math.sin(now * 2 + p.id));
+      part.root.rotation.y = now;
+    }
     for (const p of q.props)
       if (p.life) {
         const city = q.j === 22 && p.id < 10;
@@ -294,7 +301,11 @@ export class InfinityView {
         root: torus(this.scene, u.id === m.id ? white : color, 0, 0, 0, 2.15),
       }));
       place(ring.root, u, 0.12);
-      if (u.ride || u.power.includes(3)) {
+      if (u.rig && !u.ghost) {
+        const car = actor('derby' + u.id, u.rig.kit.join(','), () => cart(this.scene, u.rig.kit, color));
+        place(car.root, u);
+        car.tick(u.rig, now, u.id === m.id, this.still);
+      } else if (!u.ghost && (u.ride || u.power.includes(3))) {
         const car = actor('car' + u.id, 0, () => {
           const root = group(this.scene);
           box(root, color, 0, 0.5, 0, 1.8, 0.54, 2.45);
@@ -343,9 +354,24 @@ export class InfinityView {
       place(orbit.root, q.rock);
       orbit.root.scale.setScalar(0.4 + q.done * 0.25);
     }
-    if (q.j !== 5) {
+    if (b.rig) {
+      const index = q.race ? b.gates : q.done;
+      const dest = q.gates[index] || q.pad,
+        prev = q.gates[index - 1] || { x: 0, z: 3 };
+      const gate = actor('arch', index, () => arch(this.scene, index === q.goal - 1));
+      place(gate.root, dest);
+      gate.root.rotation.y = Math.atan2(dest.x - prev.x, dest.z - prev.z);
+      const dist = Math.hypot(dest.x - b.x, dest.z - b.z);
+      for (let i = 0; i < 8; i++) {
+        const u = ((i + 1 + ((now * 2) % 1)) * 1.55) / Math.max(dist, 0.01);
+        if (u > 1 || u * dist > dist - 2.5) break;
+        const dot = actor('track' + i, 1, () => ({ root: box(this.scene, white, 0, 0, 0, 0.27, 0.13, 0.7) }));
+        place(dot.root, { x: b.x + (dest.x - b.x) * u, z: b.z + (dest.z - b.z) * u }, 0.3);
+        dot.root.rotation.y = Math.atan2(dest.x - b.x, dest.z - b.z);
+      }
+    } else if (q.j !== 5) {
       const marker = actor('mark', q.j, () => objectiveArt(this.scene, q.j));
-      place(marker.root, q.pad, 1.8);
+      place(marker.root, q.race ? q.gates[b.gates] || q.pad : q.pad, 1.8);
       marker.root.scale.setScalar(0.69);
       marker.root.rotation.y = now * 0.8;
     }
@@ -360,7 +386,14 @@ export class InfinityView {
         v.root.removeFromParent();
         this.actors.delete(id);
       }
-    const target = b.load && [0, 15, 16].includes(q.j) ? { x: 0, z: 0 } : q.j === 5 ? q.boss : q.pad;
+    const target =
+      b.load && [0, 15, 16].includes(q.j)
+        ? { x: 0, z: 0 }
+        : q.j === 5
+          ? q.boss
+          : q.race
+            ? q.gates[b.gates] || q.pad
+            : q.pad;
     place(this.goal, target);
     this.pin.position.y = 3 + 0.4 * Math.sin(now * 3);
     this.danger.visible = !!q.warning;
@@ -421,14 +454,23 @@ export class InfinityView {
         ? ghosts[b.role] + ' ' + b.soul + '/4'
         : 'P' + (m.id + 1) + ' • ' + Math.ceil(b.hp) + ' HP • $' + b.coins,
       b.ghost ? 'J role • H revive' : 'J ' + guns[b.tool],
-      q.j === 22
-        ? 'K ' + lots[b.lot]
-        : 'K fuse • ' + b.power.length + '/4' + (b.power.length ? '\n' + powers[b.power.at(-1)] : ''),
+      b.rig && !b.ghost
+        ? 'K ' +
+          (b.rig.slot + 1) +
+          ' ' +
+          parts[b.rig.kit[b.rig.slot]][0] +
+          ' ' +
+          b.rig.health[b.rig.slot] +
+          '%\n' +
+          (b.rig.cargo ? 'L fit ' + parts[b.rig.cargo][0] : 'Ram for parts')
+        : q.j === 22
+          ? 'K ' + lots[b.lot]
+          : 'K fuse • ' + b.power.length + '/4' + (b.power.length ? '\n' + powers[b.power.at(-1)] : ''),
       b.points + ' pts • ' + b.ko + ' KOs',
     ].join('\n');
     this.labels[1].textContent = [
       sports[q.j],
-      Math.ceil(q.deadline - t) + 's • ' + q.done + '/' + q.goal + ' • ' + nav,
+      Math.ceil(q.deadline - t) + 's • ' + (q.race ? b.gates : q.done) + '/' + q.goal + ' • ' + nav,
       q.job < 0
         ? 'Round ' +
           q.round +
@@ -437,14 +479,26 @@ export class InfinityView {
           '/3 wins' +
           ['', ' • 5 KOs + claim', ' • Boss KO + claim', ' • Smash 6 + claim'][q.bonus]
         : laws[q.law],
-      q.j === 5 ? 'Hold H to fight' : b.load && [0, 15, 16].includes(q.j) ? 'Return to center' : tips[q.j],
+      b.rig && q.race
+        ? Object.values(q.crew)
+            .sort((a, b) => b.gates - a.gates)
+            .map((u) => 'P' + (u.id + 1) + ' · ' + u.gates)
+            .join(' / ')
+        : q.j === 5
+          ? 'Hold H to fight'
+          : b.load && [0, 15, 16].includes(q.j)
+            ? 'Return to center'
+            : tips[q.j],
     ].join('\n');
     this.labels[2].textContent = [
       giants[x.id],
       Math.ceil(x.hp) + ' HP',
       q.warning ? disasters[q.disaster] + '!' : limits[q.limit],
       m.z ? strains[q.strain] + ' • Tech ' + q.nation.tech : laws[q.law],
-      'H fire • Space jump',
+      b.rig
+        ? 'H fire • Space jump' +
+          (b.rig.kit.includes(1) ? (b.rig.ready > t ? ' • Charging' : ' • Boost') : '')
+        : 'H fire • Space jump',
     ].join('\n');
     this.hud.lastChild.textContent =
       'WHY TV   /   ' +

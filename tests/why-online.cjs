@@ -63,6 +63,9 @@ const assert = require('node:assert/strict');
         n <= +(process.env.END || 253) &&
         (!process.env.ONLY || process.env.ONLY.split(',').includes(String(n))),
     )) {
+      if (mode === 235 || mode === 236) {
+        await guest.evaluate(() => localStorage.setItem('why-cart-v1', '[0,4,0,7,1,10,1,7]'));
+      }
       await host.evaluate((mode) => {
         const g = __FCC;
         if (g.state === 'play') g.gameOver(true);
@@ -129,6 +132,43 @@ const assert = require('node:assert/strict');
         }),
       );
 
+      if (mode === 235 || mode === 236) {
+        await all((p) =>
+          p.waitForFunction(() => {
+            const b = __FCC.mad.s.planet.crew[1];
+            return (
+              b.signed &&
+              b.rig.kit.join(',') === '0,4,0,7,1,10,1,7' &&
+              __FCC.mad.s.planet.crew[0].rig.kit[0] === 2
+            );
+          }),
+        );
+        await guest.evaluate(() => __FCC.net.send({ t: 'bonus', op: 'planet', buttons: 4 }));
+        await all((p) => p.waitForFunction(() => __FCC.mad.s.planet.crew[1].rig.slot === 1));
+        await host.evaluate(() => {
+          const m = __FCC.mad,
+            o = m.orbit,
+            q = o.q,
+            b = q.crew[1];
+          for (const gate of q.gates) {
+            b.x = gate.x;
+            b.z = gate.z;
+            b.use = 0;
+            o.use(b);
+          }
+        });
+        await all((p) =>
+          p.waitForFunction(
+            (n) =>
+              __FCC.state === 'over' &&
+              __FCC.mad.s.planet.done === 4 &&
+              __FCC.mad.won === (n === 236 || __FCC.net.id === 1),
+            mode,
+          ),
+        );
+        console.log('room', mode, clients.length);
+        continue;
+      }
       if (mode >= 213) {
         await guest.evaluate(() => __FCC.net.send({ t: 'bonus', op: 'planet', buttons: 2 }));
         await all((p) =>
