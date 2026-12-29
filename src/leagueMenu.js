@@ -1,3 +1,4 @@
+import { maps, giants, guns as showGuns, city, cityKey } from './infinityData.js';
 import { bosses as newBosses, worlds, guns, rides as comicRides } from './complaintData.js';
 import { weapons, titans, routeFor } from './unnecessaryData.js';
 import { arms, modes, places, rides, mutations, raids, bases, leagueCfg, campaign } from './leagueData.js';
@@ -46,6 +47,8 @@ export function leagueMenu(g, dialog, host) {
       'Series',
       modes.map(([n, m]) => (m === 'versus' ? 'PVP' : m === 'match' ? 'CO-OP' : 'Z') + ' / ' + n),
     ],
+    stage: ['Infinity world', ['Director’s pick', ...maps]],
+    titan: ['Infinity boss', ['Director’s pick', ...giants]],
     place: ['World', places],
     boss: ['Raid', raids],
     ride: ['Vehicle', rides],
@@ -65,7 +68,7 @@ export function leagueMenu(g, dialog, host) {
     items.forEach((x, i) => el.add(new Option(x, i)));
     row.append(el);
     $(
-      ['mode', 'place'].includes(k)
+      ['mode', 'place', 'stage', 'titan'].includes(k)
         ? 'lpTop'
         : ['skin', 'avatar', 'voice'].includes(k)
           ? 'lpStyle'
@@ -80,9 +83,51 @@ export function leagueMenu(g, dialog, host) {
       ...editor.values(),
     });
   }
+  const shelf = document.createElement('details');
+  shelf.id = 'cityShelf';
+  shelf.innerHTML =
+    '<summary>Whyopolis • Crew record</summary><p></p><button type="button">Use guest city</button>';
+  $('lpTop').after(shelf);
+  function cityReport() {
+    try {
+      const c = city(JSON.parse(localStorage.getItem(cityKey)));
+      shelf.querySelector('p').textContent =
+        c.wins +
+        ' contracts • $' +
+        c.coins +
+        ' • ' +
+        c.lots.filter(Boolean).length +
+        ' properties • ' +
+        (giants.filter((_, i) => c.titles & (1 << i)).join(' / ') || 'No boss trophies yet');
+      shelf.querySelector('button').disabled = !localStorage.getItem(cityKey + '-guest');
+    } catch {
+      shelf.querySelector('p').textContent = 'Storage unavailable';
+    }
+  }
+  shelf.querySelector('button').onclick = () => {
+    try {
+      const old = localStorage.getItem(cityKey),
+        v = localStorage.getItem(cityKey + '-guest');
+      if (v) {
+        localStorage.setItem(cityKey, JSON.stringify(city(JSON.parse(v))));
+        localStorage.setItem(cityKey + '-guest', old || '{}');
+        shelf.querySelector('button').textContent = 'Swap cities';
+        cityReport();
+      }
+    } catch {
+      shelf.querySelector('p').textContent = 'Storage unavailable';
+    }
+  };
   function refresh() {
     const c = values().league,
       [n, mode, hint] = modes[c.mode];
+    const show = c.mode >= 213;
+    selectors.stage.parentElement.hidden = selectors.titan.parentElement.hidden = !show;
+    selectors.place.parentElement.hidden = show;
+    $('lpMap').hidden = show;
+    $('lpKeys').hidden = show;
+    $('cityShelf').hidden = !show;
+    if (show) cityReport();
     for (const k of ['place', 'boss', 'ride']) {
       selectors[k].disabled =
         campaign(c) || (c.mode >= 65 && (k === 'place' || k === 'boss' || (k === 'ride' && c.mode === 71)));
@@ -91,18 +136,20 @@ export function leagueMenu(g, dialog, host) {
     if (c.mode === 4) selectors.ride.value = 0;
     selectors.boss.parentElement.hidden = mode === 'versus' || c.mode >= 85;
     Array.from(selectors.arm.options).forEach((o, i) => {
-      o.hidden = c.mode >= 85 && i >= (c.mode >= 159 ? guns : weapons).length;
-      o.textContent = c.mode >= 85 ? (c.mode >= 159 ? guns : weapons)[i] || '' : arms[i];
+      o.hidden = c.mode >= 85 && i >= (show ? showGuns : c.mode >= 159 ? guns : weapons).length;
+      o.textContent = c.mode >= 85 ? (show ? showGuns : c.mode >= 159 ? guns : weapons)[i] || '' : arms[i];
     });
-    if (c.mode >= 85 && c.arm >= (c.mode >= 159 ? guns : weapons).length) selectors.arm.value = 0;
+    if (c.mode >= 85 && c.arm >= (show ? showGuns : c.mode >= 159 ? guns : weapons).length)
+      selectors.arm.value = 0;
     Array.from(selectors.ride.options).forEach(
       (o, i) => (o.textContent = (c.mode >= 159 ? comicRides : rides)[i]),
     );
-    selectors.ride.parentElement.hidden = campaign(c) || c.mode === 71;
+    selectors.ride.parentElement.hidden = show || campaign(c) || c.mode === 71;
     editor.update(c);
     hostButton.hidden = host() || c.mode < 17 || mode === 'versus' || c.mode === 60;
-    $('lpTitle').textContent =
-      c.mode >= 205
+    $('lpTitle').textContent = show
+      ? 'Infinity / ' + n
+      : c.mode >= 205
         ? 'Planet League / ' + n
         : c.mode >= 159
           ? worlds[routeFor(c.mode).theme] + ' / ' + newBosses[routeFor(c.mode).boss]
@@ -149,8 +196,9 @@ export function leagueMenu(g, dialog, host) {
       ctx.lineTo(60, 32);
       ctx.stroke();
     }
-    $('lpHint').textContent =
-      c.mode >= 205
+    $('lpHint').textContent = show
+      ? hint + ' • WASD move • L interact • H fire • J weapon • K fuse • Space jump'
+      : c.mode >= 205
         ? hint + ' • Checkpoints save in this browser.'
         : hint +
           (c.mode >= 85 ? ' • L at center for mayhem. H fires, J cycles.' : '') +
