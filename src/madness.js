@@ -1,3 +1,4 @@
+import {Show,resetShow} from './infinity.js'
 import {Orbit,resetOrbit} from './orbit.js'
 import { League } from './league.js'
 import {buildBreakaway} from './breakaway.js'
@@ -79,7 +80,7 @@ export class Madness {
     this.buffs = [];
     if(this.league)this.apoc=new League(this);
     this.setupMap();
-    if(this.apoc?.mode>=205){resetOrbit(this);this.orbit=new Orbit(this)}
+    if(this.apoc?.mode>=213){resetShow(this);this.orbit=new Show(this)}else if(this.apoc?.mode>=205){resetOrbit(this);this.orbit=new Orbit(this)}
     if (this.rule === 18) {
       this.lamp = new T.SpotLight(0xfff1c9, 95, 35, 0.56, 0.42);
       g.cam.add(this.lamp);
@@ -221,6 +222,7 @@ export class Madness {
         this.bossIntro(m.i);
         break;
       case 'end':
+        if(!this.host&&this.apoc?.mode>=213&&m.finalShow?.crew?.[this.id]){this.s.planet=m.finalShow;this.orbit.ready=true}
         this.winner = m.text;
         this.won = Array.isArray(m.winners) && m.winners.includes(this.id);
         if(this.apoc&&this.won){this.apoc.stats.wins++;this.apoc.award(this.apoc.mode===8?'I Can Explain':null,150)}
@@ -328,7 +330,7 @@ export class Madness {
         if (this.rule === 16) return this.s.players[key].infected === (text === 'Infected win');
         return id == null || key === id;
       });
-    this.emit('end', { winners, text: name ? name + ' • ' + text : text });
+    this.emit('end', { winners, finalShow:this.apoc?.mode>=213?this.s.planet:undefined, text: name ? name + ' • ' + text : text });
     this.g.gameOver(id !== -1);
   }
   speed() {

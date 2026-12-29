@@ -1,3 +1,4 @@
+import {list as series} from './infinityData.js'
 // Stable room numbers. Each entry selects a ruleset, arena, set piece and headline fight.
 export const titans =
   'The Landlord|Grandma Oblivion|The Final Customer|Kevin|Parking Emperor|The Almighty Pigeon|CEO of Gravity|Motherboard-in-Law|Inflatable Dictator|DMV|The Lunar Coach|The Final Final Boss|The Button Installer'.split(
@@ -219,5 +220,6 @@ import { events as complaintEvents } from './complaintData.js';
 import {runs} from './orbitWorld.js'
 routes.push(...complaintEvents);
 routes.push(...runs.map(([title,kind,brief],i)=>({title,kind,brief,place:i,theme:i,boss:i%7,prop:i})))
+routes.push(...series)
 export const extension = routes.map((r) => [r.title, r.kind, r.brief]);
 export const routeFor = (mode) => routes[mode - 85];

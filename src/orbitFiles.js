@@ -10,7 +10,7 @@ export function archives(card, selectors) {
   const read = (suffix = '') => JSON.parse(localStorage.getItem(key() + suffix));
   const report = () => {
     const n = +selectors.mode.value;
-    panel.hidden = n < 205;
+    panel.hidden = n < 205||n>=213;
     if (panel.hidden) return;
     try {
       const v = read();

@@ -90,7 +90,7 @@ export function resetOrbit(m) {
   return q;
 }
 export class Orbit {
-  constructor(m) {
+  constructor(m,View=OrbitView) {
     this.m = m;
     this.g = m.g;
     this.mode = m.apoc.mode;
@@ -98,7 +98,7 @@ export class Orbit {
     this.saveAt = 0;
     this.sendAt = 0;
     this.ready = m.host;
-    this.view = new OrbitView(m);
+    this.view = new View(m);
     this.live = true;
     this.onHide = () => this.save();
     window.addEventListener('pagehide', this.onHide);
