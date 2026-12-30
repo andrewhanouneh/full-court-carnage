@@ -20,14 +20,23 @@ export function booth(g) {
   let chosen = 0,
     pose = 0;
   function take() {
-    if (!dialog.open) return;
-    const objs = [g.ball?.mesh, g.mad?.apoc?.car.root, ...g.clowns.map((c) => c.c?.root)].filter(
+    if (!dialog.open || !ctx || !g?.canvas || !(g.canvas.width > 0) || !(g.canvas.height > 0)) return;
+    const clowns = Array.isArray(g.clowns) ? g.clowns : [];
+    const objs = [g.ball?.mesh, g.mad?.apoc?.car?.root, ...clowns.map((c) => c?.c?.root)].filter(
       (o) => o?.parent && o.visible,
     );
-    const obj = objs[chosen % objs.length];
-    const target = obj ? obj.getWorldPosition(new Vector3()) : g.player.pos.clone();
+    const obj = objs.length ? objs[((chosen % objs.length) + objs.length) % objs.length] : null;
+    const target = obj
+      ? obj.getWorldPosition(new Vector3())
+      : g.player?.pos
+        ? g.player.pos.clone()
+        : new Vector3();
     if (obj && obj !== g.ball?.mesh) target.y += 1;
-    const [az, h, r] = [...dialog.querySelectorAll('input')].map((el) => +el.value);
+    const rawInputs = [...dialog.querySelectorAll('input')].map((el) => Number(el.value));
+    const clampNum = (v, lo, hi, fallback) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback);
+    const az = clampNum(rawInputs[0], -180, 180, 15);
+    const h = clampNum(rawInputs[1], 0, 22, 5);
+    const r = clampNum(rawInputs[2], 2, 22, 8);
     const a = (az * Math.PI) / 180;
     cam.position.copy(target).add(new Vector3(Math.sin(a) * r, h - 1, Math.cos(a) * r));
     cam.aspect = g.canvas.width / g.canvas.height;
@@ -45,7 +54,7 @@ export function booth(g) {
       canvas.height = g.canvas.height;
       ctx.drawImage(g.canvas, 0, 0);
     } finally {
-      if (obj) obj.quaternion.copy(quat);
+      if (obj && quat) obj.quaternion.copy(quat);
     }
   }
   b.onclick = () => {
@@ -64,10 +73,13 @@ export function booth(g) {
     take();
   };
   $('downloadShot').onclick = () => {
-    const a = document.createElement('a');
-    a.href = canvas.toDataURL();
-    a.download = 'whymania.png';
-    a.click();
+    if (!(canvas.width > 0) || !(canvas.height > 0)) return;
+    try {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = 'whymania.png';
+      a.click();
+    } catch { /* canvas tainted or unavailable */ }
   };
   $('closeShot').onclick = () => dialog.close();
   g.closeShot = () => dialog.close();

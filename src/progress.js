@@ -49,15 +49,16 @@ export class Progress {
     addEventListener('pagehide', () => this.flush()); document.addEventListener('visibilitychange', () => document.hidden && this.flush());
     this.restorePaid();
   }
-  async restorePaid() { for (const id of await Billing.restore()) if (BY_ID[id]) this.paid.add(id); if (this.paid.size) this.apply(); }
+  async restorePaid() { for (const id of await Billing.restore()) if (typeof id === 'string' && Object.hasOwn(BY_ID, id)) this.paid.add(id); if (this.paid.size) this.apply(); }
 
   // ---------- save ----------
   load() {
-    const o = obj(this.g.save?.prog), s = {}; s.v = 1; s.xp = fin(o.xp); s.all = Math.max(fin(o.all), s.xp); s.honks = Math.floor(fin(o.honks)); s.pres = Math.floor(fin(o.pres, 0, 9999)); s.st = {}; for (const [k, v] of Object.entries(obj(o.st))) if (STAT[k]) s.st[k] = fin(v);
+    const o = obj(this.g.save?.prog), s = {}; s.v = 1; s.xp = fin(o.xp); s.all = Math.max(fin(o.all), s.xp); s.honks = Math.floor(fin(o.honks)); s.pres = Math.floor(fin(o.pres, 0, 9999)); s.st = {}; for (const [k, v] of Object.entries(obj(o.st))) if (Object.hasOwn(STAT, k)) s.st[k] = fin(v);
     s.set = {}; for (const k of ['kinds', 'guns', 'eggs', 'streakKinds', 'perkKinds']) { s.set[k] = [...new Set(arr(obj(o.set)[k]).filter((x) => typeof x === 'string' && x.length < 24))].slice(0, 64); s.st[k] = s.set[k].length; }
     s.camp = {}; for (const c of CAMPAIGNS) s.camp[c.id] = Math.floor(fin(obj(o.camp)[c.id], 0, c.steps.length)); s.badges = [...new Set(arr(o.badges))].filter((b) => BADGES.some((x) => x.id === b)); s.tier = Math.floor(fin(o.tier, 0, SEASON.tiers.length));
-    s.own = [...new Set(arr(o.own))].filter((i) => BY_ID[i]); s.eq = {}; for (const k in SLOTS) { const id = obj(o.eq)[k]; s.eq[k] = BY_ID[id]?.slot === k ? id : DEFAULTS[k]; }
-    s.name = cleanName(typeof o.name === 'string' ? o.name : '') || `Rookie ${100 + Math.floor(Math.random() * 900)}`; s.c = /^#[0-9a-f]{6}$/i.test(o.c) ? o.c : ''; s.skin = SKINS[o.skin] ? o.skin : Math.floor(Math.random() * SKINS.length);
+    s.own = [...new Set(arr(o.own))].filter((i) => typeof i === 'string' && Object.hasOwn(BY_ID, i)); s.eq = {}; for (const k in SLOTS) { const id = obj(o.eq)[k]; s.eq[k] = typeof id === 'string' && Object.hasOwn(BY_ID, id) && BY_ID[id].slot === k ? id : DEFAULTS[k]; }
+    s.name = cleanName(typeof o.name === 'string' ? o.name : '') || `Rookie ${100 + Math.floor(Math.random() * 900)}`; s.c = /^#[0-9a-f]{6}$/i.test(o.c) ? o.c : ''; s.skin = Number.isInteger(o.skin) && o.skin >= 0 && o.skin < SKINS.length ? o.skin : Math.floor(Math.random() * SKINS.length);
+    s.gift = typeof o.gift === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.gift) ? o.gift : ''; s.gifts = Math.floor(fin(o.gifts, 0, 999));
     const ch = (v) => { v = obj(v); return { k: typeof v.k === 'string' ? v.k : '', base: arr(v.base).map((x) => fin(x)), done: arr(v.done).filter((x) => Number.isInteger(x)) }; }; s.day = ch(o.day); s.week = ch(o.week);
     this.s = s; this.g.save.prog = s; for (const k in s.eq) if (!this.owns(s.eq[k])) s.eq[k] = DEFAULTS[k];
   }
@@ -69,7 +70,7 @@ export class Progress {
   get level() { return this.where().l; }
   where() { let l = 1, x = this.s.xp; while (l < MAXL && x >= levelNeed(l)) x -= levelNeed(l++); return { l, x: l >= MAXL ? 1 : x, need: l >= MAXL ? 1 : levelNeed(l) }; }
   stat(k) { if (k === 'level') return this.s.pres ? MAXL : this.level; if (k === 'prestige') return this.s.pres; if (k === 'steps') return Object.values(this.s.camp).reduce((a, b) => a + b, 0); if (k === 'bought') return this.s.own.length; return this.s.st[k] || 0; }
-  owns(id) { const i = BY_ID[id]; return !!i && (i.price === 0 || this.s.own.includes(id) || this.paid.has(id)); }
+  owns(id) { const i = typeof id === 'string' && Object.hasOwn(BY_ID, id) ? BY_ID[id] : null; return !!i && (i.price === 0 || this.s.own.includes(id) || this.paid.has(id)); }
   season() { const n = SEASON.tiers.length; let t = 0; while (t < n && this.s.all >= SEASON.need(t + 1)) t++; const a = SEASON.need(t), b = SEASON.need(Math.min(n, t + 1)); return { t, k: t >= n ? 1 : (this.s.all - a) / (b - a), left: t >= n ? 0 : Math.ceil(b - this.s.all) }; }
   challenges() {
     const out = []; for (const [slot, key, pool, xp, honks] of [['day', dayKey(), DAILY, 300, 90], ['week', weekKey(), WEEKLY, 1200, 350]]) {
@@ -99,8 +100,8 @@ export class Progress {
     else if (name === 'egg') { const n = this.s.set.eggs.length; this.uniq('eggs', d.id); if (this.s.set.eggs.length > n) { xp = 400; h = 60; } } else if (name === 'streak') { this.add('streaks'); this.uniq('streakKinds', d.id); xp = 60; h = 6; } else if (name === 'tokens') this.add('tokens', fin(d.n, 0, 1e5)); else if (name === 'perk') { this.add('perks'); this.uniq('perkKinds', d.id); xp = 30; h = 3; } else return;
     if (xp || h) this.gain(xp, h); this.check(); this.touch(); if (name === 'match') { this.flush(); this.c = {}; this.cg.clear(); }
   }
-  gain(xp, h = 0) { const s = this.s, a = this.level; s.xp += xp; s.all += xp; s.honks += h; this.m.xp += xp; this.m.honks += h; const b = this.level; if (b > a) { let g = 0; for (let l = a + 1; l <= b; l++) g += levelHonks(l); s.honks += g; this.m.honks += g; this.toast('star', `LEVEL ${b}`, `${g} Honks`); this.menuChip(); } }
-  give(id) { if (BY_ID[id] && !this.s.own.includes(id)) { this.s.own.push(id); this.m.items.push(id); } }
+  gain(xp, h = 0) { const gx = fin(xp), gh = fin(h); if (!gx && !gh) return; const s = this.s, a = this.level; s.xp += gx; s.all += gx; s.honks += gh; this.m.xp += gx; this.m.honks += gh; const b = this.level; if (b > a) { let g = 0; for (let l = a + 1; l <= b; l++) g += levelHonks(l); s.honks += g; this.m.honks += g; this.toast('star', `LEVEL ${b}`, `${g} Honks`); this.menuChip(); } }
+  give(id) { if (typeof id === 'string' && Object.hasOwn(BY_ID, id) && !this.s.own.includes(id)) { this.s.own.push(id); this.m.items.push(id); } }
   /** Pay out everything that has been reached. Rewards can trigger more rewards, so it repeats until nothing changes. */
   check() {
     for (let pass = 0, more = true; more && pass < 60; pass++) {
@@ -116,11 +117,11 @@ export class Progress {
 
   // ---------- wardrobe ----------
   /** 'ok' | 'owned' | 'poor' | 'locked' */
-  buy(id) { const i = BY_ID[id]; if (!i) return 'locked'; if (this.owns(id)) return 'owned'; if (!(i.price > 0)) return 'locked'; if (this.s.honks < i.price) return 'poor'; this.s.honks -= i.price; this.s.own.push(id); this.check(); this.dirty = true; this.flush(); this.menuChip(); return 'ok'; }
-  equip(id) { const i = BY_ID[id]; if (!i || !this.owns(id)) return false; this.s.eq[i.slot] = id; this.dirty = true; this.flush(); this.apply(); this.menuChip(); return true; }
+  buy(id) { const i = typeof id === 'string' && Object.hasOwn(BY_ID, id) ? BY_ID[id] : null; if (!i) return 'locked'; if (this.owns(id)) return 'owned'; if (!(i.price > 0)) return 'locked'; if (this.s.honks < i.price) return 'poor'; this.s.honks -= i.price; this.s.own.push(id); this.check(); this.dirty = true; this.flush(); this.menuChip(); return 'ok'; }
+  equip(id) { const i = typeof id === 'string' && Object.hasOwn(BY_ID, id) ? BY_ID[id] : null; if (!i || !this.owns(id)) return false; this.s.eq[i.slot] = id; this.dirty = true; this.flush(); this.apply(); this.menuChip(); return true; }
   setName(n) { this.s.name = cleanName(n) || this.s.name; this.dirty = true; this.flush(); this.menuChip(); return this.s.name; }
   featured() { return pickBy(dayKey(), ITEMS.filter((i) => i.price > 0), 6, (i) => i.slot); }
-  card(over = {}) { const e = { ...this.s.eq, ...over }; return { n: this.s.name, l: this.level, t: BY_ID[e.title].name, o: e.outfit, h: e.hat, c: this.s.c, s: this.s.skin, b: e.banner }; }
+  card(over = {}) { const e = { ...this.s.eq, ...obj(over) }; const titleItem = typeof e.title === 'string' && Object.hasOwn(BY_ID, e.title) ? BY_ID[e.title] : BY_ID[DEFAULTS.title]; return { n: this.s.name, l: this.level, t: titleItem ? titleItem.name : '', o: e.outfit, h: e.hat, c: this.s.c, s: this.s.skin, b: e.banner }; }
   apply() {
     try {
       const g = this.g, e = this.s.eq, k = BY_ID[e.kill], cols = k.k && k.k.colors.map((c) => new THREE.Color(c));
@@ -139,8 +140,8 @@ export class Progress {
   }
   menuChip() { this.hub?.chip(); }
   summary() {
-    this.flush(); const m = this.m, w = this.where(), lv = this.level, esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), list = (t, L) => (L.length ? `<p><b>${t}</b> ${L.slice(0, 5).map(esc).join(', ')}${L.length > 5 ? ` and ${L.length - 5} more` : ''}</p>` : '');
-    const h = `<div class="pgsum"><div class="pgsl"><strong>+${Math.round(m.xp).toLocaleString('en-US')} XP</strong><strong class="hk">+${Math.round(m.honks).toLocaleString('en-US')} Honks</strong><span>${lv > m.lv ? `Level ${m.lv} to ${lv}` : `Level ${lv}`}</span></div><div class="pgbar"><i style="width:${Math.round((w.x / w.need) * 100)}%"></i></div>${list('Story:', m.steps)}${list('Badges:', m.badges)}${list('Challenges:', m.ch)}${m.tiers.length ? list('Season tier:', m.tiers.slice(-1)) : ''}${list('Unlocked:', m.items.map((i) => BY_ID[i].name))}</div>`;
+    this.flush(); const m = this.m, w = this.where(), lv = this.level, esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), list = (t, L) => (L.length ? `<p><b>${t}</b> ${L.slice(0, 5).map(esc).join(', ')}${L.length > 5 ? ` and ${L.length - 5} more` : ''}</p>` : '');
+    const h = `<div class="pgsum"><div class="pgsl"><strong>+${Math.round(m.xp).toLocaleString('en-US')} XP</strong><strong class="hk">+${Math.round(m.honks).toLocaleString('en-US')} Honks</strong><span>${lv > m.lv ? `Level ${m.lv} to ${lv}` : `Level ${lv}`}</span></div><div class="pgbar"><i style="width:${Math.round((w.x / w.need) * 100)}%"></i></div>${list('Story:', m.steps)}${list('Badges:', m.badges)}${list('Challenges:', m.ch)}${m.tiers.length ? list('Season tier:', m.tiers.slice(-1)) : ''}${list('Unlocked:', m.items.filter((i) => Object.hasOwn(BY_ID, i)).map((i) => BY_ID[i].name))}</div>`;
     this.reset(); this.menuChip(); return h;
   }
   open(tab = 'Campaigns') { this.flush(); this.hub.open(tab); }

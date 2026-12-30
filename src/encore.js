@@ -3,7 +3,7 @@ import { shape, group, mint, gold, red, black, white } from './tour.js';
 import { Tow } from './tow.js';
 import { bases, places } from './leagueData.js';
 import { civic } from './civic.js';
-import record from './encore.json';
+import { TRACK_TITLES, getTrackData } from './voiceBank.js';
 
 const weather = [
   'Sideways rain',
@@ -363,7 +363,7 @@ export const Encore = {
       if (i === 0) this.signal('heal', { n: 50 });
       if (i === 1) {
         q.station = (q.station + 1) % 2;
-        this.say('Now spinning', record.tracks[q.station][0]);
+        this.say('Now spinning', TRACK_TITLES[q.station]);
       }
       if (i === 2)
         for (const v of Object.values(m.s.players)) {
@@ -583,9 +583,10 @@ export const Encore = {
     if (!library.has(ctx)) library.set(ctx, []);
     const buffers = library.get(ctx),
       token = (this.recordToken = {});
-    buffers[i] ??= ctx.decodeAudioData(
-      Uint8Array.from(atob(record.tracks[i][1]), (v) => v.charCodeAt(0)).buffer,
-    );
+    buffers[i] ??= getTrackData(i).then((data) => {
+      if (!data) throw new Error('missing track');
+      return ctx.decodeAudioData(Uint8Array.from(atob(data), (v) => v.charCodeAt(0)).buffer);
+    });
     buffers[i]
       .then((clip) => {
         if (this.recordToken !== token) return;

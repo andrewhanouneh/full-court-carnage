@@ -13,6 +13,25 @@ export function works(g, panel, selectors, stats, refresh) {
   $('lpTop').after(card);
   archives(card, selectors);
   let w = recipe(stats.blueprint);
+  const validPlace = (v) => {
+    const n = Number(v);
+    return Number.isInteger(n) && n >= 0 && n < places.length ? n : 0;
+  };
+  const normStats = () => {
+    stats.inventory = Array.isArray(stats.inventory)
+      ? [...new Set(stats.inventory.filter((x) => Number.isInteger(x) && x >= 0 && x < pets.length))]
+      : [];
+    if (!stats.inventory.includes(0)) stats.inventory.unshift(0);
+    stats.room = Number.isInteger(stats.room) && stats.room >= 0 && stats.room < decor.length ? stats.room : 0;
+    stats.pet =
+      Number.isInteger(stats.pet) && stats.pet >= 0 && stats.pet < pets.length && stats.inventory.includes(stats.pet)
+        ? stats.pet
+        : 0;
+    stats.cups = Array.isArray(stats.cups) ? stats.cups.filter((n) => Number.isInteger(n) && n >= 0) : [];
+    if (!Number.isFinite(stats.xp) || stats.xp < 0) stats.xp = 0;
+    if (!Number.isFinite(stats.used)) stats.used = 0;
+  };
+  normStats();
   function button(id, label, callback) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -132,7 +151,9 @@ export function works(g, panel, selectors, stats, refresh) {
     items.forEach((x, i) => el.add(new Option(x, i)));
     inputs.push(el);
     el.onchange = () => {
-      w[j] = +el.value;
+      const next = w.slice();
+      next[j] = +el.value;
+      w = recipe(next);
       sync();
     };
   }
@@ -157,13 +178,13 @@ export function works(g, panel, selectors, stats, refresh) {
     });
     $('blueprintCode').value =
       'WHY' +
-      [+selectors.place.value, ...w]
+      [validPlace(selectors.place.value), ...w]
         .map((x) => x.toString(36))
         .join('')
         .toUpperCase();
     if (save) {
       stats.blueprint = w.slice();
-      g.persist();
+      g?.persist?.();
     }
   }
   $('blueprintCode').onchange = (e) => e.stopPropagation();
@@ -186,51 +207,52 @@ export function works(g, panel, selectors, stats, refresh) {
     if ($('studio').open && selectors.mode.value !== '62') select(62);
   };
   selectors.place.addEventListener('change', () => sync(false));
-  stats.inventory ??= [0];
-  stats.room ??= 0;
   function apartment() {
-    const c = $('gallery').getContext('2d');
-    const paint = (x, y, w, h, color) => {
-      c.fillStyle = color;
-      c.fillRect(x, y, w, h);
-    };
-    paint(0, 0, 660, 216, ['#47247b', '#a13759', '#162348', '#153e48'][stats.room]);
-    paint(0, 173, 660, 43, '#231130');
-    for (let i = 0; i < 3; i++) {
-      paint(26 + i * 69, 23, 63, 90, '#14304e');
-      for (let k = 0; k < 7; k++) paint(29 + i * 69 + k * 8, 107 - 6 * k, 6, 5 * k + 2, '#ffd27b');
+    normStats();
+    const c = $('gallery')?.getContext?.('2d');
+    if (c) {
+      const paint = (x, y, w, h, color) => {
+        c.fillStyle = color;
+        c.fillRect(x, y, w, h);
+      };
+      paint(0, 0, 660, 216, ['#47247b', '#a13759', '#162348', '#153e48'][stats.room]);
+      paint(0, 173, 660, 43, '#231130');
+      for (let i = 0; i < 3; i++) {
+        paint(26 + i * 69, 23, 63, 90, '#14304e');
+        for (let k = 0; k < 7; k++) paint(29 + i * 69 + k * 8, 107 - 6 * k, 6, 5 * k + 2, '#ffd27b');
+      }
+      paint(28, 137, 210, 45, '#ec2959');
+      paint(47, 122, 171, 39, '#ff6552');
+      for (let i = 0; i < 3; i++) {
+        paint(300, 59 + i * 60, 330, 6, '#ffdcaa');
+      }
+      stats.cups.slice(0, 30).forEach((n, i) => {
+        const x = 312 + (i % 10) * 32,
+          y = 23 + Math.floor(i / 10) * 60;
+        paint(x, y, 24, 17, '#ffbf27');
+        paint(x + 10, y + 17, 5, 14, '#ffdf50');
+        paint(x + 3, y + 30, 20, 6, '#ef8834');
+        c.fillStyle = '#2a133c';
+        c.font = 'bold 12px sans-serif';
+        c.fillText(n + 1, x + 4, y + 13);
+      });
     }
-    paint(28, 137, 210, 45, '#ec2959');
-    paint(47, 122, 171, 39, '#ff6552');
-    for (let i = 0; i < 3; i++) {
-      paint(300, 59 + i * 60, 330, 6, '#ffdcaa');
-    }
-    stats.cups.slice(0, 30).forEach((n, i) => {
-      const x = 312 + (i % 10) * 32,
-        y = 23 + Math.floor(i / 10) * 60;
-      paint(x, y, 24, 17, '#ffbf27');
-      paint(x + 10, y + 17, 5, 14, '#ffdf50');
-      paint(x + 3, y + 30, 20, 6, '#ef8834');
-      c.fillStyle = '#2a133c';
-      c.font = 'bold 12px sans-serif';
-      c.fillText(n + 1, x + 4, y + 13);
-    });
     $('collect').replaceChildren();
-    const tickets = () => Math.max(0, Math.floor(stats.xp / 20) - (stats.used || 0));
+    const tickets = () => Math.max(0, Math.floor(stats.xp / 20) - stats.used);
     button('collect', 'Decor • ' + decor[stats.room], () => {
-      stats.room = (stats.room + 1) % 4;
-      g.persist();
+      stats.room = (stats.room + 1) % decor.length;
+      g?.persist?.();
       apartment();
     });
     pets.forEach((name, i) =>
       button('collect', stats.inventory.includes(i) ? name : name + ' • 3', () => {
         if (!stats.inventory.includes(i)) {
           if (tickets() < 3) return;
-          stats.used = (stats.used || 0) + 3;
+          stats.used += 3;
           stats.inventory.push(i);
         }
         stats.pet = i;
-        g.persist();
+        g?.persist?.();
         apartment();
       }),
     );
@@ -238,14 +260,14 @@ export function works(g, panel, selectors, stats, refresh) {
       const day = Math.floor(Date.now() / 86400000);
       if (stats.wheel === day) return;
       stats.wheel = day;
-      stats.used = (stats.used || 0) - 1 - Math.floor(Math.random() * 5);
-      g.persist();
+      stats.used -= 1 + Math.floor(Math.random() * 5);
+      g?.persist?.();
       apartment();
     }).disabled = stats.wheel === Math.floor(Date.now() / 86400000);
     $('cab').textContent =
       tickets() +
       ' tickets • ' +
-      pets[stats.pet || 0] +
+      pets[stats.pet] +
       ' • ' +
       stats.cups.length +
       '/30 trophies • 20 XP earns a ticket';
@@ -257,15 +279,16 @@ export function works(g, panel, selectors, stats, refresh) {
     values: () => ({
       fusions: fusionFields.slice(0, 3).map((e) => +e.value),
       recipe: +fusionFields[3].value,
-      pet: stats.pet || 0,
-      work: w,
+      pet: Number.isInteger(stats.pet) && stats.pet >= 0 && stats.pet < pets.length ? stats.pet : 0,
+      work: w.slice(),
     }),
     update(c) {
+      if (!c || typeof c !== 'object') return;
       lab.hidden = c.mode < 159;
       $('flat').hidden = c.mode < 17;
       $('studio').open = c.mode === 62;
-      if (c.mode === 62 && c.work) {
-        w = c.work.slice();
+      if (c.mode === 62 && c.work != null) {
+        w = recipe(c.work);
         sync(false);
       }
       if (rideFor[c.mode] != null) selectors.ride.value = c.ride;

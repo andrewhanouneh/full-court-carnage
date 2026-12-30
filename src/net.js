@@ -49,7 +49,28 @@ export class Net {
   name() { return clean(this.me().n); }
   me() { return card(this.g.prog?.card?.() || { n: 'Rookie' }); }
   opts() {
-    let s = globalThis.FCC_SERVER || ''; try { s = new URLSearchParams(location.search).get('server') || s; } catch { /* no location */ } if (!s) return { debug: 0 }; const [h, port] = s.split(':'), local = /^(localhost|127\.|192\.168\.|10\.)/.test(h); return { host: h, port: +port || 443, path: '/', secure: !local, debug: 0, ...(local ? { config: { iceServers: [] } } : {}) };
+    let s = globalThis.FCC_SERVER || ''; try { s = new URLSearchParams(location.search).get('server') || s; } catch { /* no location */ }
+    s = String(s || '').trim();
+    if (!s || /[/?#@\s\u0000-\u001f]/.test(s)) return { debug: 0 };
+    let h = s, port = 443;
+    if (s.startsWith('[')) {
+      const m = s.match(/^\[([0-9a-fA-F:]+)\](?::(\d+))?$/);
+      if (!m) return { debug: 0 };
+      h = m[1].toLowerCase();
+      if (m[2] !== undefined) port = Number(m[2]);
+    } else {
+      const parts = s.split(':');
+      if (parts.length > 2) return { debug: 0 };
+      h = parts[0].toLowerCase().replace(/\.+$/, '');
+      if (!h || !/^[a-z0-9.-]+$/.test(h) || h.includes('..') || h.startsWith('-') || h.endsWith('-')) return { debug: 0 };
+      if (parts.length === 2) {
+        if (!/^\d+$/.test(parts[1])) return { debug: 0 };
+        port = Number(parts[1]);
+      }
+    }
+    if (!Number.isInteger(port) || port < 1 || port > 65535) return { debug: 0 };
+    const local = /^(localhost|127\.|192\.168\.|10\.|::1$)/.test(h);
+    return { host: h, port, path: '/', secure: !local, debug: 0, ...(local ? { config: { iceServers: [] } } : {}) };
   }
   status(t, bad) { const e = $('lbMsg'); e.textContent = t || ''; e.classList.toggle('bad', !!bad); }
   create(tries = 0) {
@@ -113,7 +134,7 @@ export class Net {
       for (const packet of shared.get(next)) this.to(m,packet);
     }
   }
-  put(m, a) { const plan=this.g.arena?.terrain?.plan;
+  put(m, a) { if (!Array.isArray(a)) return; const plan=this.g.arena?.terrain?.plan;
     m.tp.set(num(a[1],plan?-plan.width:-14,plan?plan.width:14), num(a[2],-1,this.g.mad?.apoc?70:24),num(a[3],plan?plan.start:-19,plan?plan.end:19));
     plan?.confine(m.tp,null,.22); m.ty = num(a[4]); m.pitch = num(a[5], -1.6, 1.6); m.hp = num(a[6], -100, 999); m.gun = num(a[7], 0, GUNS.length - 1) | 0; m.hold = !!a[8]; m.max = num(a[11], 1, 999); }
   // ---------- host receives ----------
@@ -138,9 +159,9 @@ export class Net {
       case 'died': g.mad?.death(x.id,m.by); UI.add(`${x.name} ${g.mode === 'zombies' ? 'IS DOWN' : 'GOT BENCHED'}`, 'r'); this.cast({ t: 'feed', x: `${x.name} ${g.mode === 'zombies' ? 'IS DOWN' : 'GOT BENCHED'}`, c: 'r' }, x); if (g.mode === 'match') g.score[1] += 3; if (g.mode === 'versus' && m.by !== undefined) this.fragged(num(m.by), x); if (g.ball.holder === x) { g.ball.holder = null; g.ball.state = 'free'; g.ball.pos.copy(x.pos).y += 1; g.ball.free = 0; } break;
       case 'streak': g.runStreak(m.s, x); break;
       case 'puget': g.zTake(num(m.i), x.id); break;
-      case 'f': this.gunFx(x, m); this.cast({ ...m, id: x.id }, x); break;
+      case 'f': { const fm = { t: 'f', id: x.id, g: num(m.g, 0, GUNS.length - 1) | 0, e: arr(vec(m.e)) }; this.gunFx(x, fm); this.cast(fm, x); break; }
       case 'ps': g.ghostShot(m); this.cast(m, x); break;
-      case 'rel2': if (m.m && ['saved', 'pvp'].includes(m.m.t)) { m.m.from = x.id; this.relay(m.m); } break;
+      case 'rel2': if (m.m && typeof m.m === 'object' && ['saved', 'pvp'].includes(m.m.t)) { const to = num(m.m.to, 0, MAX) | 0; const rm = m.m.t === 'saved' ? { t: 'saved', from: x.id, to, n: clean(m.m.n) } : { t: 'pvp', from: x.id, to, d: num(m.m.d, 0, 200), court: !!m.m.court }; this.relay(rm); } break;
     }
   }
   fragged(by, victim) { const g = this.g; if (by === 0) { g.pts += 2; g.track('pvpkill', {}); g.earn(20, 'DROPPED ' + victim.name); UI.hit('kill'); } else { const k = this.mates.get(by); if (k) { k.pts += 2; this.to(k, { t: 'frag', n: victim.name }); } } }
@@ -189,15 +210,16 @@ export class Net {
       case 'saved': case 'pvp': this.event(m); break;
     }
   }
-  snap(s) { this.g.mad?.receive(s.tour);
-    const g = this.g; for (const a of s.P) { const id = num(a[0]); if (id === this.id) { g.pts = num(a[9]); continue; } const m = this.mates.get(id); if (m) { this.put(m, a); m.pts = num(a[9]); m.kills = num(a[10]); } }
-    const live = new Set(); for (const a of s.c) {
+  snap(s) { if (!s || typeof s !== 'object') return; this.g.mad?.receive(s.tour);
+    const g = this.g; if (Array.isArray(s.P)) for (const a of s.P) { if (!Array.isArray(a)) continue; const id = num(a[0]); if (id === this.id) { g.pts = num(a[9]); continue; } const m = this.mates.get(id); if (m) { this.put(m, a); m.pts = num(a[9]); m.kills = num(a[10]); } }
+    const live = new Set(); if (Array.isArray(s.c)) for (const a of s.c) {
+      if (!Array.isArray(a)) continue;
       const id = num(a[0], 0, 1e9); live.add(id); let c = g.clowns.find((c) => c.id === id); if (!c) { const type = TK[num(a[1], 0, TK.length - 1) | 0]; c = new Clown(g, type, new V3(num(a[3]), num(a[4]), num(a[5])), num(a[2], 0, 1e9) | 0); c.id = id; c.net = { p: new V3() }; c.max = 100; g.clowns.push(c); if (type === 'boss') g.boss = c; }
       if(Number.isInteger(a[12])&&c.variant===undefined)g.mad?.dress(c,a[12]);if(c.hero)c.c.scale=num(a[13],.5,4);const n = c.net; n.p.set(num(a[3]), num(a[4]), num(a[5])); n.ry = num(a[6]); n.atk = num(a[7], 0, 1); n.sp = num(a[8], 0, 30); c.hp = num(a[9], 0, 100); c.stun = a[10] & 1 ? 0.2 : 0; if (!(a[10] & 2)) c.wall = 0; wrapVisual(c,!!(a[10]&4)); c.c.root.rotation.z=num(a[11],-1.5,1.5);
     }
-    for (const c of [...g.clowns]) if (!live.has(c.id)) { c.remove(); g.clowns.splice(g.clowns.indexOf(c), 1); if (g.boss === c) { g.boss = null; UI.boss(null); } }
-    const b = g.ball; if (!g.holding) { (b.tp ||= new V3()).copy(vec(s.b)); if (!(b.localT > 0)) { b.state = BS[num(s.b[3], 0, 5) | 0] || 'free'; b.carrier = s.b[4] ? g.clowns.find((c) => c.id === s.b[4]) || null : null; } }
-    if (g.mode !== 'versus') g.score = [num(s.sc[0]), num(s.sc[1])]; g.clock = num(s.ck, -1, 9999); const md = s.m || null; if (md !== g.mod) { g.mod = md; g.modFx(md); } if (s.z && g.z) { g.z.round = num(s.z[0]); g.z.left = num(s.z[1]);if(g.mad)g.z.wait=num(s.z[2],0,10); }
+    if (Array.isArray(s.c)) for (const c of [...g.clowns]) if (!live.has(c.id)) { c.remove(); g.clowns.splice(g.clowns.indexOf(c), 1); if (g.boss === c) { g.boss = null; UI.boss(null); } }
+    const b = g.ball; if (!g.holding && Array.isArray(s.b)) { (b.tp ||= new V3()).copy(vec(s.b)); if (!(b.localT > 0)) { b.state = BS[num(s.b[3], 0, 5) | 0] || 'free'; b.carrier = s.b[4] ? g.clowns.find((c) => c.id === s.b[4]) || null : null; } }
+    if (g.mode !== 'versus' && Array.isArray(s.sc)) g.score = [num(s.sc[0]), num(s.sc[1])]; g.clock = num(s.ck, -1, 9999); const md = s.m || null; if (md !== g.mod) { g.mod = md; g.modFx(md); } if (Array.isArray(s.z) && g.z) { g.z.round = num(s.z[0]); g.z.left = num(s.z[1]);if(g.mad)g.z.wait=num(s.z[2],0,10); }
   }
   gunFx(x, m) { const g = this.g, gun = GUNS[num(m.g, 0, GUNS.length - 1) | 0], y = x.yaw, o = new V3(x.pos.x - Math.sin(y) * 0.8 + Math.cos(y) * 0.2, x.pos.y + 1.35, x.pos.z - Math.cos(y) * 0.8 - Math.sin(y) * 0.2); g.fx.tracer(o, vec(m.e), gun.color, 0.02); g.fx.flash(o, gun.color, 8); g.sfxAt(gun.sfx, x.pos, 0.55); }
 }

@@ -9,17 +9,16 @@ import { games, venues, gear, bosses, powers } from './tour.js';
 import { Madness } from './madness.js';
 
 export function settings(cfg) {
-  if(cfg?.league)return settingsLeague(cfg.league);
+  if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return null;
+  if (cfg.league) return settingsLeague(cfg.league);
   const valid = (n, len) => (Number.isInteger(n) && n >= 0 && n < len ? n : 0);
-  return cfg
-    ? {
-        map: valid(cfg.map, 12),
-        rule: valid(cfg.rule, games.length),
-        rate: valid(cfg.rate, 4),
-        weapon: valid(cfg.weapon, 10),
-        boss: valid(cfg.boss, 8),
-      }
-    : null;
+  return {
+    map: valid(cfg.map, Math.min(12, venues.length)),
+    rule: valid(cfg.rule, games.length),
+    rate: valid(cfg.rate, 4),
+    weapon: valid(cfg.weapon, Math.min(10, gear.length)),
+    boss: valid(cfg.boss, Math.min(8, bosses.length)),
+  };
 }
 export function setup(g) {
   const dialog = document.createElement('dialog');
@@ -34,7 +33,24 @@ export function setup(g) {
  <div class="row"><button class="big" id="mdLaunch"></button><button class="alt" id="mdClear">Classic rules</button></div>
  <details><summary>Trophies &amp; prestige</summary><canvas id="mdCase" style="width:100%;height:auto" aria-label="Tour boss trophy cabinet"></canvas><div id="mdShelf"></div><button class="alt" id="mdPrestige">Prestige</button><button class="alt" id="mdPerk">Permanent stamina</button></details></dialog>`;
   document.body.append(dialog);
-  const stats = (g.save.tour ??= { wins: 0, cups: [], xp: 0, rank: 0, master: {}, badges: [], boots: 0 });
+  const rawTour = g.save.tour && typeof g.save.tour === 'object' && !Array.isArray(g.save.tour) ? g.save.tour : {};
+  const finInt = (v, hi = 1e9) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(0, Math.floor(v))) : 0);
+  const rawMaster = rawTour.master && typeof rawTour.master === 'object' && !Array.isArray(rawTour.master) ? rawTour.master : {};
+  const master = {};
+  for (const [k, v] of Object.entries(rawMaster)) {
+    const idx = Number(k);
+    if (Number.isInteger(idx) && idx >= 0 && idx < gear.length) master[k] = finInt(v);
+  }
+  const stats = (g.save.tour = {
+    ...rawTour,
+    wins: finInt(rawTour.wins),
+    cups: Array.isArray(rawTour.cups) ? [...new Set(rawTour.cups.filter((i) => Number.isInteger(i) && i >= 0 && i < bosses.length))] : [],
+    xp: finInt(rawTour.xp),
+    rank: finInt(rawTour.rank, 9999),
+    master,
+    badges: Array.isArray(rawTour.badges) ? rawTour.badges.filter((b) => typeof b === 'string').slice(0, 64) : [],
+    boots: finInt(rawTour.boots, 5),
+  });
   const fill = (id, list) => list.forEach((x, i) => $(id).add(new Option(x, i)));
   fill(
     'mdRule',
@@ -172,8 +188,31 @@ export function begin(g) {
 export function lobby(g) {
   $('mdRoom').hidden = !g.net.host;
   const cfg = g.tourConfig;
-  const l=cfg?.league;
-  $('mdRoomLabel').textContent = l?.mode>=254 ? modes[l.mode][0]+' • '+(modes[l.mode][1]==='zombies'?'Zombies':'Multiplayer')+' • Host city '+(l.slot+1) : l ? modes[l.mode][0]+' • '+places[l.place]+' • '+(l.mode>=85?weapons:arms)[l.arm] : cfg
-    ? games[cfg.rule][0] + ' • ' + venues[cfg.map][0] + ' • ' + gear[cfg.weapon]
-    : '';
+  const l = cfg?.league;
+  const pick = (list, i, fallback = '') => (Number.isInteger(i) && i >= 0 && i < list.length ? list[i] : fallback);
+  if (l && typeof l === 'object') {
+    const m = pick(modes, l.mode, null);
+    if (!m) {
+      $('mdRoomLabel').textContent = '';
+      return;
+    }
+    if (l.mode >= 254) {
+      const slot = Number.isInteger(l.slot) && l.slot >= 0 ? l.slot + 1 : 1;
+      $('mdRoomLabel').textContent = m[0] + ' • ' + (m[1] === 'zombies' ? 'Zombies' : 'Multiplayer') + ' • Host city ' + slot;
+      return;
+    }
+    const p = pick(places, l.place, '');
+    const armList = l.mode >= 85 ? weapons : arms;
+    const a = pick(armList, l.arm, '');
+    $('mdRoomLabel').textContent = `${m[0]} • ${p} • ${a}`;
+    return;
+  }
+  if (cfg && typeof cfg === 'object') {
+    const gm = pick(games, cfg.rule, null);
+    const vn = pick(venues, cfg.map, null);
+    const gr = pick(gear, cfg.weapon, '');
+    $('mdRoomLabel').textContent = gm && vn ? `${gm[0]} • ${vn[0]} • ${gr}` : '';
+    return;
+  }
+  $('mdRoomLabel').textContent = '';
 }
