@@ -180,6 +180,44 @@ export async function verifyStripeSignature(rawBody, sigHeader, secret, nowSec =
   return sigs.some((s) => timingSafeEqualHex(s.toLowerCase(), expected));
 }
 
+// Letters and digits that cannot be mistaken for each other when read off a receipt.
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export function newCode() {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  return 'WHY-' + [...b].map((x) => CODE_CHARS[x % 32]).join('').replace(/(.{4})(?=.)/g, '$1-');
+}
+
+/** Buying needs the switch, the key that opens a checkout and the key that proves a payment. */
+export function canSell(env) {
+  return env.STRIPE_CHECKOUT_ENABLED === '1' && Boolean(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
+}
+
+async function openCheckout(env, pack, code) {
+  const back = String(env.GAME_URL || 'https://whymania.com/play/').split('#')[0];
+  const name = 'Full Court Carnage: ' + pack.title;
+  const f = new URLSearchParams({
+    mode: 'payment',
+    success_url: back + '#pack=paid',
+    cancel_url: back + '#pack=cancelled',
+    'line_items[0][quantity]': '1',
+    'line_items[0][price_data][currency]': 'usd',
+    'line_items[0][price_data][unit_amount]': String(pack.priceCents),
+    'line_items[0][price_data][product_data][name]': name,
+    'line_items[0][price_data][product_data][description]': pack.summary + ' Looks only.',
+    'metadata[pack_id]': pack.id,
+    'metadata[restore_code]': code,
+    'payment_intent_data[description]': `${name}. Restore code ${code}`,
+  });
+  if (env.STRIPE_TAX === '1') f.set('automatic_tax[enabled]', 'true');
+  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
+    method: 'POST',
+    headers: { authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded' },
+    body: f,
+  });
+  const d = await r.json().catch(() => null);
+  return r.ok && /^https:\/\//.test(d?.url || '') ? d.url : '';
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -203,14 +241,14 @@ export default {
           service: 'whymania-api',
           d1: true,
           week: weekNo(),
-          endpoints: ['/api/products', '/api/feedback', '/api/leaderboard', '/api/ping', '/api/restore', '/api/webhooks/stripe'],
+          endpoints: ['/api/products', '/api/feedback', '/api/leaderboard', '/api/ping', '/api/checkout', '/api/restore', '/api/webhooks/stripe'],
         }, 200, true);
       }
 
       if (method === 'GET' && path === '/api/products') {
         return json(req, {
           ok: true,
-          checkoutReady: env.STRIPE_CHECKOUT_ENABLED === '1',
+          checkoutReady: canSell(env),
           policy: 'Named cosmetics only. Zero mystery boxes. Zero Honks for money. Zero gameplay stats.',
           products: PACKS,
         }, 200, true);
@@ -315,11 +353,26 @@ export default {
         return json(req, { ok: true }, 200);
       }
 
+      if (method === 'POST' && path === '/api/checkout') {
+        if (!canSell(env)) return json(req, { ok: false, error: 'Checkout is not open yet.' }, 503);
+        const parsed = await readJson(req, 1024);
+        if (parsed.error) return json(req, { ok: false, error: parsed.error }, parsed.status);
+        const pack = Object.hasOwn(PACK_MAP, parsed.data.pack) ? PACK_MAP[parsed.data.pack] : null;
+        if (!pack) return json(req, { ok: false, error: 'Pack not found.' }, 404);
+        if (!(await allowRate(env, `co:${await ipHash(req, env)}`, 20, 3600))) {
+          return json(req, { ok: false, error: 'Too many tries. Wait a while and try again.' }, 429);
+        }
+        const code = newCode();
+        const url = await openCheckout(env, pack, code);
+        if (!url) return json(req, { ok: false, error: 'The payment page did not open. You have not been charged.' }, 502);
+        return json(req, { ok: true, url, code }, 200);
+      }
+
       if (method === 'POST' && path === '/api/restore') {
         const parsed = await readJson(req, 1024);
         if (parsed.error) return json(req, { ok: false, error: parsed.error }, parsed.status);
         const hash = await ipHash(req, env);
-        if (!(await allowRate(env, `rs:${hash}`, 10, 900))) {
+        if (!(await allowRate(env, `rs:${hash}`, 60, 900))) {
           return json(req, { ok: false, items: [], error: 'Too many code attempts. Wait a few minutes.' }, 429);
         }
         const code = String(parsed.data.code || '').trim().toUpperCase();
@@ -350,8 +403,10 @@ export default {
         }
         let evt;
         try { evt = JSON.parse(raw); } catch { return json(req, { ok: false, error: 'Invalid JSON' }, 400); }
-        if (evt?.type === 'checkout.session.completed') {
-          const obj = evt.data?.object || {};
+        const obj = evt?.data?.object || {};
+        const type = String(evt?.type || '');
+        // A completed checkout can still be unpaid with slow payment methods. Those send async_payment_succeeded later.
+        if (/^checkout\.session\.(completed|async_payment_succeeded)$/.test(type) && obj.payment_status === 'paid') {
           const packId = String(obj.metadata?.pack_id || '');
           const restoreCode = String(obj.metadata?.restore_code || '').trim().toUpperCase();
           const pack = PACK_MAP[packId];
@@ -359,8 +414,15 @@ export default {
             const codeHash = await sha256Hex(restoreCode);
             await env.DB.prepare(
               'INSERT INTO entitlements (code_hash, pack_id, items_json, source, active, created_at) VALUES (?1, ?2, ?3, ?4, 1, ?5) ON CONFLICT(code_hash) DO NOTHING',
-            ).bind(codeHash, pack.id, JSON.stringify(pack.items), 'stripe:' + String(obj.id || ''), new Date().toISOString()).run();
+            ).bind(codeHash, pack.id, JSON.stringify(pack.items), 'stripe:' + String(obj.payment_intent || obj.id || ''), new Date().toISOString()).run();
           }
+        }
+        // Money back takes the pack back. A dispute we win returns it. Part refunds change nothing.
+        const back = (type === 'charge.refunded' && obj.refunded === true) || type === 'charge.dispute.created';
+        const won = type === 'charge.dispute.closed' && obj.status === 'won';
+        if ((back || won) && obj.payment_intent) {
+          await env.DB.prepare('UPDATE entitlements SET active = ?1 WHERE source = ?2')
+            .bind(won ? 1 : 0, 'stripe:' + String(obj.payment_intent)).run();
         }
         return json(req, { ok: true }, 200);
       }

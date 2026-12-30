@@ -44,15 +44,30 @@ Raters judge the most violent setting in the game, not the default one. The gore
 
 ## Selling cosmetics
 
-Nothing in the game costs real money today. Every cosmetic is bought with Honks, which are earned by playing. The code has a slot for a store (`Billing` in `src/progress.js`). To switch it on you need:
+The plan is a free game with in-game purchases. Every court, mode, weapon and online room stays free. The only things for sale are named, looks-only packs at a plain price. Buying is not switched on yet.
 
-1. A seller account with each store, and the cosmetic packs set up as products there.
-2. A small server that checks each receipt with the store. Save files live on the player's machine and can be edited, so the game never trusts them for paid items.
-3. A provider object with `products`, `purchase` and `restore`, plugged into `Billing.provider`.
+Three rules keep the age rating and the law simple. Do not break them without checking both again:
+
+- **Never sell Honks or tokens.** The Odd Machine takes tokens. If players could buy tokens, it would become a paid random box, which PEGI rates 16 or higher.
+- **No countdowns or limited stock.** PEGI gives timed offers a minimum rating of 12, and regulators treat false urgency as a trick.
+- **Nothing sold may change how the game plays.**
+
+### Selling packs on the website
+
+Players buy on a Stripe page and get a restore code. It appears in the shop, and on the Stripe receipt if receipts are turned on. The server hands items out only after Stripe confirms the payment, and takes them back after a full refund or a dispute.
+
+1. Open a Stripe account and work through it in test mode first.
+2. In Stripe, turn on emailed receipts and add a webhook to `https://api.whymania.com/api/webhooks/stripe` with these events: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.dispute.created`, `charge.dispute.closed`.
+3. Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` with `wrangler secret put`, set `STRIPE_CHECKOUT_ENABLED` to `"1"` in `server/wrangler.api.toml`, and deploy the worker.
+4. Buy one of each pack with a test card. Refund one and check that its items go away.
+5. Before taking real money, publish terms, a refund policy and a contact address, and decide how sales tax and VAT are handled.
+
+### Selling packs in stores
+
+Steam, PlayStation, Xbox, Apple and Google each need the packs set up as their own products, and their own checkout. The game talks to them through a provider object with `products`, `purchase` and `restore` (see `src/billing/`). Receipts must be checked by a server or by the store itself, because save files can be edited.
 
 Apple and Google generally require their own billing for digital items sold inside phone apps, and they take a cut. Check each store's current rules before you submit.
 
-The game has no random boxes and no paid advantages. Keep it that way: paid random boxes raise age ratings and are restricted in some countries.
 
 ## Online play
 

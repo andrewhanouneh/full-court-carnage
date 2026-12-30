@@ -48,11 +48,17 @@ export async function restoreByCode(code) {
     method: 'POST',
     body: JSON.stringify({ code: clean }),
   });
-  if (!r) return { ok: false, items: [], error: 'Store server unavailable. Try again shortly.' };
+  if (!r || r.status >= 500 || r.status === 429) return { ok: false, busy: true, items: [], error: r?.data?.error || 'Store server unavailable. Try again shortly.' };
   if (r.ok && Array.isArray(r.data?.items)) {
     return { ok: true, items: r.data.items, packId: r.data.packId || null };
   }
   return { ok: false, items: [], error: r.data?.error || 'Restore code not found.' };
+}
+
+export async function openCheckout(pack) {
+  const r = await requestJson('/api/checkout', { method: 'POST', body: JSON.stringify({ pack }) }, 15000);
+  if (r?.ok && /^https:\/\/checkout\.stripe\.com\//.test(r.data?.url || '') && r.data.code) return { ok: true, url: r.data.url, code: r.data.code };
+  return { ok: false, error: r?.data?.error || 'Store server unavailable. You have not been charged.' };
 }
 
 export async function fetchWeeklyLeaderboard(week) {

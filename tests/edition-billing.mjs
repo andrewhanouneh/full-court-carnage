@@ -145,6 +145,8 @@ function createMockDb() {
           } else if (sql.includes('INSERT INTO telemetry')) {
             const key = `${a[0]}|${a[1]}|${a[2]}`;
             state.telemetry.set(key, (state.telemetry.get(key) || 0) + 1);
+          } else if (sql.includes('UPDATE entitlements')) {
+            for (const r of state.entitlements.values()) if (r.source === a[1]) r.active = a[0];
           } else if (sql.includes('INSERT INTO entitlements')) {
             if (!state.entitlements.has(a[0])) {
               state.entitlements.set(a[0], { pack_id: a[1], items_json: a[2], source: a[3], active: 1 });
@@ -213,7 +215,7 @@ assert.equal(res.status, 404);
 res = await call('/api/webhooks/stripe', { method: 'POST', body: '{}' });
 assert.equal(res.status, 503, 'unconfigured stripe webhook must return 503');
 const secret = 'whsec_test_secret';
-const rawEvt = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_1', metadata: { pack_id: 'pack_whyworld', restore_code: 'WHY-STRIPE-1234' } } } });
+const rawEvt = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_1', payment_status: 'paid', metadata: { pack_id: 'pack_whyworld', restore_code: 'WHY-STRIPE-1234' } } } });
 const ts = Math.floor(Date.now() / 1000);
 const goodSig = crypto.createHmac('sha256', secret).update(`${ts}.${rawEvt}`).digest('hex');
 assert.equal(await verifyStripeSignature(rawEvt, `t=${ts},v1=${goodSig}`, secret, ts), true);

@@ -41,7 +41,7 @@ Full Court Carnage runs on the web with Three.js + WebGL2. **Sony PlayStation 5 
 
 - **Hook:** First-person shooter meets arcade basketball against killer clowns, featuring 1-8 player online co-op/versus, 17 courts, 22 Madness rules, and a rotating WhyWorld festival.
 - **Playable Proof Today:** Live browser build at `https://whymania.com/play/`, confetti-only retail demo at `https://whymania.com/demo/`, and Godot 4 console vertical slice in `native/godot/`.
-- **Monetization Integrity:** Premium or Free-with-Demo plus transparent named cosmetic packs only. Zero loot boxes, zero pay-to-win.
+- **Monetization Integrity:** Free to play, with every court, mode and weapon included. Sales come only from named cosmetic packs at a plain price. Zero loot boxes, zero pay-to-win.
 
 ## Full Trophy & Achievement Mapping (65 Badges = 1000G + Platinum)
 

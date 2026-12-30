@@ -128,7 +128,7 @@ export function showUpgradeModal(featureName = 'Full Edition') {
   const bodyEl = dlg.querySelector('#edUpBody');
   if (titleEl) titleEl.textContent = String(featureName || 'Full Edition');
   if (bodyEl) {
-    bodyEl.textContent = 'This is included in the Full Edition. Your free demo includes Clown School, Big Top and Canyon courts, Tip Off, Zombies, the Weekly Challenge, 5 rotating WhyWorld spotlight events, 4-player rooms, and Morty in the Absurdity Vault.';
+    bodyEl.textContent = 'This is in the full game, which is free. Your free demo includes Clown School, Big Top and Canyon courts, Tip Off, Zombies, the Weekly Challenge, 5 rotating WhyWorld spotlight events, 4-player rooms, and Morty in the Absurdity Vault.';
   }
   try {
     if (!dlg.open && typeof dlg.showModal === 'function') dlg.showModal();

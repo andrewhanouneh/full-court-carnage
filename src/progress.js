@@ -35,7 +35,7 @@ export const Billing = {
   init() { if (!this.provider) this.provider = initBilling(); return this.provider; },
   async products() { try { return (await this.provider?.products()) || []; } catch { return []; } },
   async purchase(id) { try { return (await this.provider?.purchase(id)) || { ok: false, items: [] }; } catch { return { ok: false, items: [] }; } },
-  async restore(code) { try { return (await this.provider?.restore(code)) || { ok: false, items: [], message: '' }; } catch { return { ok: false, items: [], message: '' }; } },
+  async restore(code, paidNow) { try { return (await this.provider?.restore(code, paidNow)) || { ok: false, items: [], message: '' }; } catch { return { ok: false, items: [], message: '' }; } },
 };
 
 const MAXL = 100, fin = (v, d = 0, hi = 1e9) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(0, v)) : d), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), arr = (v) => (Array.isArray(v) ? v : []);
@@ -49,10 +49,12 @@ export class Progress {
   constructor(game) {
     this.g = game; this.paid = new Set(); this.dirty = false; this.lastSave = 0; this.q = []; Billing.init(); this.load(); this.reset(); this.hub = new Hub(this); this.refresh();
     addEventListener('pagehide', () => this.flush()); document.addEventListener('visibilitychange', () => document.hidden && this.flush());
-    this.restorePaid();
+    const back = /^#pack=(paid|cancelled)$/.exec(globalThis.location?.hash || '')?.[1];
+    if (back) history.replaceState(null, '', location.pathname + location.search);
+    this.restorePaid(undefined, back === 'paid').then((r) => { if (back === 'paid') this.toast('star', r?.fresh ? 'Pack unlocked' : 'Payment sent', r?.message || ''); });
   }
-  async restorePaid(code) {
-    const res = await Billing.restore(code);
+  async restorePaid(code, paidNow) {
+    const res = await Billing.restore(code, paidNow);
     const list = Array.isArray(res) ? res : (res?.items || []);
     for (const id of list) if (typeof id === 'string' && Object.hasOwn(BY_ID, id)) this.paid.add(id);
     if (this.paid.size) this.apply();

@@ -10,6 +10,10 @@ database_id = "7e0abafc-11f4-430c-bef1-cc050d7ee917"
 # Optional custom domain: api.whymania.com (already bound via Cloudflare API)
 # routes = [{ pattern = "api.whymania.com", custom_domain = true }]
 
-# Secrets (set only when owner explicitly activates live Stripe checkout):
+# Paid packs stay off until all three are set. See "Selling packs on the website" in docs/RELEASE.md.
+# wrangler secret put STRIPE_SECRET_KEY
 # wrangler secret put STRIPE_WEBHOOK_SECRET
+# [vars]
+# STRIPE_CHECKOUT_ENABLED = "1"
+# STRIPE_TAX = "1"        only after Stripe Tax is set up
 # wrangler secret put RATE_SALT
