@@ -150,6 +150,38 @@ add('outfit', [['commissioner','The Commissioner',null,'Stripes earned the hard 
 add('hat',[['granny','Sunday Best',null,'Slipper resistant.',{from:'Beat Grandma Ruthless',h:'cap',c:['#eb44ac','#fbe29b']}]])
 add('tracer',[['sirens','Confetti Trail',null,'Tour colors in motion.',{from:'Ten bonus weapon eliminations with one model',cyc:['#cbff28','#ff2571','#5d27f5','#27e8ed'],hz:1.6}]])
 add('gun',[['tour','Gold Season',null,'Reserved for headliners.',{from:'Collect eight boss trophies',g:['#f7bc2b','#6330a2','#efff60'],metal:1}]])
+
+// Named Supporter Pack cosmetics (looks only, zero gameplay stats, never sold in random boxes).
+add('outfit', [
+  ['vip_ring', 'Velvet Ringmaster', null, 'Plum velvet tailcoat with gold trim.', { from: 'Ringmaster Supporter Pack', w: { top: '#6d0f2b', trim: '#ffd23f', shorts: '#1c0b2b', shoe: '#ffd23f', sleeve: '#6d0f2b', pants: '#1c0b2b', paint: 'shirt', extra: 'tails', num: 0 } }],
+  ['vip_founder', 'Studio Founder', null, 'Deep night jersey with teal cape.', { from: 'All-Access Founders Pack', w: { top: '#140a26', trim: '#2ee6d6', shorts: '#140a26', shoe: '#ffd23f', sleeve: '#2b0716', paint: 'side', extra: 'cape' } }],
+]);
+add('hat', [
+  ['vip_top', 'Spotlight Top Hat', null, 'Gold crown, crimson band.', { from: 'Ringmaster Supporter Pack', h: 'top', c: ['#ffd23f', '#e5123b'] }],
+  ['vip_crown', 'Why Crown', null, 'Heavy gold with teal jewels.', { from: 'All-Access Founders Pack', h: 'crown', c: ['#ffd23f', '#2ee6d6'] }],
+]);
+add('ball', [
+  ['vip_velvet', 'Curtain Call', null, 'Velvet stripes and warm gold glow.', { from: 'Ringmaster Supporter Pack', b: ['#7a102e', '#2b0716'], pat: 'stripe', a: '#ffd23f', glow: '#ffd23f' }],
+]);
+add('banner', [
+  ['vip_curtain', 'Opening Curtain', null, 'Stage velvet and marquee gold rays.', { from: 'Ringmaster Supporter Pack', f: ['#7a102e', '#ffd23f'], pat: 'rays' }],
+  ['vip_founder', 'Whymania Founders', null, 'Midnight stars for day-one supporters.', { from: 'All-Access Founders Pack', f: ['#140a26', '#2ee6d6'], pat: 'stars' }],
+]);
+add('gun', [
+  ['vip_chrome', 'Whymania Chrome', null, 'Cream enamel, plum frame, gold trim.', { from: 'WhyWorld Founder Bundle', g: ['#fff6d1', '#2b0716', '#ffd23f'], metal: 1, glow: '#ffd23f' }],
+]);
+add('glove', [
+  ['vip_gold', 'Showtime Gloves', null, 'Gold leather with crimson cuffs.', { from: 'WhyWorld Founder Bundle', g: ['#ffd23f', '#2b0716', '#e5123b'] }],
+]);
+add('tracer', [
+  ['vip_prism', 'Big Top Prism', null, 'Gold, red, and teal light ribbons.', { from: 'WhyWorld Founder Bundle', cyc: ['#ffd23f', '#ff2e63', '#2ee6d6'], hz: 2.2 }],
+]);
+add('kill', [
+  ['vip_fireworks', 'Grand Finale', null, 'Golden stage sparks and a cheering crowd.', { from: 'WhyWorld Founder Bundle', k: { colors: ['#ffd23f', '#ff2e63', '#2ee6d6', '#fff6e6'], n: 95, speed: 7, up: 8, grav: 4.5, size: 1.15, glow: 2.0, life: 2.4 }, ring: '#ffd23f', sfx: 'crowd' }],
+]);
+add('title', [
+  ['vip_founder', 'Day One Supporter', null, 'Backed the studio from the opening tip.', { from: 'All-Access Founders Pack' }],
+]);
 export const BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i]));
 export const DEFAULTS = Object.fromEntries(Object.keys(SLOTS).map((s) => [s, ITEMS.find((i) => i.slot === s).id]));
 const item = (id, slot) => (BY_ID[id]?.slot === slot ? BY_ID[id] : BY_ID[DEFAULTS[slot]]);

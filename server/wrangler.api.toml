@@ -1,0 +1,15 @@
+name = "whymania-api"
+main = "api-worker.mjs"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "whymania-api"
+database_id = "7e0abafc-11f4-430c-bef1-cc050d7ee917"
+
+# Optional custom domain: api.whymania.com (already bound via Cloudflare API)
+# routes = [{ pattern = "api.whymania.com", custom_domain = true }]
+
+# Secrets (set only when owner explicitly activates live Stripe checkout):
+# wrangler secret put STRIPE_WEBHOOK_SECRET
+# wrangler secret put RATE_SALT

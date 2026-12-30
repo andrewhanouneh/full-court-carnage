@@ -31,6 +31,8 @@ import { Weekly } from './weekly.js';
 import { Net } from './net.js';
 import { Modes } from './modes.js';
 import { Progress } from './progress.js';
+import { getEdition, isNoGore, isArenaAllowed, isEggAllowed, showUpgradeModal } from './edition.js';
+import { pingPlay } from './billing/api.js';
 import { LINES, MODS, SHOP, DIFF, STREAKS } from './lines.js';
 import { P, merge, S, C, B, K, T, Cap, clamp, lerp, damp, rnd, pick, angDiff, raySphere } from './util.js';
 
@@ -67,6 +69,7 @@ const RAIN = {
 class Game {
   constructor() {
     this.save = { life: 0, seen: [], best: 0, diff: 'starter', games: 0, sens: 1, vol: 0.8, music: 0.6, fov: 82, quality: 'auto', clips: !matchMedia('(pointer:coarse)').matches, invert: false, speech: true, look: 'real', gore: 'full', calm: matchMedia('(prefers-reduced-motion:reduce)').matches, ...load() };
+    if (isNoGore()) this.save.gore = 'off';
     const coarse = matchMedia('(pointer:coarse)').matches;
     this.quality = this.save.quality === 'auto' ? (coarse || (navigator.hardwareConcurrency || 8) <= 4 ? 'med' : 'high') : this.save.quality;
     this.canvas = $('c');
@@ -98,15 +101,22 @@ class Game {
     on('bResume', () => this.resume()); on('bQuit', () => { this.net.close(); this.toMenu(); }); on('bNext', () => this.startQuarter(this.quarter + 1)); on('bAgain', () => (this.wk && !this.net.on ? this.startWeekly() : this.again())); on('bClip', () => this.clipSave()); on('bOT', () => { this.endless = true; this.lives = Math.max(1, this.lives); this.startQuarter(this.quarter + 1); }); on('bOvMenu', () => { this.net.close(); this.toMenu(); }); $('skip').addEventListener('click', () => this.endEgg());
     $('diffs').innerHTML = Object.entries(DIFF).map(([k, d]) => `<button class="alt" data-d="${k}" aria-pressed="${k === this.save.diff}">${d.name}</button>`).join('');
     $('diffs').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (!b) return; this.save.diff = b.dataset.d; this.persist(); for (const x of $('diffs').children) x.setAttribute('aria-pressed', x === b); });
-    const gn = { off: 'Off', blood: 'Blood', full: 'Full', mega: 'Ridiculous' }, gd = () => { $('gores').innerHTML = '<span>Gore</span>' + Object.entries(gn).map(([k, n]) => `<button class="alt" data-g="${k}" aria-pressed="${k === this.save.gore}">${n}</button>`).join(''); }; gd(); this.goreMenu = gd; $('gores').addEventListener('click', (e) => { const b = e.target.closest('[data-g]'); if (!b) return; this.save.gore = b.dataset.g; this.persist(); gd(); $('s_gore').value = this.save.gore; this.audio.init(); this.audio.sfx(this.save.gore === 'off' ? 'honk' : 'pie'); });
-    on('bModes', () => this.openModes()); $('bPlay').addEventListener('click', () => this.prog.gift(), { capture: true }); on('bMdBack', () => UI.show('menu')); $('mdGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) { this.audio.init(); if (b.dataset.mode === 'weekly') this.startWeekly(); else this.newMatch(b.dataset.mode); } });
+    const noGore = isNoGore(), isDemo = getEdition().isDemo;
+    if (isDemo) {
+      const stu = document.querySelector('#menu .stu');
+      if (stu) stu.textContent = noGore ? 'Whymania Productions • Free Demo (Confetti)' : 'Whymania Productions • Free Demo';
+    }
+    const gn = { off: 'Off', blood: 'Blood', full: 'Full', mega: 'Ridiculous' }, gd = () => { if (noGore) { $('gores').hidden = true; $('gores').innerHTML = ''; return; } $('gores').innerHTML = '<span>Gore</span>' + Object.entries(gn).map(([k, n]) => `<button class="alt" data-g="${k}" aria-pressed="${k === this.save.gore}">${n}</button>`).join(''); }; gd(); this.goreMenu = gd; $('gores').addEventListener('click', (e) => { if (noGore) return; const b = e.target.closest('[data-g]'); if (!b) return; this.save.gore = b.dataset.g; this.persist(); gd(); const sg = $('s_gore'); if (sg) sg.value = this.save.gore; this.audio.init(); this.audio.sfx(this.save.gore === 'off' ? 'honk' : 'pie'); });
+    on('bModes', () => this.openModes()); $('bPlay').addEventListener('click', () => this.prog.gift(), { capture: true }); on('bMdBack', () => UI.show('menu')); $('mdGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (!b) return; this.audio.init(); if (b.dataset.locked) return showUpgradeModal(b.querySelector('b')?.textContent || 'Full Edition Modes'); if (b.dataset.mode === 'weekly') this.startWeekly(); else this.newMatch(b.dataset.mode); });
     $('shopGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) this.buy(SHOP[+b.dataset.i]); });
-    $('thGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-e]'); if (b) { this.audio.init(); this.playEgg(EGGS.find((x) => x.id === b.dataset.e), 'theatre'); } });
+    $('thGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-e]'); if (!b) return; this.audio.init(); if (b.dataset.locked) return showUpgradeModal('All 12 Absurdity Vault Cutscenes'); this.playEgg(EGGS.find((x) => x.id === b.dataset.e), 'theatre'); });
     const sl = (k, n, a, b, st, f) => `<label class="set"><span>${n}</span><input type="range" id="s_${k}" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${this.save[k]}"><output>${f ? f(this.save[k]) : this.save[k]}</output></label>`;
     const ck = (k, n) => `<label class="set"><span>${n}</span><input type="checkbox" id="s_${k}" data-k="${k}" ${this.save[k] ? 'checked' : ''} style="width:28px;height:28px"><span></span></label>`;
     const se = (k, n, o) => `<label class="set"><span>${n}</span><select id="s_${k}" data-k="${k}">${Object.entries(o).map(([v, t]) => `<option value="${v}" ${v === this.save[k] ? 'selected' : ''}>${t}</option>`).join('')}</select><span></span></label>`;
-    $('setBody').innerHTML = sl('sens', 'Look speed', 0.2, 3, 0.05) + sl('vol', 'Volume', 0, 1, 0.05) + sl('music', 'Music', 0, 1, 0.05) + sl('fov', 'Field of view', 65, 105, 1) + ck('invert', 'Invert look') + ck('speech', 'Commentator voices') + ck('calm', 'Less shake and flashing') + ck('clips', 'Keep the last seconds for clips (K saves)') + se('look', 'Art style', { real: 'Realistic', cartoon: 'Cartoon' }) + se('gore', 'Gore', { off: 'Off (confetti)', blood: 'Blood', full: 'Full gore', mega: 'Ridiculous' }) + `<label class="set"><span>Graphics</span><select id="s_quality" data-k="quality">${['auto', 'low', 'med', 'high'].map((q) => `<option ${q === this.save.quality ? 'selected' : ''}>${q}</option>`).join('')}</select><span></span></label><p>Gore changes apply at once. Art style and graphics apply after a reload.</p>`;
-    $('setBody').addEventListener('input', (e) => { const el = e.target, k = el.dataset.k; if (!k) return; this.save[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value; if (el.type === 'range') el.nextElementSibling.textContent = el.value; this.persist(); this.applySettings(); if (k === 'gore') this.goreMenu(); });
+    const goreRow = noGore ? '' : se('gore', 'Gore', { off: 'Off (confetti)', blood: 'Blood', full: 'Full gore', mega: 'Ridiculous' });
+    const goreNote = noGore ? '<p>Confetti-only edition (no gore). Art style and graphics apply after a reload.</p>' : '<p>Gore changes apply at once. Art style and graphics apply after a reload.</p>';
+    $('setBody').innerHTML = sl('sens', 'Look speed', 0.2, 3, 0.05) + sl('vol', 'Volume', 0, 1, 0.05) + sl('music', 'Music', 0, 1, 0.05) + sl('fov', 'Field of view', 65, 105, 1) + ck('invert', 'Invert look') + ck('speech', 'Commentator voices') + ck('calm', 'Less shake and flashing') + ck('clips', 'Keep the last seconds for clips (K saves)') + se('look', 'Art style', { real: 'Realistic', cartoon: 'Cartoon' }) + goreRow + `<label class="set"><span>Graphics</span><select id="s_quality" data-k="quality">${['auto', 'low', 'med', 'high'].map((q) => `<option ${q === this.save.quality ? 'selected' : ''}>${q}</option>`).join('')}</select><span></span></label>${goreNote}`;
+    $('setBody').addEventListener('input', (e) => { const el = e.target, k = el.dataset.k; if (!k || (noGore && k === 'gore')) return; this.save[k] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value; if (noGore) this.save.gore = 'off'; if (el.type === 'range') el.nextElementSibling.textContent = el.value; this.persist(); this.applySettings(); if (k === 'gore') this.goreMenu(); });
     this.input.onLock = (l) => { if (!l && this.state === 'play' && !this.input.free && !this.input.touch && !this.input.pad) this.pause(); };
     this.input.onKey = (e) => {
       if (e.code === (this.mad?.league?'KeyU':'KeyK') && !e.repeat && this.state === 'play') return void this.clipSave();
@@ -141,8 +151,9 @@ class Game {
   pause() { if (this.state !== 'play' || this.paused) return; if (this.net.on) this.paused = true; else this.state = 'pause'; this.input.held.clear(); this.input.active = false; this.input.unlock(); this.audio.duck(true); UI.show('pause'); }
   resume() { this.closeShot?.();this.state = 'play'; this.paused = false; this.input.active = true; this.input.held.clear(); this.input.end(); if (!this.input.touch&&!(this.tourConfig?.league?.mode>=254)) this.input.lock(); this.audio.duck(false); UI.show(null); this.canvas.focus(); this.last = performance.now(); }
   theatre() {
-    $('thInfo').textContent = `Lifetime tokens: ${this.save.life}. Earn more on the court to unlock the rest.`;
-    $('thGrid').innerHTML = EGGS.map((e) => { const ok = this.save.life >= e.threshold; return `<button class="card ${ok ? 'own' : 'lock'}" data-e="${e.id}" ${ok ? '' : 'disabled'}><b>${ok ? e.title : 'Classified nonsense'}</b><span>${ok ? e.blurb : 'Unlocks at ' + e.threshold + ' lifetime tokens'}</span><em>${ok ? 'Watch' : 'Locked'}</em></button>`; }).join(''); UI.show('theatre');
+    const demo = getEdition().isDemo;
+    $('thInfo').textContent = demo ? `Lifetime tokens: ${this.save.life}. Morty is playable in the free demo; all 12 cutscenes unlock in the Full Edition.` : `Lifetime tokens: ${this.save.life}. Earn more on the court to unlock the rest.`;
+    $('thGrid').innerHTML = EGGS.map((e) => { const edLock = demo && !isEggAllowed(e.id); const ok = !edLock && this.save.life >= e.threshold; return `<button class="card ${ok ? 'own' : 'lock'}" data-e="${e.id}"${edLock ? ' data-locked="1"' : ok ? '' : ' disabled'}><b>${edLock ? e.title : ok ? e.title : 'Classified nonsense'}</b><span>${edLock ? 'Included in the Full Edition.' : ok ? e.blurb : 'Unlocks at ' + e.threshold + ' lifetime tokens'}</span><em>${edLock ? 'Full Edition' : ok ? 'Watch' : 'Locked'}</em></button>`; }).join(''); UI.show('theatre');
   }
 
   // ---------- match flow ----------
@@ -153,7 +164,9 @@ class Game {
     this.arena = buildArena(id, { place:[155,156,189,190].includes(this.tourConfig?.league?.mode)?16:([65,66,81,82,83,84,137,138,155,156].includes(this.tourConfig?.league?.mode)?15:place),quality: this.quality }); realizeTree(this.arena.group); this.scene.add(this.arena.group); this.scene.background = this.arena.background || null; this.scene.fog = this.arena.fog || null; this.scene.environment = this.arena.env || this.roomEnv;
   }
   newMatch(mode = 'match', arena, config=null) { this.tourConfig=settings(config); if(this.tourConfig) arena='mad'+this.tourConfig.map;
-    this.track('start'); this.wk = null; this.eggT = 0; this.eggQ.length = 0; this.mode = mode; this.arc = ARC[mode] || null; this.mercy = 0; this.el = 0; this.bet = null; this.betT = this.save.games ? 16 : 45; this.goldT = 26; this.tipT = 0; this.god = false; const ids = ['pier', 'bigtop', 'canyon', 'moon', 'market']; this.arenaPick = arena || this.arc?.arena || (mode === 'match' ? '' : mode === 'zombies' ? ids[(this.save.zn = ((this.save.zn ?? -1) + 1) % ids.length)] : pick(ids)); this.pts = 0; for (const m of this.net.mates.values()) { m.pts = 0; m.kills = 0; } this.sendAll({ t:'start', config:roomConfig(this.tourConfig), mode, a: this.arenaPick, d: this.save.diff });
+    const ed = getEdition();
+    pingPlay(mode, ed.id);
+    this.track('start'); this.wk = null; this.eggT = 0; this.eggQ.length = 0; this.mode = mode; this.arc = ARC[mode] || null; this.mercy = 0; this.el = 0; this.bet = null; this.betT = this.save.games ? 16 : 45; this.goldT = 26; this.tipT = 0; this.god = false; const ids = ed.isDemo ? ed.arenas.slice() : ['pier', 'bigtop', 'canyon', 'moon', 'market']; const safeArena = arena && (!ed.isDemo || isArenaAllowed(arena) || arena.startsWith('mad')) ? arena : ''; const safeArcArena = this.arc?.arena && (!ed.isDemo || isArenaAllowed(this.arc.arena)) ? this.arc.arena : ''; this.arenaPick = safeArena || safeArcArena || (mode === 'match' ? '' : mode === 'zombies' ? ids[(this.save.zn = ((this.save.zn ?? -1) + 1) % ids.length)] : pick(ids)); this.pts = 0; for (const m of this.net.mates.values()) { m.pts = 0; m.kills = 0; } this.sendAll({ t:'start', config:roomConfig(this.tourConfig), mode, a: this.arenaPick, d: this.save.diff });
     this.diff = DIFF[this.isClient() ? this.netDiff : this.save.diff] || DIFF.starter; this.score = [0, 0]; this.tokens = 0; this.up = {}; this.owned = GUNS.map((g) => !!g.own); this.gun = 0;
     if(['match','zombies','versus'].includes(mode)){
       GUNS.forEach((g,i)=>{ if(g.court) this.owned[i]=true; });
@@ -163,7 +176,7 @@ class Game {
     this.stats = { kills: 0, heads: 0, makes: 0, att: 0, perfect: 0, dunks: 0, threes: 0, tokens: 0 }; this.kstreak = 0; this.ready = null; this.heat = 0; this.fire = 0; this.runMakes = 0; this.startQuarter(0);
   }
   startQuarter(q) {
-    if (q > 0) this.sendAll({ t: 'q', q }); this.quarter = q; const ids = ARENAS.map(a=>a.id).filter(s=>!s.startsWith('mad')), id = this.tourConfig ? 'mad'+this.tourConfig.map : ids.includes(this.arenaPick) ? this.arenaPick : ids[q % ids.length], m = ARENAS.find((a) => a.id === id);
+    if (q > 0) this.sendAll({ t: 'q', q }); this.quarter = q; const ed = getEdition(); const ids = ed.isDemo ? ed.arenas.slice() : ARENAS.map(a=>a.id).filter(s=>!s.startsWith('mad')), id = this.tourConfig ? 'mad'+this.tourConfig.map : ids.includes(this.arenaPick) ? this.arenaPick : ids[q % ids.length], m = ARENAS.find((a) => a.id === id);
     this.state = 'load'; $('loadT').textContent = m.name; $('loadS').textContent = m.blurb || pick(['Inflating clowns', 'Sharpening whistles', 'Waxing the goose']); UI.show('load'); if (!this.input.touch&&!(this.tourConfig?.league?.mode>=254)) this.input.lock();
     setTimeout(() => {
       if (this.cast) { this.cast.forEach((c) => this.scene.remove(c.root)); this.cast = null; } this.clearAll(); this.zMood(false); this.setArena(id); this.buildPads(); this.tokBegin(); this.goal('');

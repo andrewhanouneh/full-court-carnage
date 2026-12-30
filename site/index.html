@@ -44,10 +44,45 @@ footer{background:var(--y);color:var(--k);padding:clamp(28px,4vw,56px) var(--g) 
 
 #whyworld{background:#2b0716;color:#fff3d1}#whyworld h2{color:#ffd02e}.arcade{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);margin-top:34px}.arcade figure{position:relative;margin:0;min-height:340px;overflow:hidden}.arcade img{position:absolute;width:100%;height:100%;object-fit:cover}.arcade figcaption{position:absolute;bottom:0;left:0;background:var(--r);color:white;padding:10px 18px;font-size:14px;font-weight:800}.dispatch{padding:clamp(20px,3vw,50px);display:flex;flex-direction:column;align-items:start;background:var(--y);color:var(--k);gap:14px}.dispatch strong{font-size:14px;letter-spacing:.06em;text-transform:uppercase;border-bottom:2px dashed;width:100%;padding-bottom:16px}.dispatch label{font-weight:900;font-size:clamp(23px,2.45vw,36px);line-height:1.15}.dispatch select{max-width:100%;width:100%;color:var(--k);background:var(--c);border:2px solid;padding:13px 9px;font:700 17px Archivo,Arial}.dispatch .btn{background:var(--k);color:var(--c);margin-top:auto}.wmLinks{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:24px;font-weight:800}.wmLinks a:hover{color:var(--y)}
 @media(max-width:760px){.arcade{grid-template-columns:1fr}.arcade figure{min-height:0;aspect-ratio:1.55}.arcade figcaption{font-size:12px;padding:6px 10px}.wmLinks{font-size:15px}}
-.station{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:28px;margin-top:32px;padding:28px 0;border-top:2px solid #884658}.station h3,.station label{display:block;font-size:20px;font-weight:900;margin:0 0 10px}.station a{display:block;color:#ffd02e;text-decoration:underline;font-weight:bold}.station p{font-size:16px;line-height:1.45}.station input,.station button{width:100%;min-width:0;font:inherit;padding:12px;border:0;margin-bottom:10px;color:#290618;background:#fff3d1}.station button{background:#ffd02e;font-weight:900;cursor:pointer}.station form{min-width:0}.station :focus-visible{outline:3px solid #4fffe3;outline-offset:3px}@media(max-width:800px){.station{grid-template-columns:1fr}}.metroPass{margin:24px 0 4px;border:2px solid #884658;padding:16px}.metroPass summary{color:#ffda50;font-size:21px;font-weight:900;cursor:pointer}.metroPass a{padding:7px 0}.metroPass input{box-sizing:border-box}.metroPass output{display:block;overflow-wrap:anywhere}</style></head><body>
-<nav><a class="wm" href="#top" aria-label="Whymania Productions, top of page"><svg viewBox="-1 -1 71 110" aria-hidden="true"><g transform="translate(0 0) scale(1)"><path fill="#ffd02e" d="M0 34.5A34.5 34.5 0 1 1 34.5 69H21V42H34.5A7.500 7.500 0 1 0 27 34.5z"/><circle cx="34.5" cy="91" r="16.5" fill="#e5123b"/></g></svg><svg viewBox="0 0 931 100" aria-hidden="true"><g fill="currentColor"><path transform="translate(0 0)" d="M0 0L30 0L43.0 60.0L71.2 0L92.8 0L121.0 60.0L134 0L164 0L135.6 100L110.4 100L82.0 50.0L53.6 100L28.4 100z"/><path transform="translate(171 0)" d="M0 0L30 0L30 36L78 36L78 0L108 0L108 100L78 100L78 64L30 64L30 100L0 100z"/><path transform="translate(286 0)" d="M0 0L34.2 0L59.0 40L83.8 0L118 0L74.0 64L74.0 100L44.0 100L44.0 64z"/><path transform="translate(411 0)" d="M0 0L31.5 0L63.0 46L94.5 0L126 0L126 100L96 100L96 46L63.0 92L30 46L30 100L0 100z"/><path transform="translate(544 0)" d="M45.4 0L70.6 0L116 100L73.0 100L58.0 58L43.0 100L0 100z"/><path transform="translate(667 0)" d="M0 0L29.4 0L74 54L74 0L104 0L104 100L74.6 100L30 46L30 100L0 100z"/><path transform="translate(778 0)" d="M0 0L30 0L30 100L0 100z"/><path transform="translate(815 0)" d="M45.4 0L70.6 0L116 100L73.0 100L58.0 58L43.0 100L0 100z"/></g></svg></a><a href="#whyworld" data-i18n="navWhy">WhyWorld</a><a href="#weapons" data-i18n="navWeapons">Weapons</a><a href="#next" data-i18n="navNext">What's next</a><a href="#press" data-i18n="navPress">Press</a><button id="langToggle" class="lang" type="button" aria-label="Switch language to Spanish">ES</button><a class="btn" href="play/index.html" data-i18n="navPlay">Play free</a></nav>
+.station{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:28px;margin-top:32px;padding:28px 0;border-top:2px solid #884658}.station h3,.station label{display:block;font-size:20px;font-weight:900;margin:0 0 10px}.station a{display:block;color:#ffd02e;text-decoration:underline;font-weight:bold}.station p{font-size:16px;line-height:1.45}.station input,.station button{width:100%;min-width:0;font:inherit;padding:12px;border:0;margin-bottom:10px;color:#290618;background:#fff3d1}.station button{background:#ffd02e;font-weight:900;cursor:pointer}.station form{min-width:0}.station :focus-visible{outline:3px solid #4fffe3;outline-offset:3px}@media(max-width:800px){.station{grid-template-columns:1fr}}.metroPass{margin:24px 0 4px;border:2px solid #884658;padding:16px}.metroPass summary{color:#ffda50;font-size:21px;font-weight:900;cursor:pointer}.metroPass a{padding:7px 0}.metroPass input{box-sizing:border-box}.metroPass output{display:block;overflow-wrap:anywhere}
+.edGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:32px}
+.edCard{background:#3d0d22;border:2px solid #884658;padding:22px;display:flex;flex-direction:column;gap:12px}
+.edCard h3{font-size:22px;color:var(--y)}
+.edCard p{font-size:16px;line-height:1.4}
+.edCard .btn{margin-top:auto;min-height:48px;padding:0 18px;font-size:16px;justify-content:center}
+.edTag{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4fffe3}
+.lbWrap{margin-top:32px;background:#3d0d22;border:2px solid #884658;padding:24px}
+.lbHead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+.lbHead h3{font-size:24px;color:var(--y)}
+.lbTable{width:100%;border-collapse:collapse;font-size:16px}
+.lbTable th,.lbTable td{padding:9px 10px;text-align:left;border-bottom:1px solid #88465866}
+.lbTable th{color:var(--y);font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+.lbTable td:last-child,.lbTable th:last-child{text-align:right}
+.lbStatus{font-size:16px;color:#fff3d1cc}
+.fbBand{margin-top:40px;padding-top:36px;border-top:2px solid #884658;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px clamp(24px,4vw,64px);align-items:start}
+.fbForm{display:grid;gap:14px;background:#3d0d22;padding:24px;border:2px solid #884658}
+.fbForm label{display:grid;gap:6px;font-weight:800;font-size:16px}
+.fbForm select,.fbForm input,.fbForm textarea{width:100%;font:inherit;font-size:16px;padding:12px;border:2px solid #884658;background:#fff3d1;color:#2b0716}
+.fbForm textarea{min-height:110px;resize:vertical}
+.fbTrap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.fbStatus{font-weight:700;min-height:24px;font-size:16px}
+@media(max-width:980px){.edGrid{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.fbBand{grid-template-columns:1fr}}
+@media(max-width:540px){.edGrid{grid-template-columns:1fr}}</style></head><body>
+<nav><a class="wm" href="#top" aria-label="Whymania Productions, top of page"><svg viewBox="-1 -1 71 110" aria-hidden="true"><g transform="translate(0 0) scale(1)"><path fill="#ffd02e" d="M0 34.5A34.5 34.5 0 1 1 34.5 69H21V42H34.5A7.500 7.500 0 1 0 27 34.5z"/><circle cx="34.5" cy="91" r="16.5" fill="#e5123b"/></g></svg><svg viewBox="0 0 931 100" aria-hidden="true"><g fill="currentColor"><path transform="translate(0 0)" d="M0 0L30 0L43.0 60.0L71.2 0L92.8 0L121.0 60.0L134 0L164 0L135.6 100L110.4 100L82.0 50.0L53.6 100L28.4 100z"/><path transform="translate(171 0)" d="M0 0L30 0L30 36L78 36L78 0L108 0L108 100L78 100L78 64L30 64L30 100L0 100z"/><path transform="translate(286 0)" d="M0 0L34.2 0L59.0 40L83.8 0L118 0L74.0 64L74.0 100L44.0 100L44.0 64z"/><path transform="translate(411 0)" d="M0 0L31.5 0L63.0 46L94.5 0L126 0L126 100L96 100L96 46L63.0 92L30 46L30 100L0 100z"/><path transform="translate(544 0)" d="M45.4 0L70.6 0L116 100L73.0 100L58.0 58L43.0 100L0 100z"/><path transform="translate(667 0)" d="M0 0L29.4 0L74 54L74 0L104 0L104 100L74.6 100L30 46L30 100L0 100z"/><path transform="translate(778 0)" d="M0 0L30 0L30 100L0 100z"/><path transform="translate(815 0)" d="M45.4 0L70.6 0L116 100L73.0 100L58.0 58L43.0 100L0 100z"/></g></svg></a><a href="#platforms" data-i18n="navEditions">Play</a><a href="#whyworld" data-i18n="navWhy">WhyWorld</a><a href="#weapons" data-i18n="navWeapons">Weapons</a><a href="#next" data-i18n="navNext">What's next</a><a href="#press" data-i18n="navPress">Press</a><button id="langToggle" class="lang" type="button" aria-label="Switch language to Spanish">ES</button><a class="btn" href="play/index.html" data-i18n="navPlay">Play free</a></nav>
 <header class="hero" id="top"><video id="hv" autoplay muted loop playsinline width="1280" height="720" poster="img/chicken.jpg" src="media/hero.mp4" aria-label="Clips of Full Court Carnage: a referee chicken, a school bus, a basketball bazooka"></video><button class="pause" id="pz">Pause footage</button>
-<div><h1><svg viewBox="0 -2 520 209" role="group" aria-label="Whymania"><g fill="currentColor"><path transform="translate(0 0)" d="M0 0L30 0L47.0 60.0L79.2 0L100.8 0L133.0 60.0L150 0L180 0L147.6 100L122.4 100L90.0 50.0L57.6 100L32.4 100z"/><path transform="translate(187 0)" d="M0 0L30 0L30 36L87 36L87 0L117 0L117 100L87 100L87 64L30 64L30 100L0 100z"/><path transform="translate(311 0)" d="M0 0L34.2 0L66.5 40L98.8 0L133 0L81.5 64L81.5 100L51.5 100L51.5 64z"/><path transform="translate(0 107)" d="M0 0L31.5 0L63.0 46L94.5 0L126 0L126 100L96 100L96 46L63.0 92L30 46L30 100L0 100z"/><path transform="translate(133 107)" d="M45.4 0L70.6 0L116 100L73.0 100L58.0 58L43.0 100L0 100z"/><path transform="translate(256 107)" d="M0 0L29.4 0L74 54L74 0L104 0L104 100L74.6 100L30 46L30 100L0 100z"/><path transform="translate(367 107)" d="M0 0L30 0L30 100L0 100z"/><path transform="translate(404 107)" d="M45.4 0L70.6 0L116 100L73.0 100L58.0 58L43.0 100L0 100z"/></g><g transform="translate(451 0) scale(1)"><path fill="currentColor" d="M0 34.5A34.5 34.5 0 1 1 34.5 69H21V42H34.5A7.500 7.500 0 1 0 27 34.5z"/><circle id="nose" tabindex="0" role="button" aria-label="Honk the nose" cx="34.5" cy="88" r="14.5" fill="#e5123b"/></g></svg></h1><div><p data-i18n="heroTag">We make games that make people ask why.</p><div class="row"><a class="btn" href="play/index.html" data-i18n="heroPlay">Play Full Court Carnage</a><a class="btn o" href="#whyworld" data-i18n="heroExplore">Explore the new events</a></div></div></div></header>
+<div><h1><svg viewBox="0 -2 520 209" role="group" aria-label="Whymania"><g fill="currentColor"><path transform="translate(0 0)" d="M0 0L30 0L47.0 60.0L79.2 0L100.8 0L133.0 60.0L150 0L180 0L147.6 100L122.4 100L90.0 50.0L57.6 100L32.4 100z"/><path transform="translate(187 0)" d="M0 0L30 0L30 36L87 36L87 0L117 0L117 100L87 100L87 64L30 64L30 100L0 100z"/><path transform="translate(311 0)" d="M0 0L34.2 0L66.5 40L98.8 0L133 0L81.5 64L81.5 100L51.5 100L51.5 64z"/><path transform="translate(0 107)" d="M0 0L31.5 0L63.0 46L94.5 0L126 0L126 100L96 100L96 46L63.0 92L30 46L30 100L0 100z"/><path transform="translate(133 107)" d="M45.4 0L70.6 0L116 100L73.0 100L58.0 58L43.0 100L0 100z"/><path transform="translate(256 107)" d="M0 0L29.4 0L74 54L74 0L104 0L104 100L74.6 100L30 46L30 100L0 100z"/><path transform="translate(367 107)" d="M0 0L30 0L30 100L0 100z"/><path transform="translate(404 107)" d="M45.4 0L70.6 0L116 100L73.0 100L58.0 58L43.0 100L0 100z"/></g><g transform="translate(451 0) scale(1)"><path fill="currentColor" d="M0 34.5A34.5 34.5 0 1 1 34.5 69H21V42H34.5A7.500 7.500 0 1 0 27 34.5z"/><circle id="nose" tabindex="0" role="button" aria-label="Honk the nose" cx="34.5" cy="88" r="14.5" fill="#e5123b"/></g></svg></h1><div><p data-i18n="heroTag">We make games that make people ask why.</p><div class="row"><a class="btn" href="play/index.html" data-i18n="heroPlay">Play Full Court Carnage</a><a class="btn o" href="demo/index.html" data-i18n="heroDemo">Try Retail Demo</a></div></div></div></header>
+<section class="band" id="platforms"><div class="in"><div class="lead"><h2 data-i18n="platTitle">Where to play</h2><p data-i18n="platLead">Jump straight into the browser right now, download a native desktop or mobile build, or preview the confetti-only retail demo.</p></div>
+<div class="edGrid">
+<article class="edCard"><span class="edTag" data-i18n="ed1tag">Live now • Free</span><h3 data-i18n="ed1t">Full Playtest (Web)</h3><p data-i18n="ed1p">All 17 courts, 22 Madness rules, WhyWorld, Everything Disaster, and 8-player online rooms in your browser.</p><a class="btn" href="play/index.html" data-i18n="ed1b">Play full game</a></article>
+<article class="edCard"><span class="edTag" data-i18n="ed2tag">Live now • Confetti</span><h3 data-i18n="ed2t">Retail Demo Preview</h3><p data-i18n="ed2p">No-gore slice with Clown School, Big Top, Canyon, Zombies, 5 rotating weekly WhyWorld events, and 4-player rooms.</p><a class="btn o" href="demo/index.html" data-i18n="ed2b">Launch demo</a></article>
+<article class="edCard"><span class="edTag" data-i18n="ed3tag">Pre-release builds</span><h3 data-i18n="ed3t">Desktop, Mobile &amp; Xbox Dev</h3><p data-i18n="ed3p">Download Windows, macOS, Linux, Android APK/AAB, standalone HTML, and Xbox Developer Mode packages.</p><a class="btn o" href="https://github.com/andrewhanouneh/full-court-carnage/releases/latest" data-i18n="ed3b">Get downloads</a></article>
+<article class="edCard"><span class="edTag" data-i18n="ed4tag">In development</span><h3 data-i18n="ed4t">Steam, PS5, Xbox &amp; Roblox</h3><p data-i18n="ed4p">Native Godot 4 console vertical slice and two confetti-safe Roblox Rojo projects are in the repository. No store dates yet.</p><a class="btn o" href="#feedback" data-i18n="ed4b">Send feedback</a></article>
+</div>
+<div class="lbWrap" id="leaderboard"><div class="lbHead"><h3 id="lbTitle" data-i18n="lbTitle">Weekly challenge leaderboard</h3><a href="play/index.html" data-i18n="lbPlay">Play this week's challenge</a></div>
+<p class="lbStatus" id="lbStatus" role="status" data-i18n="lbLoading">Loading scores...</p>
+<div style="overflow-x:auto"><table class="lbTable" id="lbTable" hidden><thead><tr><th data-i18n="lbRank">Rank</th><th data-i18n="lbPlayer">Player</th><th data-i18n="lbMode">Mode</th><th data-i18n="lbScore">Score</th></tr></thead><tbody id="lbBody"></tbody></table></div></div>
+</div></section>
 <section class="band" id="whyworld">
 <div class="in"><div class="lead"><h2 data-i18n="wwTitle">The Everything Disaster</h2><p data-i18n="wwLead">Start with a lawn mower and $50. Build a city with up to seven friends. When the neighborhood grows teeth, put wheels on your house and take it with you.</p></div>
 <div class="arcade"><figure><img loading="lazy" src="img/disaster.jpg" alt="Sir Quacksalot guards the heart of a space whale"><figcaption>Sir Quacksalot &nbsp; / &nbsp; Belly of a Space Whale</figcaption></figure>
@@ -172,8 +207,16 @@ menu.onchange=()=>{
 <div class="btr"><div id="bp"></div><div><img src="img/bigtop.jpg" alt="Prototype: hauling an elephant out of a circus ring" loading="lazy"><div class="tx"><div><h3>Big Top Repo</h3><p data-i18n="btrLead">The circus stopped paying. Take back the elephant, the cannon and the tent while the show is still going. Planned as co-op for 1 to 4 players.</p></div><a class="btn" href="bigtop/index.html" data-i18n="btrBtn">Play the rough version</a></div></div></div>
 <div class="slate" id="slate"></div></div></section>
 <section class="band red" id="studio"><div class="in"><h2 data-i18n="rulesTitle">House rules</h2><div class="rules"><div><h3 data-i18n="r1t">No mystery boxes for money</h3><p data-i18n="r1p">If we ever sell a hat, you will see the hat and the price first.</p></div><div><h3 data-i18n="r2t">Miss a day, lose nothing</h3><p data-i18n="r2p">The daily present waits for you. No streak to break, no guilt.</p></div><div><h3 data-i18n="r3t">Gore has an off switch</h3><p data-i18n="r3p">It is on the main menu. Off means confetti.</p></div></div></div></section>
-<section class="band" id="press"><div class="in"><h2 data-i18n="pressTitle">Press sheet</h2><div class="press"><dl><dt data-i18n="pStudio">Studio</dt><dd>Whymania Productions, independent</dd><dt data-i18n="pGame">Game</dt><dd data-i18n="pGameV">Full Court Carnage, first-person shooter and arcade basketball</dd><dt data-i18n="pNow">Playable now</dt><dd data-i18n="pNowV">Web browser, free, on desktop and phones</dd><dt data-i18n="pSoon">In the works</dt><dd data-i18n="pSoonV">Windows, Mac, Linux, Android, iPhone and Xbox builds. No store dates yet.</dd><dt data-i18n="pPlayers">Players</dt><dd data-i18n="pPlayersV">1 alone, up to 8 online</dd><dt data-i18n="pContent">Content</dt><dd data-i18n="pContentV">Cartoon violence, with blood and gore the player can turn off</dd><dt data-i18n="pStills">Stills</dt><dd><a href="img/chicken.jpg">Referee chicken</a>, <a href="img/bus.jpg">bus</a>, <a href="img/bazooka.jpg">bazooka</a>, <a href="img/clowns.jpg">clowns</a>, <a href="img/dunk.jpg">dunk</a>, <a href="img/duck.jpg">duck</a>, <a href="img/zombies.jpg">zombies</a></dd><dt data-i18n="pFeedback">Feedback</dt><dd><a href="https://github.com/andrewhanouneh/full-court-carnage/issues/new?title=Playtest+feedback" data-i18n="feedbackLink">Report a bug or playtest note</a></dd></dl>
-<div class="lg"><a href="brand/whymania-logo-yellow.svg"><img src="brand/whymania-logo-yellow.svg" alt="Whymania logo, yellow on dark"></a><a href="brand/whymania-logo-plum.svg"><img src="brand/whymania-logo-plum.svg" alt="Whymania logo, dark on light"></a><a href="brand/whymania-icon.svg"><img src="brand/whymania-icon.svg" alt="Whymania icon, dark"></a><a href="brand/whymania-icon-yellow.svg"><img src="brand/whymania-icon-yellow.svg" alt="Whymania icon, yellow"></a></div></div></div></section>
+<section class="band" id="press"><div class="in"><h2 data-i18n="pressTitle">Press sheet</h2><div class="press"><dl><dt data-i18n="pStudio">Studio</dt><dd>Whymania Productions, independent</dd><dt data-i18n="pGame">Game</dt><dd data-i18n="pGameV">Full Court Carnage, first-person shooter and arcade basketball</dd><dt data-i18n="pNow">Playable now</dt><dd data-i18n="pNowV">Web browser, free, on desktop and phones</dd><dt data-i18n="pSoon">In the works</dt><dd data-i18n="pSoonV">Windows, Mac, Linux, Android, iPhone, Steam, PlayStation 5, Xbox Series X|S, and Roblox. No store dates yet.</dd><dt data-i18n="pPlayers">Players</dt><dd data-i18n="pPlayersV">1 alone, up to 8 online</dd><dt data-i18n="pContent">Content</dt><dd data-i18n="pContentV">Cartoon violence, with blood and gore the player can turn off</dd><dt data-i18n="pStills">Stills</dt><dd><a href="img/chicken.jpg">Referee chicken</a>, <a href="img/bus.jpg">bus</a>, <a href="img/bazooka.jpg">bazooka</a>, <a href="img/clowns.jpg">clowns</a>, <a href="img/dunk.jpg">dunk</a>, <a href="img/duck.jpg">duck</a>, <a href="img/zombies.jpg">zombies</a></dd><dt data-i18n="pFeedback">Feedback</dt><dd><a href="#feedback" data-i18n="feedbackLink">Send playtest feedback below</a></dd></dl>
+<div class="lg"><a href="brand/whymania-logo-yellow.svg"><img src="brand/whymania-logo-yellow.svg" alt="Whymania logo, yellow on dark"></a><a href="brand/whymania-logo-plum.svg"><img src="brand/whymania-logo-plum.svg" alt="Whymania logo, dark on light"></a><a href="brand/whymania-icon.svg"><img src="brand/whymania-icon.svg" alt="Whymania icon, dark"></a><a href="brand/whymania-icon-yellow.svg"><img src="brand/whymania-icon-yellow.svg" alt="Whymania icon, yellow"></a></div></div>
+<div class="fbBand" id="feedback"><div><h3 style="font-size:clamp(26px,3vw,40px);color:var(--y);margin-bottom:12px" data-i18n="fbTitle">Playtest feedback</h3><p data-i18n="fbLead">Found a bug, a funny bounce, or a feature you want on Steam, PlayStation, Xbox, or Roblox? Send a note directly to the studio without needing a GitHub account.</p><p style="margin-top:14px;font-size:15px"><a href="https://github.com/andrewhanouneh/full-court-carnage/issues/new?title=Playtest+feedback" data-i18n="fbGithub">Or open an issue on GitHub</a></p></div>
+<form class="fbForm" id="fbForm" novalidate><label><span data-i18n="fbCat">Topic</span><select id="fbCat" name="category"><option value="bug" data-i18n="fbOptBug">Bug report</option><option value="balance" data-i18n="fbOptBal">Gameplay and balance</option><option value="idea" data-i18n="fbOptIdea">New idea</option><option value="console" data-i18n="fbOptCon">Controller or console</option><option value="other" data-i18n="fbOptOth">Other</option></select></label>
+<label><span data-i18n="fbMsg">What happened?</span><textarea id="fbMsg" name="message" required minlength="5" maxlength="2000" placeholder="Tell us what you saw, which court, and what device you used."></textarea></label>
+<label><span data-i18n="fbContact">Contact (optional)</span><input id="fbContact" name="contact" maxlength="120" placeholder="Handle or email if you want a reply"></label>
+<div class="fbTrap" aria-hidden="true"><label>Leave empty<input id="fbWeb" name="website" tabindex="-1" autocomplete="off"></label></div>
+<button type="submit" class="btn" id="fbSubmit" data-i18n="fbSend">Send feedback</button>
+<p class="fbStatus" id="fbStatus" role="status" aria-live="polite"></p></form></div>
+</div></section>
 <footer><svg viewBox="0 0 931 100" aria-hidden="true"><g fill="currentColor"><path transform="translate(0 0)" d="M0 0L30 0L43.0 60.0L71.2 0L92.8 0L121.0 60.0L134 0L164 0L135.6 100L110.4 100L82.0 50.0L53.6 100L28.4 100z"/><path transform="translate(171 0)" d="M0 0L30 0L30 36L78 36L78 0L108 0L108 100L78 100L78 64L30 64L30 100L0 100z"/><path transform="translate(286 0)" d="M0 0L34.2 0L59.0 40L83.8 0L118 0L74.0 64L74.0 100L44.0 100L44.0 64z"/><path transform="translate(411 0)" d="M0 0L31.5 0L63.0 46L94.5 0L126 0L126 100L96 100L96 46L63.0 92L30 46L30 100L0 100z"/><path transform="translate(544 0)" d="M45.4 0L70.6 0L116 100L73.0 100L58.0 58L43.0 100L0 100z"/><path transform="translate(667 0)" d="M0 0L29.4 0L74 54L74 0L104 0L104 100L74.6 100L30 46L30 100L0 100z"/><path transform="translate(778 0)" d="M0 0L30 0L30 100L0 100z"/><path transform="translate(815 0)" d="M45.4 0L70.6 0L116 100L73.0 100L58.0 58L43.0 100L0 100z"/></g></svg><div><span>© 2026 Whymania Productions</span><a href="https://github.com/andrewhanouneh/full-court-carnage/issues/new?title=Playtest+feedback" data-i18n="footerFeedback">Playtest feedback</a><a href="https://github.com/andrewhanouneh/full-court-carnage" data-i18n="footerSrc">Source on GitHub</a><a href="play/index.html" data-i18n="navPlay">Play free</a></div></footer>
 <script>{
 const $=i=>document.getElementById(i),still=matchMedia('(prefers-reduced-motion:reduce)').matches,hv=$('hv'),pz=$('pz'),wv=$('wv');
@@ -203,9 +246,16 @@ const A=[
 $('bp').innerHTML=PW(A.find(a=>a[0]==='Big Top Repo')[3]).replace('<svg ','<svg preserveAspectRatio="xMidYMid slice" ');
 $('slate').innerHTML=A.filter(a=>a[0]!=='Big Top Repo').map(a=>`<article>${PW(a[3])}<h3>${a[0]}</h3><small>${a[1]}</small><p>${a[2]}</p></article>`).join('');
 const ES={
-  navWhy:'WhyWorld',navWeapons:'Armas',navNext:'Lo que sigue',navPress:'Prensa',navPlay:'Jugar gratis',
+  navEditions:'Jugar',navWhy:'WhyWorld',navWeapons:'Armas',navNext:'Lo que sigue',navPress:'Prensa',navPlay:'Jugar gratis',
   heroTag:'Hacemos juegos que hacen que la gente pregunte por qué.',
-  heroPlay:'Jugar Full Court Carnage',heroExplore:'Explorar eventos',
+  heroPlay:'Jugar Full Court Carnage',heroDemo:'Probar demo',heroExplore:'Explorar eventos',
+  platTitle:'Dónde jugar',platLead:'Juega ahora mismo en el navegador, descarga la versión de escritorio o móvil, o prueba la demo de solo confeti.',
+  ed1tag:'Disponible • Gratis',ed1t:'Prueba completa (Web)',ed1p:'Las 17 canchas, 22 reglas Madness, WhyWorld, Everything Disaster y salas en línea de 8 jugadores.',ed1b:'Jugar versión completa',
+  ed2tag:'Disponible • Confeti',ed2t:'Demo oficial',ed2p:'Versión sin sangre con Clown School, Big Top, Canyon, Zombies, 5 eventos semanales de WhyWorld y salas de 4 jugadores.',ed2b:'Abrir demo',
+  ed3tag:'Compilaciones previas',ed3t:'PC, Móvil y Xbox Dev',ed3p:'Descarga paquetes para Windows, macOS, Linux, Android APK/AAB, HTML local y modo desarrollador de Xbox.',ed3b:'Ver descargas',
+  ed4tag:'En desarrollo',ed4t:'Steam, PS5, Xbox y Roblox',ed4p:'Un prototipo nativo de Godot 4 para consolas y dos proyectos Roblox con Rojo ya están listos. Aún sin fechas de tienda.',ed4b:'Enviar comentarios',
+  lbTitle:'Tabla semanal de retos',lbPlay:'Jugar el reto de la semana',lbLoading:'Cargando puntuaciones...',lbRank:'Puesto',lbPlayer:'Jugador',lbMode:'Modo',lbScore:'Puntos',
+  lbEmpty:'Aún no hay puntuaciones esta semana. ¡Sé el primero en entrar en la tabla!',lbError:'La tabla no responde ahora mismo. Puedes seguir jugando normalmente.',
   wwTitle:'The Everything Disaster',
   wwLead:'Empieza con una podadora y $50. Construye una ciudad con hasta siete amigos. Cuando al vecindario le salgan dientes, ponle ruedas a tu casa y llévatela.',
   wwPick:'Elige un evento',moreEvents:'Más eventos destacados (34)',
@@ -228,20 +278,82 @@ const ES={
   r3t:'La violencia tiene interruptor',r3p:'Está en el menú principal. Apagado significa confeti.',
   pressTitle:'Hoja de prensa',pStudio:'Estudio',pGame:'Juego',pGameV:'Full Court Carnage, shooter en primera persona y baloncesto arcade',
   pNow:'Jugable ahora',pNowV:'En navegador, gratis, en computadora y teléfonos',
-  pSoon:'En desarrollo',pSoonV:'Compilaciones para Windows, Mac, Linux, Android, iPhone y Xbox. Sin fechas de tienda aún.',
+  pSoon:'En desarrollo',pSoonV:'Windows, Mac, Linux, Android, iPhone, Steam, PlayStation 5, Xbox Series X|S y Roblox. Sin fechas de tienda aún.',
   pPlayers:'Jugadores',pPlayersV:'1 solo, hasta 8 en línea',
   pContent:'Contenido',pContentV:'Violencia de caricatura, con sangre y efectos que el jugador puede desactivar',
-  pStills:'Capturas',pFeedback:'Comentarios',feedbackLink:'Reportar un error o dejar comentarios',
+  pStills:'Capturas',pFeedback:'Comentarios',feedbackLink:'Enviar comentarios abajo',
+  fbTitle:'Comentarios de prueba',fbLead:'¿Encontraste un error o quieres sugerir algo para Steam, PlayStation, Xbox o Roblox? Envía un mensaje directo sin cuenta de GitHub.',
+  fbGithub:'O abre un issue en GitHub',fbCat:'Tema',fbOptBug:'Reporte de error',fbOptBal:'Jugabilidad y balance',fbOptIdea:'Nueva idea',fbOptCon:'Control o consola',fbOptOth:'Otro',
+  fbMsg:'¿Qué pasó?',fbContact:'Contacto (opcional)',fbSend:'Enviar comentarios',
+  fbSending:'Enviando...',fbDone:'¡Gracias! Recibimos tu nota.',fbShort:'Escribe al menos 5 caracteres.',fbErr:'No se pudo enviar ahora. Intenta de nuevo en un momento.',
   footerFeedback:'Comentarios de prueba',footerSrc:'Código en GitHub'
 };
-const EN={};document.querySelectorAll('[data-i18n]').forEach(el=>EN[el.dataset.i18n]=el.textContent);
+const EN={lbEmpty:'No scores yet this week. Be the first on the board!',lbError:'Leaderboard is unavailable right now. You can still play normally.',fbSending:'Sending...',fbDone:'Thanks! Your note was received.',fbShort:'Please write at least 5 characters.',fbErr:'Could not send right now. Please try again shortly.'};
+document.querySelectorAll('[data-i18n]').forEach(el=>EN[el.dataset.i18n]=el.textContent);
+const API_BASE='https://api.whymania.com';
+const tr=k=>document.documentElement.lang==='es'?(ES[k]||EN[k]||k):(EN[k]||k);
 const langBtn=$('langToggle');
 const setLang=l=>{
   const es=l==='es';document.documentElement.lang=es?'es':'en';
   document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n;el.textContent=es?(ES[k]||EN[k]):EN[k]});
+  $('fbMsg').placeholder=es?'Cuéntanos qué viste, en qué cancha y desde qué dispositivo.':'Tell us what you saw, which court, and what device you used.';
+  $('fbContact').placeholder=es?'Usuario o correo si deseas respuesta':'Handle or email if you want a reply';
   langBtn.textContent=es?'EN':'ES';langBtn.setAttribute('aria-label',es?'Switch language to English':'Switch language to Spanish');
   try{localStorage.setItem('whymania-lang',es?'es':'en')}catch{}
 };
 langBtn.onclick=()=>setLang(document.documentElement.lang==='es'?'en':'es');
 try{if(localStorage.getItem('whymania-lang')==='es')setLang('es')}catch{}
+
+// Live Weekly Challenge Leaderboard
+const loadBoard=async()=>{
+  const st=$('lbStatus'),tb=$('lbTable'),bd=$('lbBody');
+  try{
+    const res=await fetch(API_BASE+'/api/leaderboard');
+    if(!res.ok)throw new Error('http');
+    const data=await res.json();
+    const list=Array.isArray(data?.entries)?data.entries.slice(0,10):[];
+    if(!list.length){st.hidden=false;tb.hidden=true;st.textContent=tr('lbEmpty');return}
+    bd.replaceChildren(...list.map(row=>{
+      const trEl=document.createElement('tr');
+      for(const val of ['#'+row.rank,row.name,row.mode,String(row.score)]){
+        const td=document.createElement('td');td.textContent=val;trEl.append(td);
+      }
+      return trEl;
+    }));
+    st.hidden=true;tb.hidden=false;
+  }catch{
+    st.hidden=false;tb.hidden=true;st.textContent=tr('lbError');
+  }
+};
+loadBoard();
+
+// In-Page Playtest Feedback Form
+$('fbForm').onsubmit=async e=>{
+  e.preventDefault();
+  const msg=$('fbMsg').value.trim(),st=$('fbStatus'),btn=$('fbSubmit');
+  if(msg.length<5){st.textContent=tr('fbShort');st.style.color='#ffd02e';$('fbMsg').focus();return}
+  btn.disabled=true;st.textContent=tr('fbSending');st.style.color='#fff3d1';
+  try{
+    const res=await fetch(API_BASE+'/api/feedback',{
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body:JSON.stringify({
+        category:$('fbCat').value,
+        message:msg,
+        contact:$('fbContact').value.trim(),
+        website:$('fbWeb').value,
+        page:location.pathname,
+        lang:document.documentElement.lang==='es'?'es':'en'
+      })
+    });
+    const data=await res.json().catch(()=>null);
+    if(!res.ok||!data?.ok)throw new Error(data?.error||'fail');
+    st.textContent=tr('fbDone');st.style.color='#4fffe3';
+    $('fbForm').reset();
+  }catch{
+    st.textContent=tr('fbErr');st.style.color='#ff8fa8';
+  }finally{
+    btn.disabled=false;
+  }
+};
 }</script></body></html>

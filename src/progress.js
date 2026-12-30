@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { ITEMS, BY_ID, DEFAULTS, SLOTS, SKINS, ballMap, paintGun, tracerColor } from './cosmetics.js';
 import { CAMPAIGNS, BADGES, TIERS, DAILY, WEEKLY, SEASON, STAT, stepXp, stepHonks, levelHonks, levelNeed, icon } from './progdata.js';
 import { Hub } from './proghub.js';
+import { initBilling } from './billing/index.js';
 
 /**
  * Real-money store. Nothing is sold unless a provider is plugged in: while provider is null the game shows no prices in money and no buy buttons for money at all.
@@ -31,9 +32,10 @@ import { Hub } from './proghub.js';
  */
 export const Billing = {
   provider: null,
+  init() { if (!this.provider) this.provider = initBilling(); return this.provider; },
   async products() { try { return (await this.provider?.products()) || []; } catch { return []; } },
   async purchase(id) { try { return (await this.provider?.purchase(id)) || { ok: false, items: [] }; } catch { return { ok: false, items: [] }; } },
-  async restore() { try { return (await this.provider?.restore())?.items || []; } catch { return []; } },
+  async restore(code) { try { return (await this.provider?.restore(code)) || { ok: false, items: [], message: '' }; } catch { return { ok: false, items: [], message: '' }; } },
 };
 
 const MAXL = 100, fin = (v, d = 0, hi = 1e9) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(0, v)) : d), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), arr = (v) => (Array.isArray(v) ? v : []);
@@ -45,11 +47,17 @@ export function pickBy(key, list, n, same = (x) => x) { let s = 2166136261; for 
 
 export class Progress {
   constructor(game) {
-    this.g = game; this.paid = new Set(); this.dirty = false; this.lastSave = 0; this.q = []; this.load(); this.reset(); this.hub = new Hub(this); this.refresh();
+    this.g = game; this.paid = new Set(); this.dirty = false; this.lastSave = 0; this.q = []; Billing.init(); this.load(); this.reset(); this.hub = new Hub(this); this.refresh();
     addEventListener('pagehide', () => this.flush()); document.addEventListener('visibilitychange', () => document.hidden && this.flush());
     this.restorePaid();
   }
-  async restorePaid() { for (const id of await Billing.restore()) if (typeof id === 'string' && Object.hasOwn(BY_ID, id)) this.paid.add(id); if (this.paid.size) this.apply(); }
+  async restorePaid(code) {
+    const res = await Billing.restore(code);
+    const list = Array.isArray(res) ? res : (res?.items || []);
+    for (const id of list) if (typeof id === 'string' && Object.hasOwn(BY_ID, id)) this.paid.add(id);
+    if (this.paid.size) this.apply();
+    return Array.isArray(res) ? { ok: list.length > 0, items: list, message: '' } : res;
+  }
 
   // ---------- save ----------
   load() {

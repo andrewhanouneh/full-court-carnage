@@ -7,6 +7,7 @@ import { cabinet } from './cabinet.js';
 import { $, UI } from './ui.js';
 import { games, venues, gear, bosses, powers } from './tour.js';
 import { Madness } from './madness.js';
+import { getEdition, isSeriesAllowed, showUpgradeModal } from './edition.js';
 
 export function settings(cfg) {
   if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return null;
@@ -144,15 +145,25 @@ export function setup(g) {
     tab(!!g.tourConfig?.league);dialog.showModal();
   }
   $('mdRate').value = 2;
-  $('mdOpen').onclick = () => open(false);
-  $('leagueOpen').onclick=()=>{open(false);tab(true)};
-  const launch=r=>{open(false);tab(true);tab.select(r)};g.browseSeries=launch;
-  $('worldOpen').onclick=()=>launch(17)
-  $('edOpen').onclick=()=>launch(254)
-  const key=new URLSearchParams(location.search).get('series')
-  if(key&&/^\d+$/.test(key)&&modes[+key]){
-    const ready=()=>{if(g.state==='menu'){launch(+key);const design=new URLSearchParams(location.search).get('design');if(+key===62&&design){$('blueprintCode').value=design.slice(0,50);$('readCode').click()}}else if(g.state!=='play')setTimeout(ready,150)}
-    setTimeout(ready,200)
+  $('mdOpen').onclick = () => (getEdition().isDemo ? showUpgradeModal('Absolute Madness') : open(false));
+  $('leagueOpen').onclick = () => { if (getEdition().isDemo) return showUpgradeModal('Apocalypse League'); open(false); tab(true); };
+  const launch = (r) => { if (getEdition().isDemo && !isSeriesAllowed(r)) return showUpgradeModal('This WhyWorld Event'); open(false); tab(true); tab.select(r); }; g.browseSeries = launch;
+  $('worldOpen').onclick = () => launch(getEdition().isDemo ? getEdition().spotlight[0] : 17);
+  $('edOpen').onclick = () => (getEdition().isDemo ? showUpgradeModal('Infinity War') : launch(254));
+  const key = new URLSearchParams(location.search).get('series');
+  if (key && /^\d+$/.test(key) && modes[+key]) {
+    const ready = () => {
+      if (g.state === 'menu') {
+        if (getEdition().isDemo && !isSeriesAllowed(+key)) {
+          showUpgradeModal('This WhyWorld Event');
+          return;
+        }
+        launch(+key);
+        const design = new URLSearchParams(location.search).get('design');
+        if (+key === 62 && design) { $('blueprintCode').value = design.slice(0, 50); $('readCode').click(); }
+      } else if (g.state !== 'play') setTimeout(ready, 150);
+    };
+    setTimeout(ready, 200);
   }
   $('mdRoom').onclick = () => open(true);
   $('mdClear').onclick = () => {

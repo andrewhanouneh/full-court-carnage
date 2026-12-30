@@ -6,6 +6,7 @@ import { HOOPS } from './ball.js';
 import { UI, $ } from './ui.js';
 import { realize } from './real.js';
 import { P, merge, C, T, S, clamp, damp, rnd, pick, canvasTex } from './util.js';
+import { getEdition, isModeAllowed } from './edition.js';
 const V3 = THREE.Vector3, BLOOD = ['#7d0508', '#a3090d', '#5c0306', '#b8141a'].map((x) => new THREE.Color(x)), CUSTARD = ['#ffd84a', '#ffe88a', '#f2b92a'].map((x) => new THREE.Color(x));
 
 export const POWER = {
@@ -179,8 +180,9 @@ export const Arcade = {
     return { v, best, title: A.title ? A.title(this, v, best) : best ? 'New best' : 'Not bad', line: A.line ? A.line(this, v) : `${A.name}: ${v} ${A.unit}${best ? '.' : `. Your best is ${old}.`}`, unit: A.unit };
   },
   openModes() {
+    const demo = getEdition().isDemo;
     const best = (id) => { const v = this.save.arc?.[id]; return v ? `Best: ${v} ${ARC[id].unit}` : 'Not played yet'; }, L = [['match', 'Main Match', 'Four quarters, four courts, one boss. Starts easy. Does not stay easy.', this.save.best ? `Best: ${this.save.best} points` : 'Start here'], ['zombies', 'Zombies', 'They got back up. Survive as many rounds as you can.', this.save.zbest ? `Best: round ${this.save.zbest}` : 'Not played yet'], ...Object.keys(ARC).map((k) => [k, ARC[k].name, ARC[k].desc, k === 'school' ? (this.save.schooled ? 'Graduated' : '+100 tokens') : best(k)])]; L.unshift(L.splice(2, 1)[0]); L.unshift(this.wkCard());
-    $('mdGrid').innerHTML = L.map(([k, n, d, b]) => `<button class="card" data-mode="${k}"><b>${n}</b><span>${d}</span><em>${b}</em></button>`).join(''); UI.show('modes');
+    $('mdGrid').innerHTML = L.map(([k, n, d, b]) => { const locked = demo && !isModeAllowed(k); return `<button class="card${locked ? ' lock' : ''}" data-mode="${k}"${locked ? ' data-locked="1"' : ''}><b>${n}</b><span>${d}</span><em>${locked ? 'Full Edition' : b}</em></button>`; }).join(''); UI.show('modes');
   },
 
   // ---------- gore ----------

@@ -2,9 +2,17 @@ export const TRACK_TITLES = ['Moon in My Cart', 'Forklift Two-Step'];
 
 const pending = new Map();
 
+function audioBase() {
+  const raw = String(globalThis.FCC_AUDIO_BASE || './audio').trim().replace(/\/+$/, '');
+  if (!raw || /^(https?:|data:|blob:|\/\/)/i.test(raw) || raw.includes('..') || !/^\.?\/?[a-z0-9._/-]+$/i.test(raw)) {
+    return './audio';
+  }
+  return raw;
+}
+
 function loadPack(name) {
   if (!pending.has(name)) {
-    const p = fetch(`./audio/${name}.json`)
+    const p = fetch(`${audioBase()}/${name}.json`)
       .then((res) => (res.ok ? res.json() : null))
       .catch(() => null)
       .then((data) => {
