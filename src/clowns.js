@@ -225,6 +225,15 @@ export class Clown {
   }
   update(dt, t) {
     const g = this.g, c = this.c; if (this.net) return this.puppet(dt, t); const pl = g.target(this); this.gunHit(); this.pin -= dt; if (c.p.barrel && this.wall <= 0 && c.p.barrel.visible) { c.p.barrel.visible = false; g.fx.burst(this.pos.clone().setY(0.9), 26, { colors: WOOD, speed: 5, up: 3, life: 1, size: 1 }); } this.flash = Math.max(0, this.flash - dt * 7); c.mat.emissive.setRGB(this.flash, this.flash * 0.9, this.flash * 0.8);
+    this.flinch = Math.max(0, (this.flinch || 0) - dt * 8);
+    if (c.p.torso) { const f = this.flinch; c.p.torso.scale.set(1 + f * 0.14, 1 - f * 0.12, 1 + f * 0.14); }
+    if (this.type === 'boss' && !this.hero && !this.undead) {
+      this.bossPhase ||= 1;
+      if (this.bossPhase < 2 && this.hp <= this.max * 0.6) { this.bossPhase = 2; this.hawk = true; this.speed *= 1.15; g.bossPhaseShift?.(2); }
+      if (this.bossPhase < 3 && this.hp <= this.max * 0.25) { this.bossPhase = 3; this.speed *= 1.18; g.bossPhaseShift?.(3); }
+      if (this.bossPhase >= 3) c.mat.emissive.r = Math.max(c.mat.emissive.r, 0.28 + Math.sin(t * 10) * 0.14);
+    }
+    if (c.p.bombs) { const bs = this.atk > 0.05 ? 1 + Math.sin(t * 28) * 0.25 : 1; for (const b of c.p.bombs) b.scale.setScalar(bs); }
     this.big = damp(this.big, g.mod === 'bighead' ? 2.4 : 1, 6, dt); c.p.head.scale.setScalar(this.big);
     const sc = damp(c.root.scale.x, c.scale * (g.mod === 'tiny' && this.type !== 'boss' ? 0.55 : 1), 6, dt); c.root.scale.setScalar(sc);
     if (this.rise > 0) { this.rise -= dt; this.pos.y = -1.9 * Math.max(0, this.rise) * c.scale; if (this.rise > 0.9) g.fx.burst(this.pos.clone().setY(0.05), 3, { colors: DIRT, speed: 2, up: 2.5, life: 0.7, size: 0.8 }); poseClown(c, { t, undead: true, speed: 0.3 }, dt); if (this.rise <= 0) this.pos.y = 0; return; }
@@ -261,7 +270,7 @@ export class Clown {
     if (carrying && Math.hypot(this.pos.x, this.pos.z - 13.2) < 1.5) g.clownDunk(this);
     if (barrel) { /* roll() has it */ } else if (this.atk > 0) {
       const was = this.atk; this.atk += dt / (this.type === 'boss' ? 0.95 : this.type === 'brute' ? 0.85 : 0.55);
-      if (was < 0.78 && this.atk >= 0.78) this.strike(pd, pl); if (this.atk >= 1) { this.atk = 0; this.cd = (this.type === 'juggler' || this.type === 'floaty' ? rnd(1.8, 3) : rnd(0.7, 1.3)) / g.diff.speed / (this.type === 'boss' ? 1 : g.ramp('speed')); }
+      if (was < 0.78 && this.atk >= 0.78) this.strike(pd, pl); if (this.atk >= 1) { this.atk = 0; this.cd = (this.type === 'juggler' || this.type === 'floaty' ? rnd(1.8, 3) : rnd(0.7, 1.3)) / g.diff.speed / (this.type === 'boss' ? (this.bossPhase >= 3 ? 1.28 : 1) : g.ramp('speed')); }
     } else if (this.cd <= 0 && !carrying && pl.hp > 0) {
       if (this.type === 'boss') this.bossThink(pd); else if (!this.gold && pd < this.d.range && g.time > g.grace && g.maySwing()) { this.atk = 0.01; if (Math.random() < 0.3) g.sfxAt('laugh', this.pos, 0.5); }
     }

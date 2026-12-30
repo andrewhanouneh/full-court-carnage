@@ -24,6 +24,11 @@ export const LINES = {
   split: ['Chip: That was two clowns in one coat!', 'Barb: I knew it. Nobody that tall orders that much juice.', 'Chip: The coat has filed for separation!'],
   steal: ['Chip: Picked his pocket! Which was full of scarves!'],
   buzzer: ['Chip: That is the buzzer! Hydrate, reload, stretch the hamstrings!', 'Barb: Quarter over. Please return your trays and your limbs.'],
+  clownBucket: ['Chip: CLOWN BUCKET! Three points and a formal apology to the net!', 'Barb: Nothing but clown. Best basket of the night.'],
+  shove: ['Chip: STIFF ARM! Creating space in the paint!', 'Barb: That violates six rules and improves the game.'],
+  buzzerBeater: ['Chip: AT THE BUZZER! IT COUNTS! CALL THE MAYOR!', 'Barb: Unreal. Giggles just aged forty years.'],
+  clutch: ['Chip: CLUTCH TIME! Final fifteen seconds, every bucket counts double!', 'Barb: Lights down, pressure up. Do not brick now.'],
+  laneClear: ['Chip: Shot out of the sky! The lane is wide open!', 'Barb: Nice skeet shooting. Now go dunk something.'],
 };
 export const MODS = [
   { id: 'bighead', name: 'BIG HEAD TIME', sub: 'Their noggins have been inflated' },

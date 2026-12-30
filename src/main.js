@@ -33,6 +33,8 @@ import { Modes } from './modes.js';
 import { Progress } from './progress.js';
 import { getEdition, isNoGore, isArenaAllowed, isEggAllowed, showUpgradeModal } from './edition.js';
 import { pingPlay } from './billing/api.js';
+import { STORY_SLIDES, QUARTER_STORIES, bubbeTalk, HOUSE_RULES, draftHouseRules, BOSS_PHASES, portraitFor } from './story.js';
+import { CourtJuice, addStoryProps } from './polish.js';
 import { LINES, MODS, SHOP, DIFF, STREAKS } from './lines.js';
 import { P, merge, S, C, B, K, T, Cap, clamp, lerp, damp, rnd, pick, angDiff, raySphere } from './util.js';
 
@@ -43,15 +45,16 @@ const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
 const BLOOD = ['#a80a10', '#7c0409', '#c4121a'].map((c) => new THREE.Color(c));
 
 const Grade = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, hurt: { value: 0 }, slow: { value: 0 }, fire: { value: 0 }, ab: { value: 0 }, real: { value: 1 }, dead: { value: 0 }, gold: { value: 0 }, rush: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, hurt: { value: 0 }, slow: { value: 0 }, fire: { value: 0 }, ab: { value: 0 }, real: { value: 1 }, dead: { value: 0 }, gold: { value: 0 }, rush: { value: 0 }, clutch: { value: 0 } },
   vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse;uniform float time,hurt,slow,fire,ab,real,dead,gold,rush;varying vec2 v;
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float time,hurt,slow,fire,ab,real,dead,gold,rush,clutch;varying vec2 v;
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
   void main(){vec2 d=v-.5;float r=dot(d,d);vec2 o=d*r*(.012+ab*.09);vec3 c=vec3(texture2D(tDiffuse,v+o).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v-o).b);if(rush>.01){vec3 q=c;for(int i=1;i<6;i++)q+=texture2D(tDiffuse,v-d*float(i)*.028*rush*smoothstep(.02,.3,r)).rgb;c=q/6.;}
-  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,mix(1.12,.86,real)-slow*.55);c=mix(c,c*mix(vec3(.80,.90,1.),vec3(1.06,1.,.93),smoothstep(0.,.55,l))*mix(.72,1.04,smoothstep(0.,.42,l)),real);c=mix(c,c*vec3(.75,.95,1.3),slow*.6);
-  c*=1.-smoothstep(.16,.78,r)*(.62+hurt*.3);c=mix(c,vec3(.75,.02,.05),hurt*smoothstep(.1,.55,r)*.75);
+  float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,mix(1.14,.98,real)-slow*.5);c=mix(c,c*mix(vec3(.86,.93,1.02),vec3(1.06,1.01,.94),smoothstep(0.,.55,l))*mix(.80,1.05,smoothstep(0.,.42,l)),real);c=mix(c,c*vec3(.75,.95,1.3),slow*.6);
+  c*=1.-smoothstep(.18,.82,r)*(.38+hurt*.38+clutch*.28);c=mix(c,vec3(.75,.02,.05),hurt*smoothstep(.1,.55,r)*.75);
   float f=smoothstep(.12,.5,r)*(.6+.4*sin(time*11.+v.x*22.)*sin(time*7.+v.y*17.));c+=vec3(1.,.32,.03)*f*fire*.55;
-  c=mix(c,mix(vec3(l),c,.62)*vec3(.84,1.05,.80)*mix(.8,1.08,smoothstep(0.,.4,l)),dead);c*=1.-dead*smoothstep(.1,.5,r)*.55;c+=(h(v+fract(time))-.5)*mix(.022,.035,real);c=mix(c,c*vec3(1.16,1.,.62)+vec3(.10,.062,.0)*smoothstep(.05,.5,r)*(.7+.3*sin(time*5.)),gold);gl_FragColor=vec4(max(c,0.),1.);}`,
+  c+=vec3(.95,.28,.08)*clutch*smoothstep(.16,.55,r)*(.14+.08*sin(time*9.));
+  c=mix(c,mix(vec3(l),c,.62)*vec3(.84,1.05,.80)*mix(.8,1.08,smoothstep(0.,.4,l)),dead);c*=1.-dead*smoothstep(.1,.5,r)*.55;c+=(h(v+fract(time))-.5)*mix(.02,.028,real);c=mix(c,c*vec3(1.16,1.,.62)+vec3(.10,.062,.0)*smoothstep(.05,.5,r)*(.7+.3*sin(time*5.)),gold);gl_FragColor=vec4(max(c,0.),1.);}`,
 };
 
 /** Things that fall from the sky. All dangerous, all stupid. */
@@ -75,14 +78,15 @@ class Game {
     this.canvas = $('c');
     this.r = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
     setLook(this.save.look !== 'cartoon', this.quality);
-    this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 0.98; this.r.shadowMap.enabled = this.quality !== 'low'; this.r.shadowMap.type = THREE.PCFShadowMap;
-    this.scene = new THREE.Scene(); const pm = new THREE.PMREMGenerator(this.r); this.scene.environment = this.roomEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.14;
+    this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.05; this.r.shadowMap.enabled = this.quality !== 'low'; this.r.shadowMap.type = THREE.PCFShadowMap;
+    this.scene = new THREE.Scene(); const pm = new THREE.PMREMGenerator(this.r); this.scene.environment = this.roomEnv = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.26;
     this.cam = new THREE.PerspectiveCamera(this.save.fov, 1, 0.03, 900); this.cam.rotation.order = 'YXZ'; this.scene.add(this.cam);
     const rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, samples: this.quality === 'high' ? 4 : this.quality === 'med' ? 2 : 0 });
     this.comp = new EffectComposer(this.r, rt); this.rp = new RenderPass(this.scene, this.cam); this.bloom = new UnrealBloomPass(new THREE.Vector2(8, 8), 0.42, 0.5, 1.0); this.grade = new ShaderPass(Grade);
     this.comp.addPass(this.rp); this.comp.addPass(this.bloom); this.comp.addPass(this.grade); this.comp.addPass(new OutputPass());
     this.pr = Math.min(devicePixelRatio || 1, this.quality === 'high' ? 1.75 : this.quality === 'med' ? 1.25 : 0.8); this.prMax = this.pr;
-    this.audio = new GameAudio(); this.input = new Input(this.canvas); this.vm = new ViewModel(this.cam); this.fx = new FX(this.scene, this.quality); this.contacts=floorContacts(this.scene);this.tv=new Broadcast();
+    this.audio = new GameAudio(); this.input = new Input(this.canvas); this.vm = new ViewModel(this.cam); this.fx = new FX(this.scene, this.quality); this.juice = new CourtJuice(this); this.contacts=floorContacts(this.scene);this.tv=new Broadcast();
+    this.perks = new Set(); this.shopDraft = null; this.perkPicked = false; this.prevGun = 0; this.wheelOn = false; this.wheelSlow = false; this.wheelHover = -1; this.wx = 0; this.wy = 0; this.clutch = false; this.clutchAnnounced = false; this.buzzerHold = false; this.buzzerT = 0; this.greenPinged = false; this.storyIdx = 0;
     this.ball = new Ball(this.scene); this.hoops = HOOPS.map((h) => { const g = makeHoop(h); this.scene.add(g); return g; }); this.ball.hoops=this.hoops;
     this.clowns = []; this.shots = []; this.streakObjs = []; this.ducks = []; this.state = 'menu'; this.t = 0; this.time = 0; this.ts = 1; this.slow = 0; this.shk = 0; this.hurtV = 0; this.mod = null; this.quarter = 0; this.grace = 0;
     this.player = { pos: new V3(0, 0, 6), vel: new V3(), yaw: 0, pitch: 0, hp: 100, max: 100, ground: true, eye: 1.7, bob: 0, ads: 0, slide: 0, sprint: 0, jumps: 0 }; this.up = {}; this.diff = DIFF[this.save.diff]; this.keyLog = '';
@@ -97,7 +101,7 @@ class Game {
   // ---------- UI wiring ----------
   bindUI() {
     const on = (id, f) => $(id).addEventListener('click', () => { this.audio.init(); this.audio.sfx('click'); f(); });
-    on('bPlay', () => { if (this.save.schooled || this.save.games || this.save.noSchool) this.newMatch('match'); else UI.show('ask'); }); on('bAskY', () => this.newMatch('school')); on('bAskN', () => { this.save.noSchool = true; this.persist(); this.newMatch('match'); }); this.bindModes(on); on('bTheatre', () => { this.back = 'menu'; this.theatre(); }); on('bThBack', () => UI.show('menu')); on('bSettings', () => { this.back = 'menu'; UI.show('settings'); }); on('bPSettings', () => { this.back = 'pause'; UI.show('settings'); }); on('bSetBack', () => UI.show(this.back));
+    on('bPlay', () => { if (this.save.schooled || this.save.games || this.save.noSchool) this.newMatch('match'); else UI.show('ask'); }); on('bAskY', () => this.newMatch('school')); on('bAskN', () => { this.save.noSchool = true; this.persist(); this.newMatch('match'); }); this.bindModes(on); on('bTheatre', () => { this.back = 'menu'; this.theatre(); }); on('bThBack', () => UI.show('menu')); on('bStory', () => { this.storyIdx = 0; this.renderStory(); UI.show('story'); }); on('bStBack', () => UI.show('menu')); on('bStNext', () => { if (this.storyIdx < STORY_SLIDES.length - 1) { this.storyIdx++; this.renderStory(); } else this.newMatch('match'); }); on('bStPlay', () => this.newMatch('match')); on('bSettings', () => { this.back = 'menu'; UI.show('settings'); }); on('bPSettings', () => { this.back = 'pause'; UI.show('settings'); }); on('bSetBack', () => UI.show(this.back));
     on('bHonk', () => { this.audio.init(); this.audio.sfx('honk'); }); on('bResume', () => this.resume()); on('bQuit', () => { this.net.close(); this.toMenu(); }); on('bNext', () => this.startQuarter(this.quarter + 1)); on('bAgain', () => (this.wk && !this.net.on ? this.startWeekly() : this.again())); on('bClip', () => this.clipSave()); on('bOT', () => { this.endless = true; this.lives = Math.max(1, this.lives); this.startQuarter(this.quarter + 1); }); on('bOvMenu', () => { this.net.close(); this.toMenu(); }); $('skip').addEventListener('click', () => this.endEgg());
     $('diffs').innerHTML = Object.entries(DIFF).map(([k, d]) => `<button class="alt" data-d="${k}" aria-pressed="${k === this.save.diff}">${d.name}</button>`).join('');
     $('diffs').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (!b) return; this.save.diff = b.dataset.d; this.persist(); for (const x of $('diffs').children) x.setAttribute('aria-pressed', x === b); });
@@ -116,6 +120,8 @@ class Game {
     const gn = { off: 'Off', blood: 'Blood', full: 'Full', mega: 'Ridiculous' }, gd = () => { if (noGore) { $('gores').hidden = true; $('gores').innerHTML = ''; return; } $('gores').innerHTML = '<span>Gore</span>' + Object.entries(gn).map(([k, n]) => `<button class="alt" data-g="${k}" aria-pressed="${k === this.save.gore}">${n}</button>`).join(''); }; gd(); this.goreMenu = gd; $('gores').addEventListener('click', (e) => { if (noGore) return; const b = e.target.closest('[data-g]'); if (!b) return; this.save.gore = b.dataset.g; this.persist(); gd(); const sg = $('s_gore'); if (sg) sg.value = this.save.gore; this.audio.init(); this.audio.sfx(this.save.gore === 'off' ? 'honk' : 'pie'); });
     on('bModes', () => this.openModes()); $('bPlay').addEventListener('click', () => this.prog.gift(), { capture: true }); on('bMdBack', () => UI.show('menu')); $('mdGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (!b) return; this.audio.init(); if (b.dataset.locked) return showUpgradeModal(b.querySelector('b')?.textContent || 'Full Edition Modes'); if (b.dataset.mode === 'weekly') this.startWeekly(); else this.newMatch(b.dataset.mode); });
     $('shopGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) this.buy(SHOP[+b.dataset.i]); });
+    $('shopPerks')?.addEventListener('click', (e) => { const b = e.target.closest('[data-perk]'); if (!b || this.perkPicked) return; const id = b.dataset.perk; this.perks.add(id); this.perkPicked = true; this.audio.sfx('unlock'); UI.add((HOUSE_RULES.find((r) => r.id === id)?.name || id).toUpperCase(), 't'); this.renderShop(); });
+    $('wheel')?.addEventListener('click', (e) => { const b = e.target.closest('[data-wi]'); if (!b) return; this.selectGun(+b.dataset.wi); this.wheelOn = false; this.wheelSlow = false; UI.wheel(false); });
     $('thGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-e]'); if (!b) return; this.audio.init(); if (b.dataset.locked) return showUpgradeModal('All 12 Absurdity Vault Cutscenes'); this.playEgg(EGGS.find((x) => x.id === b.dataset.e), 'theatre'); });
     const sl = (k, n, a, b, st, f) => `<label class="set"><span>${n}</span><input type="range" id="s_${k}" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${this.save[k]}"><output>${f ? f(this.save[k]) : this.save[k]}</output></label>`;
     const ck = (k, n) => `<label class="set"><span>${n}</span><input type="checkbox" id="s_${k}" data-k="${k}" ${this.save[k] ? 'checked' : ''} style="width:28px;height:28px"><span></span></label>`;
@@ -140,13 +146,23 @@ class Game {
     UI.show('menu');
   }
   legend() {
-    const L = (a) => this.input.label(a), p = this.input.pad; $('keys').innerHTML = [[p ? 'Left stick' : 'WASD', 'move'], [p ? 'Right stick' : 'Mouse', 'aim'], [L('fire'), 'fire'], [L('sprint'), 'sprint'], [L('jump') + ' x2', 'double jump'], ['Land on heads', 'bonk'], [L('slide'), 'slide, or belly flop in the air'], [p ? L('swap') : '1-9, 0, Z X B N M', 'weapons'], [L('reload'), 'reload'], [L('use'), 'grab / drop ball'], ['Hold ' + L('fire'), 'jump shot'], [p ? L('reload') : 'F', 'dunk'], [L('slide') + ' with the ball', 'crossover, step back, spin'], [L('alt'), 'aim / bean'], [L('whistle'), 'whistle for ball'], [L('streak'), 'streak reward']].map(([k, v]) => `<span><b>${k}</b> ${v}</span>`).join('');
+    const L = (a) => this.input.label(a), p = this.input.pad; $('keys').innerHTML = [[p ? 'Left stick' : 'WASD', 'move'], [p ? 'Right stick' : 'Mouse', 'aim'], [L('fire'), 'fire'], [L('sprint'), 'sprint'], [L('jump') + ' x2', 'double jump'], ['Land on heads', 'bonk'], [L('slide'), 'slide, or belly flop in the air'], [p ? L('swap') : '1-9, 0, Z X B N M', 'weapons'], [L('wheel'), 'weapon wheel'], [L('lastGun'), 'last weapon'], [L('reload'), 'reload'], [L('use'), 'grab / drop ball'], ['Hold ' + L('fire'), 'jump shot'], [p ? L('reload') : 'F', 'dunk / shove'], [L('slide') + ' with the ball', 'crossover, step back, spin'], [L('alt'), 'aim / bean'], [L('whistle'), 'whistle for ball'], [L('streak'), 'streak reward']].map(([k, v]) => `<span><b>${k}</b> ${v}</span>`).join('');
     $('skip').textContent = this.input.touch ? 'Skip' : `Skip (${p ? L('jump') : 'Space'})`;
   }
+  renderStory() {
+    const s = STORY_SLIDES[this.storyIdx] || STORY_SLIDES[0];
+    if ($('stArt')) $('stArt').innerHTML = s.art;
+    if ($('stTag')) $('stTag').textContent = s.tag;
+    if ($('stTitle')) $('stTitle').textContent = s.title;
+    if ($('stBody')) $('stBody').textContent = s.body;
+    if ($('stDots')) $('stDots').innerHTML = STORY_SLIDES.map((_, i) => `<i class="${i === this.storyIdx ? 'on' : ''}"></i>`).join('');
+    if ($('bStNext')) $('bStNext').textContent = this.storyIdx < STORY_SLIDES.length - 1 ? 'Next' : 'Start Quarter 1';
+  }
+  refillAllAmmo() { this.ammo = GUNS.map((g) => g.mag); this.rl = 0; }
   /** Drive every menu with a controller: spatial focus, confirm, back. */
   menuNav() {
     const n = this.input.nav; if (!n || modalPad(n)) return; if (this.state === 'cut') { if ((n === 'ok' || n === 'back') && this.egg?.t > 0.6) this.endEgg(); return; } const scr = document.querySelector('.screen.on'); if (!scr) return;
-    if (n === 'back' || (n === 'start' && (this.state === 'pause' || this.paused))) { const b = { theatre: 'bThBack', settings: 'bSetBack', pause: 'bResume', hub: 'bHubBack', lobby: 'bLbBack', modes: 'bMdBack', ask: 'bAskN' }[scr.id]; if (b) $(b).click(); return; }
+    if (n === 'back' || (n === 'start' && (this.state === 'pause' || this.paused))) { const b = { theatre: 'bThBack', settings: 'bSetBack', pause: 'bResume', hub: 'bHubBack', lobby: 'bLbBack', modes: 'bMdBack', ask: 'bAskN', story: 'bStBack' }[scr.id]; if (b) $(b).click(); return; }
     const L = [...scr.querySelectorAll('button:not(:disabled),input,select')].filter((e) => e.offsetParent), a = document.activeElement; if (!L.length) return; if (!L.includes(a)) { (scr.querySelector('.big') || L[0]).focus(); if (n !== 'ok') this.audio.sfx('click', { gain: 0.4 }); return; }
     if (n === 'ok') { if (a.tagName === 'SELECT') { a.selectedIndex = (a.selectedIndex + 1) % a.options.length; a.dispatchEvent(new Event('input', { bubbles: true })); } else a.click(); return; }
     if (a.type === 'range' && (n === 'left' || n === 'right')) { n === 'left' ? a.stepDown(a.max > 10 ? 2 : 1) : a.stepUp(a.max > 10 ? 2 : 1); a.dispatchEvent(new Event('input', { bubbles: true })); return; }
@@ -168,7 +184,7 @@ class Game {
     this.district=place;
     if (this.arena) { this.scene.remove(this.arena.group); this.arena.dispose(); }
     this.arenaId = id; this.meta = ARENAS.find((a) => a.id === id); const g = this.meta.gravity ?? 9.81; this.gk = g > 3 ? g / 9.81 : g; // accept m/s2 or a factor
-    this.arena = buildArena(id, { place:[155,156,189,190].includes(this.tourConfig?.league?.mode)?16:([65,66,81,82,83,84,137,138,155,156].includes(this.tourConfig?.league?.mode)?15:place),quality: this.quality }); realizeTree(this.arena.group); this.scene.add(this.arena.group); this.scene.background = this.arena.background || null; this.scene.fog = this.arena.fog || null; this.scene.environment = this.arena.env || this.roomEnv;
+    this.arena = buildArena(id, { place:[155,156,189,190].includes(this.tourConfig?.league?.mode)?16:([65,66,81,82,83,84,137,138,155,156].includes(this.tourConfig?.league?.mode)?15:place),quality: this.quality }); addStoryProps(this.arena, id); realizeTree(this.arena.group); this.scene.add(this.arena.group); this.scene.background = this.arena.background || null; this.scene.fog = this.arena.fog || null; this.scene.environment = this.arena.env || this.roomEnv;
   }
   newMatch(mode = 'match', arena, config=null) { this.tourConfig=settings(config); if(this.tourConfig) arena='mad'+this.tourConfig.map;
     const ed = getEdition();
@@ -179,34 +195,56 @@ class Game {
       GUNS.forEach((g,i)=>{ if(g.court) this.owned[i]=true; });
       this.gun=GUNS.findIndex(g=>g.id==='bazooka');
     }
-    this.lives = this.diff.lives; this.endless = false; this.bossDone = false;
+    this.lives = this.diff.lives; this.endless = false; this.bossDone = false; this.perks = new Set(); this.shopDraft = null; this.perkPicked = false; this.clutch = false; this.clutchAnnounced = false; this.buzzerHold = false; this.buzzerT = 0;
     this.stats = { kills: 0, heads: 0, makes: 0, att: 0, perfect: 0, dunks: 0, threes: 0, tokens: 0 }; this.kstreak = 0; this.ready = null; this.heat = 0; this.fire = 0; this.runMakes = 0; this.startQuarter(0);
   }
   startQuarter(q) {
     if (q > 0) this.sendAll({ t: 'q', q }); this.quarter = q; const ed = getEdition(); const ids = ed.isDemo ? ed.arenas.slice() : ARENAS.map(a=>a.id).filter(s=>!s.startsWith('mad')), id = this.tourConfig ? 'mad'+this.tourConfig.map : ids.includes(this.arenaPick) ? this.arenaPick : ids[q % ids.length], m = ARENAS.find((a) => a.id === id);
-    this.state = 'load'; $('loadT').textContent = m.name; $('loadS').textContent = m.blurb || pick(['Inflating clowns', 'Sharpening whistles', 'Waxing the goose']); UI.show('load'); if (!this.input.touch&&!(this.tourConfig?.league?.mode>=254)) this.input.lock();
+    const qStory = this.mode === 'match' && !this.tourConfig ? (QUARTER_STORIES[q] || QUARTER_STORIES.ot) : null;
+    this.state = 'load'; $('loadT').textContent = qStory ? qStory.tag : m.name; $('loadS').textContent = qStory ? `${m.name}: ${qStory.sub}` : m.blurb || pick(['Inflating clowns', 'Sharpening whistles', 'Waxing the goose']); UI.show('load'); if (!this.input.touch&&!(this.tourConfig?.league?.mode>=254)) this.input.lock();
     setTimeout(() => {
       if (this.cast) { this.cast.forEach((c) => this.scene.remove(c.root)); this.cast = null; } this.clearAll(); this.zMood(false); this.setArena(id); this.buildPads(); this.tokBegin(); this.goal('');
       const p = this.player; p.max = 100 + 30 * (this.up.hp || 0); p.hp = p.max; p.snared=0; p.pos.set(this.net.on ? (this.net.id - (this.np() - 1) / 2) * 1.8 : 0, 0, 6); p.vel.set(0, 0, 0); p.yaw = 0; this.paused = false; this.downed = false; this.z = null; for (const m of this.net.mates.values()) { m.last = performance.now(); m.caughtUntil=0; m.nextCourt=0; m.hp = 100; m.hold = false; } p.pitch = 0; p.slide = 0; p.jumps = 0; p.air = 0; p.slam = false; p.jb = 0; this.ammo = GUNS.map((g) => g.mag); this.rl = 0; this.holding = false; this.charge = -1; this.boss = null; this.bossOut = false; this.selectGun(this.gun, true);
-      this.ball.reset(0, 4, 0); this.ball.holder = this.ball.ret = this.ball.by = null; this.ball.localT = 0; this.net.wasHold = false; this.clock = this.mode === 'versus' ? 180 : QLEN; this.spawnT = 1.5; this.modT = rnd(22, 30); this.time = 0; this.grace = 2.5; this.vm.root.visible = true; this.lastCount = 99; this.whCd = 0; this.fcd = 0; this.dunk = null; this.hurtT = 9;
+      this.ball.reset(0, 4, 0); this.ball.holder = this.ball.ret = this.ball.by = null; this.ball.localT = 0; this.net.wasHold = false; this.clock = this.mode === 'versus' ? 180 : QLEN; this.spawnT = 1.5; this.modT = rnd(22, 30); this.time = 0; this.grace = 2.5; this.vm.root.visible = true; this.lastCount = 99; this.whCd = 0; this.fcd = 0; this.dunk = null; this.hurtT = 9; this.clutch = false; this.clutchAnnounced = false; this.buzzerHold = false; this.buzzerDone = false; this.buzzerT = 0; this.wheelOn = false; this.wheelSlow = false; this.greenPinged = false; UI.clutch(false); UI.wheel(false);
       this.state = 'play'; this.clipStart(); this.input.active = true; this.input.held.clear(); this.input.end(); UI.show(null); this.canvas.focus(); this.audio.playMusic(this.meta.music || id); this.audio.sfx('whistle'); this.audio.sfx('crowd');
       begin(this);if(this.mad?.apoc?.mode>=254){if(this.mode==='zombies')this.z={round:1,left:0,wait:0};this.last=performance.now();return}if(q===0&&!this.arc)this.tv.introduce(this);
       $('lblA').textContent = this.mode === 'zombies' ? 'KILLS' : 'YOU'; $('lblB').textContent = this.mode === 'zombies' ? 'LEFT' : this.mode === 'versus' ? 'RIVAL' : 'CLOWNS';
       if (this.mode === 'zombies') { this.zBegin(); if(this.mad?.rule===18)this.mad.dark();this.refreshHud(); this.last = performance.now(); return; } if (this.mode === 'versus') { UI.banner('SHOWDOWN', 'Three minutes. Shoot hoops. Shoot friends.', 'teal', 3); this.refreshHud(); this.last = performance.now(); return; }
       if (this.arc) { this.arcBegin(); this.refreshHud(); this.last = performance.now(); return; }
-      UI.banner(q > 3 ? 'OVERTIME ' + (q - 3) : ['TIP OFF', 'SECOND QUARTER', 'THIRD QUARTER', 'FINAL QUARTER'][q], `${m.name}. The clowns are ${this.mood()}.`, 'teal'); this.line('tip', true); this.refreshHud(); this.last = performance.now();
+      if (qStory) {
+        UI.banner(qStory.tag, qStory.sub, 'teal', 3.2);
+        this.arena.setJumbotronText?.(qStory.jumbo);
+        this.line(qStory.booth, true);
+      } else {
+        UI.banner(q > 3 ? 'OVERTIME ' + (q - 3) : ['TIP OFF', 'SECOND QUARTER', 'THIRD QUARTER', 'FINAL QUARTER'][q], `${m.name}. The clowns are ${this.mood()}.`, 'teal');
+        this.line('tip', true);
+      }
+      this.refreshHud(); this.last = performance.now();
     }, 60);
   }
   endQuarter() {
+    this.clutch = false; this.buzzerHold = false; this.buzzerDone = false; this.buzzerT = 0; this.wheelOn = false; this.wheelSlow = false; UI.clutch(false); UI.wheel(false);
     this.sendAll({ t: 'endq' });
     this.audio.sfx('buzzer'); this.line('buzzer', true); this.state = 'ending'; this.endT = 2.2; this.input.active = false; this.holding = false; UI.banner('BUZZER', `${this.score[0]} to ${this.score[1]}`, ''); for (const c of [...this.clowns]) this.killClown(c, { silent: true });
   }
   afterQuarter() {
     this.input.unlock(); if (this.mode === 'versus' || this.arc) return this.gameOver(true); this.track('quarter', { q: this.quarter, won: this.score[0] > this.score[1] }); if (this.quarter >= 3 && !this.endless) return this.gameOver(true);
+    this.shopDraft = draftHouseRules(this.perks, 3); this.perkPicked = false;
     this.state = 'shop'; this.audio.playMusic('shop'); this.renderShop(); UI.show('shop');
   }
   renderShop() {
     $('shopT').textContent = this.quarter === 1 ? 'Halftime shop' : 'Between quarters'; const s = this.stats;
+    if ($('shopCoach')) {
+      const talk = bubbeTalk(s, this.score, this.quarter);
+      $('shopCoach').innerHTML = `<div class="scFace">${portraitFor(talk.who)}</div><div><b>${talk.who}: ${talk.title}</b><p>${talk.line}</p></div>`;
+    }
+    if ($('shopPerks')) {
+      const draft = this.shopDraft || [];
+      const own = [...(this.perks || [])].map((id) => HOUSE_RULES.find((r) => r.id === id)).filter(Boolean);
+      const cards = draft.length ? `<div class="spHead"><span>${this.perkPicked ? 'House Rule Locked In' : 'Pick 1 Free House Rule'}</span></div><div class="spGrid">${draft.map((r) => `<button class="perkCard${this.perks.has(r.id) ? ' picked' : ''}" data-perk="${r.id}" style="--pc:${r.color}" ${this.perkPicked ? 'disabled' : ''}><small>${r.tag}</small><b>${r.name}</b><span>${r.desc}</span></button>`).join('')}</div>` : '';
+      const strip = own.length ? `<div class="spOwn">${own.map((r) => `<i>${r.name}</i>`).join('')}</div>` : '';
+      $('shopPerks').innerHTML = cards + strip;
+    }
     $('shopStats').innerHTML = `<span><b>${this.score[0]} : ${this.score[1]}</b>score</span><span><b>${s.kills}</b>clowns</span><span><b>${s.makes}/${s.att}</b>shooting</span><span><b>${s.dunks}</b>dunks</span>`;
     $('shopGrid').innerHTML = SHOP.map((it, i) => { const n = it.gun ? (this.owned[it.gun] ? 1 : 0) : this.up[it.id] || 0, full = n >= (it.max || 1), pr = this.price(it); return `<button class="card ${full ? 'own' : ''}" data-i="${i}" ${full || this.tokens < pr ? 'disabled' : ''}><b>${it.name}</b><span>${it.desc}</span><em>${full ? 'Owned' : pr + ' tokens'}${!it.gun && it.max > 1 && it.max < 9 ? ` (${n}/${it.max})` : ''}</em></button>`; }).join('');
     $('shopTok').textContent = `${this.tokens} tokens to spend`; $('bNext').textContent = this.quarter >= 3 ? 'More overtime' : 'Next quarter'; $('bNext').disabled = this.isClient(); if (this.isClient()) $('bNext').textContent = 'Waiting for host';
@@ -221,13 +259,23 @@ class Game {
     $('ovT').textContent = A ? A.title : Z ? `Round ${rd}` : V ? (win ? 'You run this court' : a === b ? 'A tie. Gross.' : `${T[0].n} wins`) : win ? 'You beat the clowns' : done ? (a === b ? 'A tie. Gross.' : 'The clowns win') : 'You got benched';
     $('ovS').textContent = A ? A.line : Z ? (rd >= 10 ? 'They are naming a cemetery after you.' : 'They ate well tonight. You were delicious.') : V ? 'Friendships may take several days to recover.' : win ? 'They will be telling their tiny car passengers about this for years.' : done ? 'They are already printing the T-shirts.' : 'Out of timeouts. A mime is helping you to an invisible stretcher.';
     const base = [[s.kills, 'clowns'], [s.heads, 'headshots'], [`${s.makes}/${s.att}`, 'shooting'], [s.threes, 'threes'], [s.dunks, 'dunks'], [s.perfect, 'perfect releases'], [s.tokens, 'tokens']], L = A ? [...(A.unit ? [[A.v, A.unit]] : []), ...base] : Z ? [[rd, 'rounds'], ...base, [this.save.zbest, 'best round']] : V ? [...T.map((x) => [x.pts, x.n]), ...base] : [[a + ' : ' + b, 'final'], ...base, [this.save.best, 'best score']];
-    $('ovStats').replaceChildren(...L.map(([v, n]) => { const e = document.createElement('span'), q = document.createElement('b'); q.textContent = v; e.append(q, String(n)); return e; })); $('ovXp').innerHTML = this.prog?.summary() || ''; this.mad?.finish(win); $('bOT').style.display = win && this.mode === 'match' && !this.net.on ? '' : 'none'; $('bAgain').textContent = this.net.on ? 'Back to the room' : 'Run it back'; UI.show('over');
+    $('ovStats').replaceChildren(...L.map(([v, n]) => { const e = document.createElement('span'), q = document.createElement('b'); q.textContent = v; e.append(q, String(n)); return e; })); $('ovXp').innerHTML = this.prog?.summary() || ''; this.mad?.finish(win); $('bOT').style.display = win && this.mode === 'match' && !this.net.on ? '' : 'none'; $('bAgain').textContent = this.mode === 'school' ? 'Play Quarter 1' : this.net.on ? 'Back to the room' : 'Run it back'; UI.show('over');
   }
   clearClowns() { for (const c of this.clowns) c.remove(); this.clowns.length = 0; }
-  clearAll() { this.mad?.destroy();this.mad=null; this.tv.reset(); this.contacts(null); for(const h of this.hoops) { h.repair(); h.swish=0; h.flexed=true; } this.clearClowns(); this.dropProps(); this.tokClear(); this.puClear(); this.clearGore(); for (const s of this.shots) this.scene.remove(s.m); this.shots.length = 0; for (const o of this.streakObjs) this.scene.remove(o.m); this.streakObjs.length = 0; for (const d of this.ducks) this.scene.remove(d.m); this.ducks.length = 0; this.fx.clear(); this.mod = null; this.slow = 0; UI.boss(null); }
+  clearAll() { this.mad?.destroy();this.mad=null; this.tv.reset(); this.contacts(null); this.juice?.clear(); UI.wheel(false); UI.clutch(false); this.wheelOn = false; this.wheelSlow = false; for(const h of this.hoops) { h.repair(); h.swish=0; h.flexed=true; } this.clearClowns(); this.dropProps(); this.tokClear(); this.puClear(); this.clearGore(); for (const s of this.shots) this.scene.remove(s.m); this.shots.length = 0; for (const o of this.streakObjs) this.scene.remove(o.m); this.streakObjs.length = 0; for (const d of this.ducks) this.scene.remove(d.m); this.ducks.length = 0; this.fx.clear(); this.mod = null; this.slow = 0; UI.boss(null); }
 
   // ---------- helpers ----------
-  line(k, force) { if (!force && this.lineT > 0) return; this.lineT = 6.5; const l = pick(LINES[k]); UI.say(l); if (this.save.speech) this.audio.say(l.split(': ').slice(1).join(': '), { who: l.startsWith('Barb') ? 'barb' : 'announcer' }); }
+  line(k, force) {
+    if (!force && this.lineT > 0) return;
+    const raw = typeof k === 'string' && k.includes(': ');
+    const l = raw ? k : pick(LINES[k]);
+    if (!l) return;
+    this.lineT = 6.5;
+    UI.say(l);
+    const sting = l.startsWith('Barb') ? 'pa_barb' : (l.startsWith('Coach') || l.startsWith('Morty')) ? 'pa_bubbe' : 'pa_chip';
+    this.audio.sfx(sting, { gain: 0.45 });
+    if (this.save.speech) this.audio.say(l.split(': ').slice(1).join(': '), { who: l.startsWith('Barb') ? 'barb' : 'announcer' });
+  }
   shake(v) { if (v > 0.05) this.input.rumble(v * 1.3, 90 + v * 260); if (!this.save.calm) this.shk = Math.min(1, this.shk + v); }
   sfxAt(n, pos, gain = 1, rate = 1) { const p = this.player, dx = pos.x - p.pos.x, dz = pos.z - p.pos.z, d = Math.hypot(dx, dz) || 1; this.audio.sfx(n, { gain: gain / (1 + d * 0.09), pan: clamp((dx * Math.cos(p.yaw) - dz * Math.sin(p.yaw)) / d, -0.8, 0.8), rate }); }
   earn(n, why) {
@@ -242,7 +290,7 @@ class Game {
     const nx = STREAKS.find((s) => s.n > this.kstreak); UI.streak(this.ready ? `${this.input.touch ? 'STREAK' : this.input.label('streak')}: ${this.ready.name}` : nx ? `${nx.n - this.kstreak} more for ${nx.name}` : 'Goose tamer', this.ready);
     const a = this.arena.setScore; if (a && this._js !== ck + this.score) { this._js = ck + this.score; a.call(this.arena, this.score[0], this.score[1], ck, qn); }
   }
-  selectGun(i, now) { if (i < 0 || i >= GUNS.length || !this.owned[i]) return; if (this.holding) this.dropBall(); if (i === this.gun && !now) return; this.gun = i; this.rl = 0; this.vm.show(GUNS[i].id); this.audio.sfx('swap'); }
+  selectGun(i, now) { if (i < 0 || i >= GUNS.length || !this.owned[i]) return; if (this.holding) this.dropBall(); if (i === this.gun && !now) return; if (i !== this.gun && this.owned[this.gun]) this.prevGun = this.gun; this.gun = i; this.rl = 0; this.vm.show(GUNS[i].id); this.audio.sfx('swap'); }
 
   // ---------- combat ----------
   aimDir(spread = 0) { const d = new V3(0, 0, -1).applyQuaternion(this.cam.quaternion); if (spread) { d.x += rnd(-1, 1) * spread; d.y += rnd(-1, 1) * spread; d.z += rnd(-1, 1) * spread; d.normalize(); } return d; }
@@ -252,8 +300,8 @@ class Game {
       UI.add(g.name+' STILL IN PLAY','t'); return;
     }
     const free = g.id==='board' || this.fire > 0 || this.pw.ammo > 0; if (!free && this.ammo[this.gun] <= 0) { this.audio.sfx('empty'); this.reload(); return; }
-    this.fcd = 1 / g.rate / (this.pw.ammo > 0 ? 1.4 : 1); if (!free) this.ammo[this.gun]--; this.audio.sfx(g.sfx, { rate: rnd(0.96, 1.05) }); this.vm.fire(g.kick, g.pellets ? 1.7 : 1); p.pitch = clamp(p.pitch + g.kick * (1 - p.ads * 0.35), -1.5, 1.5); p.yaw += rnd(-1, 1) * g.kick * 0.3; this.shake(g.kick * 1.4);
-    const muz = this.vm.muzzle(new V3()); if (!g.special && g.id !== 'board') this.fx.flash(muz, g.color, g.id==='netbow'?3:14); const o = this.cam.getWorldPosition(new V3());
+    this.fcd = 1 / g.rate / (this.pw.ammo > 0 ? 1.4 : 1) / (this.perks?.has('clutch_boost') && this.clock <= 20 && !this.boss ? 1.35 : 1); if (!free) this.ammo[this.gun]--; this.audio.sfx(g.sfx, { rate: rnd(0.96, 1.05) }); this.vm.fire(g.kick, g.pellets ? 1.7 : 1); p.pitch = clamp(p.pitch + g.kick * (1 - p.ads * 0.35), -1.5, 1.5); p.yaw += rnd(-1, 1) * g.kick * 0.3; this.shake(g.kick * 1.4);
+    const muz = this.vm.muzzle(new V3()); if (!g.special && g.id !== 'board') { this.fx.flash(muz, g.color, g.id==='netbow'?3:14); if (g.id !== 'netbow' && g.id !== 'blower') this.fx.sparks(muz, 3, '#fff0c8'); } const o = this.cam.getWorldPosition(new V3());
     if(g.court) return useCourt(this,g,muz,o);
     if (g.proj) { const v = this.aimDir().multiplyScalar(27); v.y += 2; const m = new THREE.Mesh(pieGeo, this.pieMat ||= new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#552233' })); m.position.copy(muz); m.scale.setScalar(1.2); this.scene.add(m); this.shots.push({ m, v, mine: true, life: 4, dmg: g.dmg * this.dmgMul(), gid: g.id }); if (this.net.on) { const q = { t: 'ps', p: muz.toArray(), v: v.toArray() }; if (this.net.host) this.sendAll(q); else this.net.send(q); } return; }
     const move = Math.hypot(p.vel.x, p.vel.z) / 8, sp = g.spread * lerp(1 + move, 0.35, g.pellets ? p.ads * 0.4 : p.ads) * (p.ground ? 1 : 1.5); const hits = new Map(); let any = false;
@@ -266,7 +314,7 @@ class Game {
         if(stop<limit){end=stop;any=true;while(L.length&&L[L.length-1].t>=stop)L.pop()}
       }
       const tb = !this.isClient() && (this.ball.state === 'free' || this.ball.state === 'shot') ? raySphere(o, d, this.ball.pos.x, this.ball.pos.y, this.ball.pos.z, BR * 1.6) : Infinity;
-      if (k === 0) { const sh = this.shootable(o, d, Math.min(L[0]?.t ?? 1e9, d.y < 0 ? end : 1e9)); if (sh) { end = Math.min(sh, 400); any = true; } for (let i = this.shots.length - 1; i >= 0; i--) { const s = this.shots[i]; if (!s.mine && raySphere(o, d, s.m.position.x, s.m.position.y, s.m.position.z, 0.45) < 60) { this.boom(s.m.position, 2.5, 60); this.earn(3, 'SKEET'); this.dropShot(i); } } }
+      if (k === 0) { const sh = this.shootable(o, d, Math.min(L[0]?.t ?? 1e9, d.y < 0 ? end : 1e9)); if (sh) { end = Math.min(sh, 400); any = true; } for (let i = this.shots.length - 1; i >= 0; i--) { const s = this.shots[i]; if (!s.mine && raySphere(o, d, s.m.position.x, s.m.position.y, s.m.position.z, 0.55) < 60) { const pp = this.perks?.has('pinball_pies'); this.boom(s.m.position, pp ? 6.5 : 4.2, pp ? 140 : 85); for (const cl of this.clowns) if (cl.pos.distanceTo(s.m.position) < (pp ? 6.8 : 4.5)) cl.stun = Math.max(cl.stun || 0, 1.8); this.earn(pp ? 15 : 5, pp ? 'PIE DEFLECTOR' : 'SKEET'); UI.add('LANE CLEARED!', 't'); this.line('laneClear'); this.dropShot(i); } } }
       if (tb < (L[0]?.t ?? end) && tb < 90) { this.ball.state = 'shot'; this.ball.by = null; this.ball.shot = { trick: true, pts: 3 }; this.ball.ghost = false; this.ball.vel.addScaledVector(d, 9).y += 5.5; this.ball.free = 0; this.audio.sfx('bounce'); this.fx.sparks(this.ball.pos, 10); end = tb; }
       else for (const h of L) { const at = o.clone().addScaledVector(d, h.t); let q = g.dmg * this.dmgMul() * (h.part === 'head' ? 2.1 : 1); if (g.pellets) q *= clamp(1.25 - h.t * 0.055, 0.25, 1); const a = hits.get(h.clown) || { d: 0, head: false, wall: false, at }; if (h.part === 'wall') { h.clown.wall -= q; if (this.isClient()) this.net.send({ t: 'wall', i: h.clown.id, q }); a.wall = true; if (h.clown.wall <= 0) { this.audio.sfx('glass'); this.fx.burst(at, 40, { colors: [new THREE.Color('#bff2ff')], speed: 5, glow: 1.8 }); UI.add('WALL DOWN. IT WAS REAL?', 't'); } } else { a.d += q; a.head ||= h.part === 'head'; a.pop ||= h.part === 'balloons'; } hits.set(h.clown, a); this.fx.burst(at, h.part === 'head' ? 9 : 5, { colors: h.part === 'wall' ? [new THREE.Color('#bff2ff')] : [h.clown.c.color, PARTY[1], PARTY[6]], speed: 2.6, up: 2, life: 0.7, size: 0.8 }); any = true; if (!g.pierce) { end = h.t; break; } }
       const e = o.clone().addScaledVector(d, end); if (g.pierce) { this.fx.tracer(muz, e, this.cos?.tracer || g.color, 0.09, 0.35); this.fx.tracer(muz, e, '#ffffff', 0.03, 0.2); } else this.fx.tracer(muz, e, this.fire > 0 ? '#ff5a1f' : this.cos?.tracer || g.color, g.pellets ? 0.012 : 0.022);
@@ -274,6 +322,7 @@ class Game {
       if (d.y < 0 && end === -o.y / d.y) { this.fx.sparks(e, 5, '#ffd9a0'); }
     }
     for (const [c, a] of hits) { if (a.pop) a.d = 999; if (a.d > 0) this.damage(c, a.d, { head: a.head, at: a.at, gun: true, gid: g.id }); else { UI.hit(''); this.audio.sfx('glass', { gain: 0.4 }); } }
+    if (g.pellets && hits.size > 0 && !this.net.on && !this.save.calm) this.hs = Math.max(this.hs || 0, 0.026);
   }
   assist(o, d) { let best = 0.995, r = d; const h = new V3(); for (const c of this.clowns) { h.set(c.pos.x, c.pos.y + 1.15 * c.c.scale, c.pos.z).sub(o).normalize(); const q = h.dot(d); if (q > best) { best = q; r = h.clone(); } } return r.clone().lerp(d, 0.25).normalize(); }
   shootable(o, d, max) {
@@ -282,7 +331,7 @@ class Game {
   }
   reload() { const g = GUNS[this.gun]; if (this.rl > 0 || this.ammo[this.gun] >= g.mag || this.holding) return; this.rl = this.rlMax = g.reload * 0.75 ** (this.up.reload || 0); this.audio.sfx('reload'); }
   damage(c, d, o = {}) {
-    if (c.dead) return; if(this.mad)d=this.mad.damage(c,d,o); if(!d)return; if (c.mate) return this.hitMate(c, d, o); const Z = this.mode === 'zombies' && this.z; if (o.by === undefined && this.credit !== undefined) o.by = this.credit; const mine = (o.by ?? this.net.id) === this.net.id; if (mine && this.pw.insta > 0 && c.type !== 'boss' && !o.quiet) d = 1e5; if (this.arc?.glass && c.type !== 'boss') d = 1e5; if (Z && mine && o.gun) this.zCash(10); if (this.isClient()) return this.sendHit(c, d, o); if (c.rise > 0) d *= 0.5; c.hp -= d; c.flash = this.save.gore === 'off' ? 1 : 0.25; if (this.save.gore !== 'off' && !o.quiet) this.bleed(c, o, d); if (o.at && !o.quiet) { const k = Math.min(5, d * 0.05) / c.c.scale; c.kick.x += (c.pos.x - this.player.pos.x) * 0.12 * k; c.kick.z += (c.pos.z - this.player.pos.z) * 0.12 * k; }
+    if (c.dead) return; if(this.mad)d=this.mad.damage(c,d,o); if(!d)return; if (c.mate) return this.hitMate(c, d, o); const Z = this.mode === 'zombies' && this.z; if (o.by === undefined && this.credit !== undefined) o.by = this.credit; const mine = (o.by ?? this.net.id) === this.net.id; if (mine && this.pw.insta > 0 && c.type !== 'boss' && !o.quiet) d = 1e5; if (this.arc?.glass && c.type !== 'boss') d = 1e5; if (Z && mine && o.gun) this.zCash(10); if (this.isClient()) return this.sendHit(c, d, o); if (c.rise > 0) d *= 0.5; c.hp -= d; c.flash = this.save.gore === 'off' ? 1 : 0.25; c.flinch = 1; if (mine && !o.quiet && o.at?.y !== undefined && d < 5000) this.juice?.spawnFloat(o.at, String(Math.round(d)), o.head ? 'head' : o.label === 'ANKLE BREAKER' ? 'teal' : ''); if (mine && o.head && this.perks?.has('vampire_head') && this.player.hp > 0) { this.player.hp = Math.min(this.player.max, this.player.hp + 10); this.heatT = Math.min(22, (this.heatT || 0) + 3); } if (this.save.gore !== 'off' && !o.quiet) this.bleed(c, o, d); if (o.at && !o.quiet) { const k = Math.min(5, d * 0.05) / c.c.scale; c.kick.x += (c.pos.x - this.player.pos.x) * 0.12 * k; c.kick.z += (c.pos.z - this.player.pos.z) * 0.12 * k; }
     if (c.hp <= 0) this.killClown(c, o); else if (mine && !o.quiet) { this.tearOff(c, d); UI.hit(o.head ? 'head' : ''); this.audio.sfx(o.head ? 'headshot' : 'hit', { gain: 0.7 }); }
   }
   /** Wound: spray along the shot, stain the costume, spatter the floor. */
@@ -317,7 +366,7 @@ class Game {
     this.scene.remove(c.c.root); }; if (gl > 1 && !o.silent && o.head && c.type !== 'boss' && !['wheelie', 'floaty', 'crawler', 'stilts'].includes(c.type) && this.corpses.length < 5) this.headless(c, scatter); else scatter(); if (o.silent) return; if (c.undead) this.zKilled(c);
     if ((o.by ?? this.net.id) !== this.net.id) { if (c.type === 'boss' && !c.undead) this.bossDown(mid); return; } this.prog?.killFx(mid); if (this.z && this.mode === 'zombies') this.zCash(o.head ? 110 : 60); if (c.gold) { UI.banner('JACKPOT', '+75 tokens', '', 1.8); this.earn(75, 'GOLDEN CLOWN'); this.randomDrop(c.pos.x, c.pos.z); } else if (this.mode !== 'zombies' && !this.arc?.quiet && Math.random() < 0.06) this.randomDrop(c.pos.x, c.pos.z); if ((o.head || gl > 2) && !this.net.on && !this.save.calm) this.hs = 0.055; this.track('kill', { air: !this.player.ground, type: c.type, head: !!o.head, gun: o.gid || '', label: o.label || '', undead: c.undead });
     this.spill(mid, c.type === 'boss' ? 60 : (o.head ? 5 : 3) + (this.frenzy > 0 ? 3 : 0) + (c.gold ? 25 : 0), c.type === 'boss' ? 2 : 1); this.stats.kills++; this.kstreak++; UI.hit('kill'); let t = c.d.tok; if (o.head) { t += 5; this.stats.heads++; if (Math.random() < 0.25) this.line('head'); } this.earn(t * (1 + this.heat * 0.1), o.label || (o.head ? 'HEADSHOT' : c.d.name.toUpperCase()));
-    this.recent = (this.recentT > 0 ? this.recent : 0) + 1; this.recentT = 1.6; const mk = { 2: 'DOUBLE HONK', 3: 'TRIPLE HONK', 4: 'CLOWN CAR PILEUP', 5: 'CIRCUS CLOSED' }[this.recent]; if (mk) { UI.add(mk, 't'); this.earn(this.recent * 4); }
+    this.recent = (this.recentT > 0 ? this.recent : 0) + 1; this.recentT = 1.6; const mk = { 2: 'DOUBLE HONK', 3: 'TRIPLE HONK', 4: 'CLOWN CAR PILEUP', 5: 'CIRCUS CLOSED' }[this.recent]; if (mk) { UI.add(mk, 't'); this.earn(this.recent * 4); this.audio.sfx('token', { rate: 1 + Math.min(5, this.recent - 1) * 0.14, gain: 0.65 }); }
     const s = STREAKS.find((x) => x.n === this.kstreak); if (s) { this.ready = s; UI.banner(s.name, s.sub + (this.input.touch ? '' : ` (${this.input.label('streak')})`), '', 1.8); this.audio.sfx('streak'); this.line('streak'); } if (this.kstreak >= 25 && this.kstreak % 25 === 0) { this.kstreak = 0; }
     if (c.type === 'boss' && !c.undead) this.bossDown(mid);
   }
@@ -332,9 +381,18 @@ class Game {
     this.arena.react(x,z,this.save.calm?kind*.3:kind);
     if(kind>0 && this.t-(this.cheeredAt??-10)>1.5){ this.audio.sfx('crowd',{gain:.58}); this.cheeredAt=this.t; }
   }
+  bossPhaseShift(phase) {
+    const bp = BOSS_PHASES[phase];
+    if (!bp) return;
+    UI.banner(bp.title, bp.sub, 'red', 2.8);
+    this.arena.setJumbotronText?.(bp.jumbo);
+    this.line(bp.booth, true);
+    this.audio.sfx('horn', { rate: phase >= 3 ? 1.18 : 0.85 });
+    this.shake(0.55);
+  }
   rimShow(i,shatter=false,remote=false){
     const h=this.hoops[i]; h.swish=1.1; this.crowdPlay(h.position.z);
-    if(shatter && h.shatter()){ this.audio.sfx('glass'); this.fx.burst(h.position.clone().setY(3.4),42,{speed:6,up:2,life:1,colors:[new THREE.Color('#bcecff')]}); }
+    if(shatter && h.shatter()){ if (!this.net.on && !this.save.calm) this.hs = Math.max(this.hs || 0, 0.08); if (this.perks?.has('glass_orbit')) this.shield = Math.min(4, (this.shield || 0) + 1); this.audio.sfx('glass'); this.fx.burst(h.position.clone().setY(3.4),42,{speed:6,up:2,life:1,colors:[new THREE.Color('#bcecff')]}); }
     if(!remote && this.net.on){
       const m={t:'rimShow',i,shatter};
       if(this.isClient())this.net.send(m);else this.sendAll(m);
@@ -412,7 +470,7 @@ class Game {
       if (out) { b.state = 'return'; b.life = 1.5; } return;
     }
     if (b.state === 'return') { b.life -= dt; const w = b.ret || (b.by?.hp > 0 ? b.by : p), d = new V3(w.pos.x, w.pos.y + 1.2, w.pos.z).sub(b.pos), l = d.length(); b.pos.addScaledVector(d.normalize(), Math.min(l, 26 * dt)); if (l < 0.9 && w.hp > 0) { b.state = 'free'; if (w.mate) this.giveBall(w); else this.pickup(); } else if (b.life < 0) { b.state = 'free'; b.vel.set(0, 0, 0); b.free = 0; } return; }
-    b.step(dt, G, this.ev ||= { bounce: (v) => { if (v > 0.12) this.sfxAt('bounce', b.pos, v); if (b.state === 'shot' && b.shot && !b.shot.done) this.missed(); }, rim: (v) => this.sfxAt('rim', b.pos, v), score: (H) => this.onScore(H) });
+    b.step(dt, G, this.ev ||= { bounce: (v) => { if (v > 0.12) this.sfxAt('bounce', b.pos, v); if (v > 0.25) this.fx.burst(b.pos.clone().setY(0.08), 4, { speed: 1.8, up: 0.7, life: 0.35, size: 0.32, colors: [new THREE.Color('#ffe8c4')] }); if (b.state === 'shot' && b.shot && !b.shot.done) this.missed(); }, rim: (v) => this.sfxAt('rim', b.pos, v), score: (H) => this.onScore(H) });
     if (b.state === 'shot') { for (const c of this.clowns) if (!b.ghost && c.type === 'stilts' && b.free > 0.12 && Math.hypot(c.pos.x - b.pos.x, c.pos.z - b.pos.z) < 0.6 && b.pos.y < c.pos.y + 3.3) { b.vel.x *= -0.4; b.vel.z *= -0.4; UI.add('BLOCKED', 'r'); this.audio.sfx('hit'); b.state = 'free'; b.free = 0; break; } }
     if (b.free > 0.5 && b.state === 'free' || b.noPick <= 0) if (p.hp > 0 && !this.holding && b.noPick <= 0 && Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z) < 1.05 && b.pos.y < p.pos.y + 2.2 && b.state !== 'shot') this.pickup();
     if (this.net.host && b.state === 'free' && b.noPick <= 0) for (const m of this.net.mates.values()) if (m.hp > 0 && !m.hold && Math.hypot(b.pos.x - m.pos.x, b.pos.z - m.pos.z) < 1.05 && b.pos.y < m.pos.y + 2.2) { this.giveBall(m); break; }
@@ -421,10 +479,16 @@ class Game {
   onScore(H) {
     const b = this.ball, s = b.shot || { pts: 2 }; this.crowdPlay(H.z); this.hoops[HOOPS.indexOf(H)].swish = 1.1; this.audio.sfx('swish'); if (!b.rimmed) this.audio.sfx('swish', { rate: 1.3, gain: 0.5 }); this.fx.burst(new V3(H.x, RIM_Y - 0.3, H.z), 60, { speed: 4, up: 1, life: 2 }); b.state = 'free'; b.free = 0; b.shot = null; this.sendAll({ t: 'swish', h: HOOPS.indexOf(H) }); if (this.mode !== 'match' && H.who === 'clowns') return;
     if (H.who === 'clowns') { this.score[1] += s.pts || 2; this.line('own', true); UI.banner('WRONG HOOP', `Clowns +${s.pts || 2}`, 'red'); this.audio.sfx('boo'); return; }
-    if (s.by) return this.remoteScore(s, b); this.stats.makes++; this.mk = { perfect: !!s.perfect, trick: !!s.trick, deep: s.d > 14 }; if (s.trick) { this.scored(3, 'TRICK SHOT', 70); this.line('trick', true); return; } const deep = s.d > 14; if (s.pts === 3) this.stats.threes++; if (this.player.hot > 0) { this.player.hot = 0; s.pts++; UI.add('+1 ANKLES INCLUDED', 't'); } this.scored(deep ? 4 : s.pts, deep ? 'FROM ANOTHER ZIP CODE' : s.pts >= 3 ? 'THREE POINTER' : s.d < 4.2 ? 'LAYUP LINE' : b.rimmed ? 'BUCKET' : 'NOTHING BUT NET', (deep ? 70 : s.pts === 3 ? 34 : 20) + (s.perfect ? 10 : 0)); this.line(deep ? 'deep' : s.pts === 3 ? 'three' : 'make', deep); if (deep) this.rain('duck'); this.audio.sfx('crowd', { gain: 0.7 });
+    if (s.by) return this.remoteScore(s, b); this.stats.makes++; this.mk = { perfect: !!s.perfect, trick: !!s.trick, deep: s.d > 14 };
+    if (this.buzzerHold && !this.buzzerDone) { this.buzzerDone = true; this.buzzerT = 0.85; this.scored((s.pts || 2) + 2, 'BUZZER BEATER', 95); this.line('buzzerBeater', true); this.juice?.spawnFloat(new V3(H.x, RIM_Y, H.z), 'BUZZER BEATER!', 'big'); return; }
+    if (s.trick) { this.scored(3, 'TRICK SHOT', 70); this.line('trick', true); return; } const deep = s.d > 14; if (s.pts === 3) { this.stats.threes++; if (this.perks?.has('duck_threes')) this.rain('duck'); } if (this.player.hot > 0) { this.player.hot = 0; s.pts++; UI.add('+1 ANKLES INCLUDED', 't'); } this.scored(deep ? 4 : s.pts, deep ? 'FROM ANOTHER ZIP CODE' : s.pts >= 3 ? 'THREE POINTER' : s.d < 4.2 ? 'LAYUP LINE' : b.rimmed ? 'BUCKET' : 'NOTHING BUT NET', (deep ? 70 : s.pts === 3 ? 34 : 20) + (s.perfect ? 10 : 0)); this.line(deep ? 'deep' : s.pts === 3 ? 'three' : 'make', deep); if (deep) this.rain('duck'); this.audio.sfx('crowd', { gain: 0.7 });
   }
   scored(pts, name, tok, remote) {
-    if (this.pw.big > 0 && !remote) pts *= 2; if (this.arc?.points) pts = this.arc.points(this, pts, name); if (!remote) this.addPts(null, pts, name); const dk = name === 'SLAM DUNK' || name === 'POSTERIZED'; this.track('make', { pts, name, dunk: dk, perfect: false, deep: false, trick: false, ...(dk ? {} : this.mk) }); if (this.mode === 'zombies') this.zCash(pts * 130, name); if (name === 'SLAM DUNK' || name === 'POSTERIZED') this.stats.makes++; this.earn(tok, name); this.spill(new V3(0, 2.6, -12.6), 5 + pts * 3, 1, 3, 3.4); UI.banner(name, `+${pts}`, '', 1.5); this.runMakes++; this.heat = Math.min(5, this.heat + 1); this.heatT = 22; this.ammo = GUNS.map((g) => g.mag); this.rl = 0; if (this.player.hp > 0) this.player.hp = Math.min(this.player.max, this.player.hp + 25);
+    if (this.clutch && !remote) pts *= 2;
+    if (this.pw.big > 0 && !remote) pts *= 2; if (this.arc?.points) pts = this.arc.points(this, pts, name); if (!remote) this.addPts(null, pts, name); const dk = name === 'SLAM DUNK' || name === 'POSTERIZED'; this.track('make', { pts, name, dunk: dk, perfect: false, deep: false, trick: false, ...(dk ? {} : this.mk) }); if (this.mode === 'zombies') this.zCash(pts * 130, name); if (name === 'SLAM DUNK' || name === 'POSTERIZED') this.stats.makes++; this.earn(tok, name); this.spill(new V3(0, 2.6, -12.6), 5 + pts * 3, 1, 3, 3.4); UI.banner(name, `+${pts}`, '', 1.5);
+    if (!remote && this.perks?.has('bank_blaze')) { const rim = new V3(0, 1, -13.2); this.fx.explosion(rim, 5.2, '#ff7a1a'); for (const c of [...this.clowns]) if (Math.hypot(c.pos.x, c.pos.z + 13.2) < 5.5) this.damage(c, 85, { at: rim, label: 'BANK BLAZE' }); }
+    if (!remote && this.perks?.has('glass_orbit')) this.shield = Math.min(4, (this.shield || 0) + 1);
+    this.runMakes++; this.heat = Math.min(5, this.heat + 1); this.heatT = 22; this.ammo = GUNS.map((g) => g.mag); this.rl = 0; if (this.player.hp > 0) this.player.hp = Math.min(this.player.max, this.player.hp + 25);
     if (this.runMakes >= 3 && this.fire <= 0) { this.fire = 14; this.runMakes = 0; UI.banner('ON FIRE', 'Endless ammo. Big damage. Mild smell.', '', 2.2); this.line('fire', true); this.audio.sfx('streak'); } this.arena.setJumbotronText?.(name); if (this.up.magnet) { setTimeout(() => { if (this.isClient()) this.net.send({ t: 'whistle' }); else if (this.ball.state === 'free') { this.ball.state = 'return'; this.ball.ret = null; this.ball.by = null; this.ball.life = 1.5; } }, 450); }
   }
   clownGrab(c) { const b = this.ball; if (b.state !== 'free' || b.carrier) return; b.carrier = c; b.state = 'carried'; UI.add('CLOWN HAS THE BALL', 'r'); this.audio.sfx('laugh', { gain: 0.7 }); }
@@ -477,8 +541,8 @@ class Game {
   // ---------- player ----------
   updatePlayer(dt) {
     const p = this.player, I = this.input; if (p.hp <= 0) { if(this.mad?.me.out)return;if (this.downed) return this.zDown(dt); p.eye = damp(p.eye, 0.35, 5, dt); this.deadT -= dt; if (this.deadT <= 0) { if (this.lives < 0 && !this.net.on) return this.gameOver(false); p.hp = p.max; p.slam = false; if (this.mode === 'versus') p.pos.set(rnd(-7, 7), 0, rnd(3, 14)); else p.pos.set(0, 0, 6); p.vel.set(0, 0, 0); this.grace = this.time + 2; if (!this.isClient()) for (const c of [...this.clowns]) if (c.type !== 'boss' && Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < 5) this.killClown(c, { silent: true }); this.fx.ring(p.pos, 6, '#2ee6d6'); } return; }
-    const s = 0.0021 * this.save.sens * lerp(1, 0.55, p.ads); p.yaw -= I.dx * s; p.pitch = clamp(p.pitch - I.dy * s * (this.save.invert ? -1 : 1), -1.5, 1.5); this.tickMoves(dt); if (this.dunk) return this.updateDunk(dt); if (this.hang > 0 && this.hangOn(dt)) return;
-    const [mx, my] = I.move(), spd = (1 + 0.1 * (this.up.speed || 0))*(this.mad?.speed()??1), sprint = I.down('sprint') && my > 0.2 && p.ads < 0.3 && this.charge < 0, sn = Math.sin(p.yaw), cs = Math.cos(p.yaw); let v = (sprint ? 8.2 : 5.6) * spd * (this.pw.speed > 0 ? 1.4 : 1) * lerp(1, 0.6, p.ads) * (this.charge >= 0 ? 0.55 : 1); if(p.snared>0){p.snared-=dt;v*=.25;} const wx = mx * cs - my * sn, wz = -mx * sn - my * cs;
+    const s = 0.0021 * this.save.sens * lerp(1, 0.55, p.ads); if (!this.wheelOn) { p.yaw -= I.dx * s; p.pitch = clamp(p.pitch - I.dy * s * (this.save.invert ? -1 : 1), -1.5, 1.5); } this.tickMoves(dt); if (this.dunk) return this.updateDunk(dt); if (this.hang > 0 && this.hangOn(dt)) return;
+    const [mx, my] = I.move(), spd = (1 + 0.1 * (this.up.speed || 0))*(this.mad?.speed()??1)*(this.perks?.has('clutch_boost') && this.clock <= 20 && !this.boss ? 1.25 : 1), sprint = I.down('sprint') && my > 0.2 && p.ads < 0.3 && this.charge < 0, sn = Math.sin(p.yaw), cs = Math.cos(p.yaw); let v = (sprint ? 8.2 : 5.6) * spd * (this.pw.speed > 0 ? 1.4 : 1) * lerp(1, 0.6, p.ads) * (this.charge >= 0 ? 0.55 : 1); if(p.snared>0){p.snared-=dt;v*=.25;} const wx = mx * cs - my * sn, wz = -mx * sn - my * cs;
     if (I.hit('slide') && p.ground && this.holding && this.charge < 0) this.ballMove(mx, my); else if (I.hit('slide') && p.ground && Math.hypot(p.vel.x, p.vel.z) > 4 && p.slide <= 0) { p.slide = 0.75; const l = Math.hypot(p.vel.x, p.vel.z); p.vel.x *= (12.5 * spd) / l; p.vel.z *= (12.5 * spd) / l; this.audio.sfx('swish', { rate: 0.5, gain: 0.5 }); }
     if (p.slide > 0) { p.slide -= dt; p.vel.x *= Math.exp(-1.5 * dt); p.vel.z *= Math.exp(-1.5 * dt); for (const c of [...this.clowns]) if (!c.slid && c.type !== 'boss' && Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z) < 1.2 && c.pos.y < 1) { c.slid = true; c.stun = 1.3; this.damage(c, 40, { at: p.pos, label: 'ANKLE BREAKER' }); this.audio.sfx('boing'); } } else { const a = this.mad?.apoc?.s.seats[0]===this.net.id ? (I.down('slide')?9:2.35) : p.move > 0 ? 1.5 : p.ground ? 12*(this.arena.terrain?.friction??1) : 5; p.vel.x = damp(p.vel.x, wx * v, a, dt); p.vel.z = damp(p.vel.z, wz * v, a, dt); }
     p.air = p.ground ? 0 : (p.air || 0) + dt; p.jb = I.hit('jump') ? 0.14 : (p.jb || 0) - dt; if (p.jb > 0 && (I.hit('jump') || p.ground) && this.jump()) p.jb = 0;
@@ -496,10 +560,29 @@ class Game {
     const p = this.player, I = this.input, g = GUNS[this.gun]; this.fcd -= dt; this.whCd -= dt; if (this.rl > 0 && (this.rl -= dt) <= 0) { this.rl = 0; this.ammo[this.gun] = g.mag; } for (let i = 0; i < GUNS.length; i++) if (I.hit('w' + i)) this.selectGun(i); if (I.wheel || I.hit('swap')) { const d = I.wheel < 0 ? -1 : 1; let i = this.gun; if (this.holding) this.dropBall(); else { do i = (i + d + GUNS.length) % GUNS.length; while (!this.owned[i]); this.selectGun(i); } }
     if (I.hit('pause')) return this.pause(); if (I.hit('streak')) this.useStreak(); if (I.hit('dunk') || (this.holding && I.hit('reload'))) { if (this.holding) { if (this.goDunk()) return; } else UI.add('GRAB THE BALL FIRST'); } else if (I.hit('reload')) this.reload();
     const st = this.mode === 'zombies' && !this.holding && this.z?.near, mc = this.machineNear(); if (I.hit('use') && st) this.zBuy(st); else if (I.hit('use') && mc) this.feedMachine(); else if (I.hit('use')) { if (this.holding) this.dropBall(); else if (this.stealable()) this.steal(this.stealable()); else if (this.ball.state === 'free' && this.ball.pos.distanceTo(p.pos) < 4.5) this.pickup(); } if (I.hit('whistle') && !this.holding) { if (this.whCd <= 0 && !this.ball.carrier) { this.whCd = 7; this.audio.sfx('whistle'); if (this.isClient()) this.net.send({ t: 'whistle' }); else if (this.ball.state !== 'held') { this.ball.state = 'return'; this.ball.ret = this.ball.by = null; this.ball.life = 1.6; } } else this.audio.sfx('denied'); }
+    if (I.hit('lastGun') && !this.holding && this.owned[this.prevGun] && this.prevGun !== this.gun) this.selectGun(this.prevGun);
+    const wantWheel = I.down('wheel') && !this.holding && !this.mad?.orbit;
+    if (wantWheel) {
+      if (!this.wheelOn) { this.wheelOn = true; this.wheelSlow = !this.net.on; this.wx = 0; this.wy = 0; this.wheelHover = this.gun; }
+      this.wx = clamp(this.wx + I.dx, -180, 180); this.wy = clamp(this.wy + I.dy, -180, 180);
+      if (Math.hypot(this.wx, this.wy) > 18) {
+        const ang = Math.atan2(this.wy, this.wx);
+        const avail = GUNS.map((_, i) => i).filter((i) => this.owned[i]);
+        const std = avail.filter((i) => !GUNS[i].court), spec = avail.filter((i) => GUNS[i].court);
+        let best = this.wheelHover, bd = 99;
+        const scan = (list, a0, a1) => list.forEach((idx, n) => { const deg = a0 + (list.length === 1 ? 0.5 : n / (list.length - 1)) * (a1 - a0); const diff = Math.abs(angDiff(ang, (deg * Math.PI) / 180)); if (diff < bd) { bd = diff; best = idx; } });
+        scan(std, 125, 235); scan(spec, -65, 65);
+        this.wheelHover = best;
+      }
+      UI.wheel(true, this.owned, this.gun, this.wheelHover, this.ammo, GUNS);
+    } else if (this.wheelOn) {
+      if (this.wheelHover >= 0 && this.owned[this.wheelHover] && this.wheelHover !== this.gun) this.selectGun(this.wheelHover);
+      this.wheelOn = false; this.wheelSlow = false; UI.wheel(false);
+    }
     if (this.holding) {
       this.arena.terrain?.plan.confine(p.pos,p.vel);
-      p.ads = damp(p.ads, 0, 12, dt); if (this.needUp && !I.down('fire') && !I.down('alt')) this.needUp = false; if (!this.needUp) { if (I.hit('alt')) return this.bean(); if (I.hit('fire') && this.charge < 0) { if (!this.tryDunk()) this.charge = 0; } } if (this.charge >= 0) { this.charge += dt * 1.12; if (!I.down('fire') || this.charge >= 1.15) { if (this.charge < 0.2) return this.pumpFake(); return this.shoot(this.charge); } }
-    } else { p.ads = damp(p.ads, I.down('alt') && !sprint ? 1 : 0, 14, dt); if ((I.hit('fire') || (g.auto || this.input.touch) && I.down('fire')) && this.fcd <= 0 && p.sprint < 0.75) this.fireGun(); else if (g.auto && I.hit('fire') && this.ammo[this.gun] <= 0) this.reload(); }
+      p.ads = damp(p.ads, 0, 12, dt); if (this.needUp && !I.down('fire') && !I.down('alt')) this.needUp = false; if (!this.needUp) { if (I.hit('alt')) return this.bean(); if (I.hit('fire') && this.charge < 0) { if (!this.tryDunk()) this.charge = 0; } } if (this.charge >= 0) { this.charge += dt * 1.12; if (!this.greenPinged && Math.abs(this.charge - 0.8) <= this.greenW()) { this.greenPinged = true; this.audio.sfx('ping', { gain: 0.7 }); } if (!I.down('fire') || this.charge >= 1.15) { this.greenPinged = false; if (this.charge < 0.2) return this.pumpFake(); return this.shoot(this.charge); } } else { this.greenPinged = false; }
+    } else { this.greenPinged = false; p.ads = damp(p.ads, I.down('alt') && !sprint ? 1 : 0, 14, dt); if (!this.wheelOn && (I.hit('fire') || (g.auto || this.input.touch) && I.down('fire')) && this.fcd <= 0 && p.sprint < 0.75) this.fireGun(); else if (!this.wheelOn && g.auto && I.hit('fire') && this.ammo[this.gun] <= 0) this.reload(); }
     const near = !this.holding && this.ball.state === 'free' && this.ball.pos.distanceTo(p.pos) < 4.5; let pr = near && !I.touch ? I.label('use') + '  grab ball' : ''; if (I.ever && !I.locked && !I.touch && !I.pad) pr = 'Click to take aim'; if (mc) pr = `${I.touch ? 'BALL' : I.label('use')}  FEED THE ODD MACHINE  ${this.machPrice} tokens`; if (this.stealable()) pr = (I.touch ? 'BALL' : I.label('use')) + '  STEAL IT'; if (this.holding && !this.dunk && this.charge < 0 && this.hoopDist() < this.dunkRange()) pr = `${I.touch ? 'LOAD' : I.pad ? I.label('reload') : 'F'}  DUNK`; if (st) pr = this.stOwned(st.d) ? `${st.d.name}  yours` : `${I.touch ? 'BALL' : I.label('use')}  ${st.d.name}  $${this.stPrice(st.d)}`; UI.prompt(pr);
     UI.meter(this.holding && this.charge >= 0, this.charge, 0.8, this.greenW()); UI.cross(g.spread * lerp(1, 0.35, p.ads) * (1 + p.moving) + this.vm.kick * 0.03, this.holding, p.ads > 0.6);
   }
@@ -533,14 +616,14 @@ class Game {
     if (this.state === 'menu' || this.state === 'over' || this.state === 'shop' || this.state === 'load') { const a = this.t * 0.1; this.cam.position.set(-1.5 + Math.sin(a) * 1.8, 1.9 + Math.sin(a * 1.7) * 0.25, 5.6); this.cam.rotation.set(0.0, -0.32 + Math.sin(a) * 0.12, 0); this.cast?.forEach((c, i) => { c.root.rotation.y = -0.35 + Math.sin(this.t + i) * 0.25; poseClown(c, { mode: 'dance', t: this.t, beat: this.t * 6.5 + i * 0.5 }, dt); }); if (this.cast) this.ball.step(dt, 9.8, { bounce() {}, rim() {}, score() {} }), this.ball.pos.y < 0.2 && (this.ball.vel.y = 5); this.ball.halo.visible = false; this.vm.root.visible = false; this.arena.update(this.t, dt, { intensity: 0.6 }); this.fx.update(dt); I.end(); return; }
     if (this.state === 'pause') { I.end(); return; }
     if(this.state==='play'&&this.mad?.orbit){this.mad.orbit.tick(dt);I.end();return}
-    const rdt = dt; this.slow = Math.max(0, this.slow - rdt); this.ts = damp(this.ts, this.slow > 0 ? 0.32 : 1, 9, rdt); dt *= this.ts; if (this.hs > 0) { this.hs -= rdt; dt *= 0.12; } this.time += dt; this.recentT = (this.recentT || 0) - dt; this.vm.root.visible = this.player.hp > 0;
+    const rdt = dt; this.slow = Math.max(0, this.slow - rdt); this.ts = damp(this.ts, this.wheelSlow ? 0.25 : this.slow > 0 ? 0.32 : 1, 9, rdt); dt *= this.ts; if (this.hs > 0) { this.hs -= rdt; dt *= 0.12; } this.time += dt; this.recentT = (this.recentT || 0) - dt; this.vm.root.visible = this.player.hp > 0;
     if (this.state === 'play') {
       if (!this.mad && this.eggT > 0 && !this.dunk && (this.eggT -= rdt) <= 0) { this.eggT = 0; const e = this.eggQ.pop(); this.eggQ.length = 0; if (e) { this.charge = -1; return this.playEgg(e, 'play'); } }
       this.updatePlayer(dt * (this.slow > 0 ? 1.35 : 1)); if (this.state !== 'play') { I.end(); return; } this.mad?.update(dt);if(this.state==='play')this.stepMode(dt);
       if (this.state !== 'play') { I.end(); return; }
       if (this.fire > 0) this.fire -= dt; if (this.heat > 0 && (this.heatT -= dt) <= 0) { this.heat--; this.heatT = 9; } if (this.boss) UI.boss(this.boss.d.name, this.boss.hp / this.boss.max);
     } else if (this.state === 'ending') { this.endT -= rdt; if (this.endT <= 0) return this.afterQuarter(); }
-    for (const c of [...this.clowns]) if (!c.dead) { tickCourt(this,c,dt); if(!c.dead) c.update(dt*(this.mad?.tempo(c)??1), this.time); if(!c.dead)c.hero?.pose(this.mad); } this.updateGore(dt); this.updateShots(dt); this.placeCam(rdt); this.mad?.apoc?.shot(this.cam); this.updateBall(dt); this.fx.update(dt, this.gk); this.contacts(this); this.hoops.forEach((h) => h.tick(dt, this.t, this.ball.pos)); this.arena.update(this.t, dt, { intensity: clamp(this.clowns.length / 12 + this.heat * 0.1) }); this.net.tick(rdt); this.audio.setIntensity(clamp(this.clowns.length / 10 + (this.boss ? 0.5 : 0) + this.heat * 0.08));
+    for (const c of [...this.clowns]) if (!c.dead) { tickCourt(this,c,dt); if(!c.dead) c.update(dt*(this.mad?.tempo(c)??1), this.time); if(!c.dead && c.type !== 'boss' && !this.isClient() && (c.yv > 0 || c.airMail > 0 || c.kick.lengthSq() > 25) && Math.hypot(c.pos.x, c.pos.z + 13.2) < 1.25 && Math.abs(c.pos.y + 0.9 - RIM_Y) < 1.35) { this.killClown(c, { label: 'CLOWN BUCKET' }); this.rimShow(0, false); this.scored(3, 'CLOWN BUCKET', 65); this.juice?.spawnFloat(new V3(0, RIM_Y, -13.2), '+3 CLOWN BUCKET!', 'big'); this.line('clownBucket', true); } if(!c.dead)c.hero?.pose(this.mad); } this.updateGore(dt); this.updateShots(dt); this.placeCam(rdt); this.mad?.apoc?.shot(this.cam); this.updateBall(dt); this.fx.update(dt, this.gk); this.juice?.update(rdt); this.contacts(this); this.hoops.forEach((h) => h.tick(dt, this.t, this.ball.pos)); this.arena.update(this.t, dt, { intensity: clamp(this.clowns.length / 12 + this.heat * 0.1) }); this.net.tick(rdt); this.audio.setIntensity(clamp(this.clowns.length / 10 + (this.boss ? 0.5 : 0) + this.heat * 0.08));
     const p = this.player; this.vm.update(rdt, { empty:!this.ammo[this.gun] && this.fire<=0 && !this.pw.ammo, dx: I.dx, dy: I.dy, bob: p.bob, move: p.moving || 0, ads: p.ads, sprint: p.sprint, reload: this.rl > 0 ? this.rl / this.rlMax : 0, ball: this.holding, dr: this.dr, charge: this.charge >= 0 ? clamp(this.charge) : 0 }); if (this.tick % 2 === 0) { this.refreshHud(); UI.radar(this); } I.end();
   }
   /** Clock, spawns and rules for whichever mode is running. */
@@ -548,13 +631,26 @@ class Game {
     this.updatePower(dt); this.updateFun(dt); this.updateWeekly(dt); this.updateTokens(dt); if (this.isClient()) this.ballHandoff(); const cl = this.isClient(), c = Math.ceil(this.clock);
     if (this.mode === 'zombies') { if (!cl) { this.zDirector(dt); if (this.net.on && this.zAllDown()) return this.gameOver(false); } this.zLocal(dt); this.updateChaos(dt); return; }
     if (this.arc) { this.el += dt; if (this.arc.time) this.clock -= dt; this.arc.step(this, dt); this.updateChaos(dt); if (this.arc.time && this.clock <= 0 && this.state === 'play') this.endQuarter(); return; }
-    if (!cl && !this.boss) this.clock -= dt; if (c <= 5 && c < this.lastCount && c > 0) this.audio.sfx('click', { rate: 0.7 }); this.lastCount = c;
-    if (!cl) { if (this.mode === 'match' && this.quarter % 4 === 3 && !this.bossOut && this.clock < 55) this.spawnBoss(); if (this.clock <= 0) this.endQuarter(); if(!this.mad||this.mode!=='versus')this.director(dt); } this.updateChaos(dt);
+    if (this.buzzerHold) {
+      this.buzzerT -= dt;
+      if (this.buzzerDone) { if (this.buzzerT <= 0) { this.buzzerHold = false; this.buzzerDone = false; this.endQuarter(); } this.updateChaos(dt); return; }
+      if (this.buzzerT <= 0 || this.ball.state !== 'shot' || !this.ball.shot || this.ball.shot.done) { this.buzzerHold = false; this.endQuarter(); }
+      this.updateChaos(dt);
+      return;
+    }
+    if (!cl && !this.boss) this.clock -= dt;
+    if (this.mode === 'match' && this.quarter >= 3 && !this.boss && this.clock <= 15 && this.clock > 0) {
+      this.clutch = true; UI.clutch(true);
+      if (!this.clutchAnnounced) { this.clutchAnnounced = true; UI.banner('CLUTCH TIME', 'Final 15 seconds. Baskets count double.', 'red', 2.4); this.line('clutch', true); this.arena.setJumbotronText?.('CLUTCH TIME 2X'); }
+      if (c <= 10 && c < this.lastCount && c > 0) this.audio.sfx('clutch_tick');
+    } else if (this.clutch && !this.buzzerHold) { this.clutch = false; UI.clutch(false); }
+    if (c <= 5 && c < this.lastCount && c > 0) this.audio.sfx('click', { rate: 0.7 }); this.lastCount = c;
+    if (!cl) { if (this.mode === 'match' && this.quarter % 4 === 3 && !this.bossOut && this.clock < 55) this.spawnBoss(); if (this.clock <= 0) { if (this.mode === 'match' && this.ball.state === 'shot' && this.ball.shot && !this.ball.shot.done) { this.clock = 0; this.buzzerHold = true; this.buzzerT = 3.2; UI.add('SHOT IN THE AIR!', 'g'); if (!this.net.on) this.slow = Math.max(this.slow, 0.8); } else this.endQuarter(); } if(!this.mad||this.mode!=='versus')this.director(dt); } this.updateChaos(dt);
   }
   placeCam(dt) {
     const p = this.player, c = this.cam; this.shk = Math.max(0, this.shk - dt * 1.9); const s = this.shk * this.shk, t = this.t * 38, b = this.save.calm ? 0.3 : 1; c.position.set(p.pos.x, p.pos.y + p.eye*(this.mad?.bigPlayer?1.6:this.mad?.rule===6?.65:1) - Math.abs(Math.sin(p.bob)) * 0.045 * (p.moving || 0) * b - (p.dip || 0), p.pos.z); c.rotation.set(p.pitch + Math.sin(t) * 0.035 * s, p.yaw + Math.sin(t * 1.3) * 0.035 * s, Math.sin(t * 0.9) * 0.045 * s + (p.hp <= 0 ? 0.7 : p.slide > 0 ? 0.06 : 0) + (p.roll || 0) * 0.3 * b); const f = (this.mad?.zoom||0)+lerp(this.save.fov, GUNS[this.gun].zoom || this.save.fov * 0.68, p.ads) + p.sprint * 6 + (this.dunk ? 12 : 0); if (Math.abs(c.fov - f) > 0.05) { c.fov = f; c.updateProjectionMatrix(); } c.updateMatrixWorld();
   }
-  render() { if(this.state==='play'&&this.mad?.orbit){this.mad.orbit.draw();return} const u = this.grade.uniforms, cut = this.state === 'cut' && this.egg; this.hurtV = Math.max(0, this.hurtV - 0.02); u.time.value = this.t % 100; u.real.value = this.save.look === 'cartoon' ? 0 : 1; const low = this.state === 'play' && this.player.hp < this.player.max * 0.35 ? 0.4 + Math.sin(this.t * 6) * 0.12 : 0; u.hurt.value = cut ? 0 : Math.max(this.hurtV, low); u.slow.value = cut ? 0 : clamp(1 - this.ts); u.fire.value = cut || this.state !== 'play' || this.save.calm ? 0 : clamp(this.fire); u.gold.value = cut || this.state !== 'play' ? 0 : (this.goldV || 0) * 0.8; this.rushV = lerp(this.rushV || 0, this.dunk ? 1 : this.player.evade > 0 && this.player.move > 0 ? 0.6 : this.player.slam ? 0.9 : this.pw.speed > 0 ? 0.45 : 0, 0.15); u.rush.value = cut || this.state !== 'play' || this.save.calm ? 0 : this.rushV; u.ab.value = cut || this.save.calm ? 0 : this.shk; this.comp.render();this.tv.frame(this);if(this.state==='play')this.mad?.film();if(this.state==='over')this.mad?.danceTick(); }
+  render() { if(this.state==='play'&&this.mad?.orbit){this.mad.orbit.draw();return} const u = this.grade.uniforms, cut = this.state === 'cut' && this.egg; this.hurtV = Math.max(0, this.hurtV - 0.02); u.time.value = this.t % 100; u.real.value = this.save.look === 'cartoon' ? 0 : 1; const low = this.state === 'play' && this.player.hp < this.player.max * 0.35 ? 0.4 + Math.sin(this.t * 6) * 0.12 : 0; u.hurt.value = cut ? 0 : Math.max(this.hurtV, low); u.slow.value = cut ? 0 : clamp(1 - this.ts); u.fire.value = cut || this.state !== 'play' || this.save.calm ? 0 : clamp(this.fire); u.gold.value = cut || this.state !== 'play' ? 0 : (this.goldV || 0) * 0.8; u.clutch.value = cut || this.state !== 'play' ? 0 : (this.clutch ? 1 : 0); this.rushV = lerp(this.rushV || 0, this.dunk ? 1 : this.player.evade > 0 && this.player.move > 0 ? 0.6 : this.player.slam ? 0.9 : this.pw.speed > 0 ? 0.45 : 0, 0.15); u.rush.value = cut || this.state !== 'play' || this.save.calm ? 0 : this.rushV; u.ab.value = cut || this.save.calm ? 0 : this.shk; this.comp.render();this.tv.frame(this);if(this.state==='play')this.mad?.film();if(this.state==='over')this.mad?.danceTick(); }
 }
 
 Object.assign(Game.prototype, Zombies, Modes, Arcade, Hoops, Tokens, Weekly);
