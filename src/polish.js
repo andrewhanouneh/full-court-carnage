@@ -179,7 +179,7 @@ export class CourtJuice {
 
     // Ball motion trail
     const b = g.ball;
-    const emit = active && b && (b.state === 'shot' || b.state === 'bean' || g.fire > 0);
+    const emit = active && b && (b.state === 'shot' || b.state === 'bean' || b.state === 'lob' || g.fire > 0);
     if (emit) {
       this.trailT += dt;
       if (this.trailT >= 0.022) {
@@ -191,7 +191,7 @@ export class CourtJuice {
       }
     }
     let anyTrail = false;
-    const tCol = g.fire > 0 ? C_FIRE : b?.shot?.perfect ? C_TEAL : C_GOLD;
+    const tCol = g.fire > 0 ? C_FIRE : b?.state === 'lob' || b?.shot?.perfect ? C_TEAL : C_GOLD;
     for (let i = 0; i < this.trailN; i++) {
       const idx = (this.trailIdx - 1 - i + this.trailN) % this.trailN;
       const slot = this.trailPts[idx];

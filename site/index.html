@@ -66,6 +66,9 @@ footer{background:var(--y);color:var(--k);padding:clamp(28px,4vw,56px) var(--g) 
 .fbForm textarea{min-height:110px;resize:vertical}
 .fbTrap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .fbStatus{font-weight:700;min-height:24px;font-size:16px}
+.newStrip{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;align-items:center}
+.newStrip b{background:var(--r);color:#fff;font:800 13px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:7px 12px}
+.newStrip span{background:#3d0d22;border:1px solid #884658;color:var(--c);font-size:14px;font-weight:700;padding:6px 12px}
 @media(max-width:980px){.edGrid{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){.fbBand{grid-template-columns:1fr}}
 @media(max-width:540px){.edGrid{grid-template-columns:1fr}}</style></head><body>
@@ -79,6 +82,7 @@ footer{background:var(--y);color:var(--k);padding:clamp(28px,4vw,56px) var(--g) 
 <article class="edCard"><span class="edTag" data-i18n="ed3tag">Pre-release builds</span><h3 data-i18n="ed3t">Desktop, Mobile &amp; Xbox Dev</h3><p data-i18n="ed3p">Download Windows, macOS, Linux, Android APK/AAB, standalone HTML, and Xbox Developer Mode packages.</p><a class="btn o" href="https://github.com/andrewhanouneh/full-court-carnage/releases/latest" data-i18n="ed3b">Get downloads</a></article>
 <article class="edCard"><span class="edTag" data-i18n="ed4tag">In development</span><h3 data-i18n="ed4t">Steam, PS5, Xbox &amp; Roblox</h3><p data-i18n="ed4p">Native Godot 4 console vertical slice and two confetti-safe Roblox Rojo projects are in the repository. No store dates yet.</p><a class="btn o" href="#feedback" data-i18n="ed4b">Send feedback</a></article>
 </div>
+<div class="newStrip" aria-label="Latest update highlights"><b data-i18n="newBadge">New in this update</b><span data-i18n="new1">Whymania Style Rank (D to SSS)</span><span data-i18n="new2">Halftime House Rules Draft</span><span data-i18n="new3">Self Alley-Oops &amp; Clown Buckets</span><span data-i18n="new4">3D Pyro Fireworks &amp; Searchlights</span><span data-i18n="new5">The Daily Honk PNG Share Card</span></div>
 <div class="lbWrap" id="leaderboard"><div class="lbHead"><h3 id="lbTitle" data-i18n="lbTitle">Weekly challenge leaderboard</h3><a href="play/index.html" data-i18n="lbPlay">Play this week's challenge</a></div>
 <p class="lbStatus" id="lbStatus" role="status" data-i18n="lbLoading">Loading scores...</p>
 <div style="overflow-x:auto"><table class="lbTable" id="lbTable" hidden><thead><tr><th data-i18n="lbRank">Rank</th><th data-i18n="lbPlayer">Player</th><th data-i18n="lbMode">Mode</th><th data-i18n="lbScore">Score</th></tr></thead><tbody id="lbBody"></tbody></table></div></div>
@@ -255,6 +259,7 @@ const ES={
   ed3tag:'Compilaciones previas',ed3t:'PC, Móvil y Xbox Dev',ed3p:'Descarga paquetes para Windows, macOS, Linux, Android APK/AAB, HTML local y modo desarrollador de Xbox.',ed3b:'Ver descargas',
   ed4tag:'En desarrollo',ed4t:'Steam, PS5, Xbox y Roblox',ed4p:'Un prototipo nativo de Godot 4 para consolas y dos proyectos Roblox con Rojo ya están listos. Aún sin fechas de tienda.',ed4b:'Enviar comentarios',
   lbTitle:'Tabla semanal de retos',lbPlay:'Jugar el reto de la semana',lbLoading:'Cargando puntuaciones...',lbRank:'Puesto',lbPlayer:'Jugador',lbMode:'Modo',lbScore:'Puntos',
+  newBadge:'Nuevo en esta versión',new1:'Rango de estilo Whymania (D a SSS)',new2:'Reglas especiales de medio tiempo',new3:'Auto alley-oops y canastas de payaso',new4:'Fuegos artificiales 3D y reflectores',new5:'Portada PNG de The Daily Honk',
   lbEmpty:'Aún no hay puntuaciones esta semana. ¡Sé el primero en entrar en la tabla!',lbError:'La tabla no responde ahora mismo. Puedes seguir jugando normalmente.',
   wwTitle:'The Everything Disaster',
   wwLead:'Empieza con una podadora y $50. Construye una ciudad con hasta siete amigos. Cuando al vecindario le salgan dientes, ponle ruedas a tu casa y llévatela.',

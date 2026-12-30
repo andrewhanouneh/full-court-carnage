@@ -176,3 +176,46 @@ export const SCHOOL_COACH = [
   'Barb: Ankles officially confiscated. He will need a map.',
   'Coach Bubbe: Diploma earned! Go take our four courts back.',
 ];
+
+export const BANTER = {
+  dunk: [
+    'Chip: OH MY SQUEAKY SHOES! That rim is filing for workers comp!',
+    'Barb: I have seen demolition crews with less personal hostility.',
+  ],
+  poster: [
+    'Chip: FRAME IT! HANG IT IN A DENTIST OFFICE!',
+    'Barb: That clown is going to need a new zip code and a chiropractor.',
+  ],
+  three: [
+    'Chip: From downtown! From a completely different tax bracket!',
+    'Barb: Three points. The clowns only learned to count to honk.',
+  ],
+  clownBucket: [
+    'Chip: CLOWN BUCKET! Did we just score a guy in size 24 shoes?',
+    'Barb: Technically a three. Morally a masterpiece.',
+  ],
+  alleyOop: [
+    'Chip: SELF ALLEY-OOP! Caught his own lob off the rafters!',
+    'Barb: Nobody passed to him, so he became his own point guard.',
+  ],
+  styleS: [
+    'Chip: HALL OF CARNAGE! The searchlights just locked on!',
+    'Barb: Even the concession guy stopped eating dropped fries.',
+  ],
+  styleSSS: [
+    'Chip: TRIPLE-S WHYMANIA! Roll the fireworks! Wake up the mayor!',
+    'Barb: I refuse to admit how fun this looks on live television.',
+  ],
+  boss: [
+    'Chip: GRANDMASTER GIGGLES just stepped onto the hardwood!',
+    'Barb: He brought 19 permits, a giant mallet, and zero cardio.',
+  ],
+  clutch: [
+    'Chip: CLUTCH TIME! Fifteen seconds, double buckets, lights down!',
+    'Barb: My blood pressure is sponsoring this segment.',
+  ],
+  buzzerBeater: [
+    'Chip: AT THE BUZZER! IT DROPS! CALL EVERYBODY YOU KNOW!',
+    'Barb: Someone check Giggles. His wig just orbited twice.',
+  ],
+};

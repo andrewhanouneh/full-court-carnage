@@ -61,6 +61,29 @@ export const UI = {
     const el = $('clutchBadge');
     if (el) el.hidden = !on;
   },
+  style(st, promoted = false) {
+    const box = $('styleBox');
+    if (!box) return;
+    const on = !!st && (st.score > 0 || st.idx > 0);
+    box.hidden = !on;
+    if (!on) return;
+    box.style.setProperty('--st-c', st.color || '#ffd23f');
+    box.classList.toggle('showtime', !!st.showtime);
+    set('stLetter', st.rank);
+    set('stName', st.name);
+    const bar = $('stBar');
+    if (bar) bar.style.width = `${Math.round(Math.max(0, Math.min(1, st.progress)) * 100)}%`;
+    const logEl = $('stLog');
+    if (logEl) {
+      const h = (st.log || []).map((it) => `<span class="${it.fresh ? 'fresh' : ''}">${it.label}</span>`).join('');
+      if (this._stLog !== h) logEl.innerHTML = this._stLog = h;
+    }
+    if (promoted) {
+      box.classList.remove('slam');
+      void box.offsetWidth;
+      box.classList.add('slam');
+    }
+  },
   wheel(open, owned = [], cur = 0, hoverIdx = -1, ammo = [], guns = []) {
     const el = $('wheel');
     if (!el) return;

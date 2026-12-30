@@ -97,7 +97,9 @@ export class ViewModel {
     this.root = new THREE.Group(); camera.add(this.root); this.models = {};
     const mat = this.mat = realize(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.25 }));
     for (const g of GUNS) {
-      const [a, b, moving, lit] = gun(g.id), o = new THREE.Group(), body = new THREE.Mesh(a, mat), glow = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ color: new THREE.Color(g.color).multiplyScalar(1.7) }));
+      const baseGlow = new THREE.Color(g.color).multiplyScalar(1.7);
+      const [a, b, moving, lit] = gun(g.id), o = new THREE.Group(), body = new THREE.Mesh(a, mat), glow = new THREE.Mesh(b, new THREE.MeshBasicMaterial({ color: baseGlow.clone() }));
+      o.baseGlow = baseGlow;
       o.add(body, glow);
       if(moving){
         const part=o.part=new THREE.Group();
@@ -111,9 +113,10 @@ export class ViewModel {
     this.flash.visible = false; this.root.add(this.flash);
     this.hands = new THREE.Group(); for (const x of [0.17, -0.17]) { const h = new THREE.Mesh(merge(hand(x, -0.02, 0.0)), mat); this.hands.add(h); } this.hands.visible = false; this.root.add(this.hands);
     this.root.traverse((o) => { o.frustumCulled = false; o.castShadow = false; });
-    this.kick = 0; this.sx = 0; this.sy = 0; this.swap = 0; this.cur = 'pistol'; this.ft = 0;
+    this.kick = 0; this.sx = 0; this.sy = 0; this.swap = 0; this.cur = 'pistol'; this.ft = 0; this.inspectT = 0;
   }
-  show(id) { this.action=0; this.cur = id; this.swap = 1; }
+  show(id) { this.action=0; this.cur = id; this.swap = 1; this.inspectT = 0; }
+  inspect() { this.inspectT = 0.9; }
   fire(k, flash) { this.action=1; this.kick = Math.min(1.6, this.kick + k * 14); this.ft = 0.045; this.flash.rotation.z = Math.random() * 6; this.flash.scale.setScalar(flash); }
   muzzle(o) { return (this.models[this.cur] || this.root).muz.getWorldPosition(o); }
   update(dt, s) {
@@ -166,6 +169,18 @@ export class ViewModel {
       this.root.rotation.y+=arc*.52;
     }
     this.flash.visible = !this.models[this.cur]?.special && this.cur!=='board' && this.ft > 0 && !s.ball; if (this.flash.visible) this.flash.position.copy(this.models[this.cur].muz.position);
+    if (this.inspectT > 0) {
+      this.inspectT = Math.max(0, this.inspectT - dt);
+      const u = 1 - this.inspectT / 0.9;
+      const wave = Math.sin(u * Math.PI);
+      this.root.rotation.y += wave * 0.55;
+      this.root.rotation.z += Math.sin(u * Math.PI * 2) * 0.48 * wave;
+      this.root.position.y += wave * 0.045;
+    }
+    if (model?.glow?.material?.color && model.baseGlow) {
+      const boost = s.overdrive > 0 ? 1 + s.overdrive * (0.65 + 0.35 * Math.sin(performance.now() * 0.014)) : 1;
+      model.glow.material.color.copy(model.baseGlow).multiplyScalar(boost);
+    }
   }
 }
 function courtModel(id, L, G, moving) {
