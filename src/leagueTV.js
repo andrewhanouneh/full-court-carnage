@@ -1,18 +1,6 @@
 import { streetBand } from './band.js';
 import { bossScore } from './score.js';
-import radio from './radio.json';
-import record from './encore.json';
-import original from './voices.json';
-import bonus from './bonus.json';
-import wrong from './wrongVoices.json';
-const voices = original.concat(
-  bonus,
-  wrong,
-  radio.flat().reduce((rows, line, i) => {
-    (rows[i >> 2] ??= []).push(line);
-    return rows;
-  }, []),
-);
+import { getVoiceLine } from './voiceBank.js';
 import { campaign, chapters, missions, raids } from './leagueData.js';
 const cache = new WeakMap();
 export const Broadcast = {
@@ -32,7 +20,10 @@ export const Broadcast = {
     return this.line(42 + Math.floor(index / 4), index % 4);
   },
   async line(i, phase) {
-    const [text, data] = i >= 42 ? record.script[(i - 42) * 4 + phase] : voices[i][phase],
+    const token = (this.lineId = {});
+    const entry = await getVoiceLine(i, phase);
+    if (!entry || token !== this.lineId) return;
+    const [text, data] = entry,
       { ctx, sfxBus } = this.g.audio;
     this.dialogue =
       ([
@@ -57,7 +48,6 @@ export const Broadcast = {
       '”';
     this.expires = this.t + 2.6;
     if (!ctx || !sfxBus) return;
-    const token = (this.lineId = {});
     this.spoken?.stop();
     try {
       if (!cache.has(ctx)) cache.set(ctx, new Map());

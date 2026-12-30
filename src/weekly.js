@@ -15,27 +15,41 @@ const TWISTS = [
 const PLACES = ['sm', 'bigtop', 'canyon', 'pier', 'moon'], PAY = [60, 120, 250], MEDAL = ['Bronze whoopee cushion', 'Silver whoopee cushion', 'Gold whoopee cushion'];
 /** Everyone with the same week number gets the same challenge. */
 export function weekly(w = weekNo()) {
-  let s = (w * 2654435761) >>> 0; const r = (n) => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s % n; }; r(9); r(9);
-  const ids = Object.keys(MODES), id = ids[(w * 2) % ids.length]; let tw = TWISTS[r(TWISTS.length)]; if (id === 'glass' && (tw[0] === 'insta' || tw[0] === 'shield')) tw = TWISTS[0]; if (id === 'custard' && tw[0] === 'insta') tw = TWISTS[1];
-  const arena = ARC[id].arena || PLACES[1 + r(4)]; return { w, id, arena, tw, goals: MODES[id], name: ARC[id].name, unit: ARC[id].unit, ends: (w + 1) * WEEK + MON };
+  const wn = Number.isFinite(w) ? Math.trunc(w) : weekNo();
+  let s = ((Math.imul(wn, 2654435761) >>> 0) || 0x9e3779b9) >>> 0;
+  const r = (n) => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s % n; }; r(9); r(9);
+  const ids = Object.keys(MODES), idx = (((wn * 2) % ids.length) + ids.length) % ids.length, id = ids[idx]; let tw = TWISTS[r(TWISTS.length)]; if (id === 'glass' && (tw[0] === 'insta' || tw[0] === 'shield')) tw = TWISTS[0]; if (id === 'custard' && tw[0] === 'insta') tw = TWISTS[1];
+  const arena = ARC[id].arena || PLACES[1 + r(4)]; return { w: wn, id, arena, tw, goals: MODES[id], name: ARC[id].name, unit: ARC[id].unit, ends: (wn + 1) * WEEK + MON };
 }
 
 export const Weekly = {
-  wkSave() { const w = weekNo(); if (this.save.wk?.w !== w) this.save.wk = { w, best: 0, paid: 0 }; return this.save.wk; },
+  wkSave() {
+    const w = weekNo();
+    this.save ||= {};
+    const cur = this.save.wk;
+    if (!cur || typeof cur !== 'object' || cur.w !== w) {
+      this.save.wk = { w, best: 0, paid: 0 };
+    } else {
+      cur.best = typeof cur.best === 'number' && Number.isFinite(cur.best) && cur.best >= 0 ? cur.best : 0;
+      cur.paid = Number.isInteger(cur.paid) ? Math.min(PAY.length, Math.max(0, cur.paid)) : 0;
+    }
+    return this.save.wk;
+  },
   wkCard() { const k = weekly(), s = this.wkSave(), d = Math.max(1, Math.ceil((k.ends - Date.now()) / 864e5)), nx = k.goals.find((g) => g > s.best); return ['weekly', 'This week: ' + k.name, `${k.tw[1]}. The same challenge for every player on Earth. ${d} day${d > 1 ? 's' : ''} left.`, s.best ? `Best: ${s.best} ${k.unit}${nx ? `. Next medal at ${nx}` : '. Gold already. Show off.'}` : `First medal at ${k.goals[0]} ${k.unit}`]; },
   startWeekly() { const k = weekly(); this.newMatch(k.id, k.arena); this.wk = k; this.wkT = 0; setTimeout(() => this.wk === k && this.state === 'play' && UI.add(k.tw[2], 't'), 3400); },
   updateWeekly(dt) {
-    const k = this.wk; if (!k || !this.arc || this.isClient()) return; const id = k.tw[0];
-    if (id === 'shield') { if ((this.wkT -= dt) <= 0) { this.wkT = 15; this.shield = Math.max(this.shield || 0, 3); } } else this.pw[id] = Math.max(this.pw[id] || 0, POWER[id].t * 0.5);
+    const k = this.wk; if (!k || !this.arc || this.isClient() || !Number.isFinite(dt) || dt < 0) return; const id = k.tw[0];
+    if (id === 'shield') { if ((this.wkT -= dt) <= 0) { this.wkT = 15; this.shield = Math.max(this.shield || 0, 3); } } else if (Object.hasOwn(POWER, id)) this.pw[id] = Math.max(this.pw[id] || 0, POWER[id].t * 0.5);
   },
   /** Replaces the end screen words and pays each medal once a week. */
   wkOver(A) {
-    const k = this.wk, s = this.wkSave(), old = s.best, v = A.v; if (k.w !== s.w) return A; const best = v > old; if (best) s.best = v; const n = k.goals.filter((g) => v >= g).length; let pay = 0; while (s.paid < n) pay += PAY[s.paid++]; if (pay) this.earn(pay, 'WEEKLY MEDAL'); const nx = k.goals.find((g) => g > s.best);
-    return { ...A, best, title: n ? MEDAL[n - 1] : best ? 'On the board' : 'Not this time', line: `${k.name}, this week's challenge: ${v} ${k.unit}. ${nx ? `${nx} gets you the next medal.` : 'There is no medal above gold. We checked.'}${pay ? ` +${pay} tokens.` : ''}` };
+    const k = this.wk; if (!k || !A || typeof A !== 'object') return A;
+    const s = this.wkSave(), old = s.best, v = typeof A.v === 'number' && Number.isFinite(A.v) && A.v >= 0 ? A.v : 0; if (k.w !== s.w) return A; const best = v > old; if (best) s.best = v; const n = Math.min(PAY.length, k.goals.filter((g) => v >= g).length); let pay = 0; while (s.paid < n) pay += PAY[s.paid++]; if (pay) this.earn(pay, 'WEEKLY MEDAL'); const nx = k.goals.find((g) => g > s.best);
+    return { ...A, v, best, title: n ? MEDAL[n - 1] : best ? 'On the board' : 'Not this time', line: `${k.name}, this week's challenge: ${v} ${k.unit}. ${nx ? `${nx} gets you the next medal.` : 'There is no medal above gold. We checked.'}${pay ? ` +${pay} tokens.` : ''}` };
   },
 
   // ---------- clips ----------
-  clipOk() { return !!(this.save.clips ?? !this.input.touch) && typeof MediaRecorder !== 'undefined' && !!this.canvas.captureStream; },
+  clipOk() { return !!(this.save?.clips ?? !this.input?.touch) && typeof MediaRecorder !== 'undefined' && !!this.canvas?.captureStream; },
   /** One recorder, restarted every 14 s, so memory never grows and only one encode runs. */
   clipStart() {
     this.clipStop(true); if (!this.clipOk()) return; try {

@@ -17,14 +17,16 @@ export function useCourt(game, gun, muzzle, origin) {
   fireCourt(game, gun, muzzle, origin, aim, game.player, game.net.id, power, left);
 }
 
-function vector(a) {
-  return Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) ? new Vector3(...a) : null;
+function vector(a, bound = 1e4) {
+  return Array.isArray(a) && a.length === 3 && a.every((v) => Number.isFinite(v) && Math.abs(v) <= bound) ? new Vector3(...a) : null;
 }
 export function receiveCourt(net, actor, msg) {
+  if (!net || !net.g || !msg || typeof msg !== 'object') return;
   const game = net.g,
-    gun = Number.isInteger(msg.i) && GUNS[msg.i];
+    gun = Number.isInteger(msg.i) && msg.i >= 0 && msg.i < GUNS.length ? GUNS[msg.i] : null;
   if (
     !actor ||
+    !actor.tp ||
     !gun?.court ||
     !['match', 'zombies', 'versus'].includes(game.mode) ||
     game.state !== 'play' ||
@@ -32,14 +34,14 @@ export function receiveCourt(net, actor, msg) {
   )
     return;
   const o = vector(msg.o),
-    d = vector(msg.d);
+    d = vector(msg.d, 2);
   if (!o || !d || d.lengthSq() < 0.9 || d.lengthSq() > 1.1 || o.distanceTo(actor.tp) > 6) return;
   const power = Number.isFinite(msg.power) ? Math.max(0.1, Math.min(12, msg.power)) : 1;
   const left = msg.left === true;
   if (net.host) {
     const now = performance.now();
     if (now < (actor.nextCourt || 0)) return;
-    if (gun.special && game.streakObjs.some((o) => o.special === gun.id && o.by === actor.id)) return;
+    if (gun.special && Array.isArray(game.streakObjs) && game.streakObjs.some((s) => s.special === gun.id && s.by === actor.id)) return;
     actor.nextCourt = now + 100;
     net.cast({ t: 'court', id: actor.id, i: msg.i, o: o.toArray(), d: d.toArray(), power, left }, actor);
   }
@@ -48,10 +50,15 @@ export function receiveCourt(net, actor, msg) {
 }
 
 export function rivalReaction(game, m) {
+  if (!game || !m || typeof m !== 'object') return;
   const p = game.player;
-  if (game.mode !== 'versus' || p.hp <= 0) return;
-  const d = vector(m.dir)?.setY(0).normalize();
-  if (!d) return;
+  if (!p || game.mode !== 'versus' || p.hp <= 0) return;
+  const raw = vector(m.dir);
+  if (!raw) return;
+  raw.setY(0);
+  const lenSq = raw.lengthSq();
+  if (!Number.isFinite(lenSq) || lenSq < 1e-8) return;
+  const d = raw.normalize();
   if (m.court === 'netbow' || m.court === 'ankles') {
     p.snared = m.court === 'netbow' ? 2.4 : 1.2;
     UI.add(m.court === 'netbow' ? 'NETTED!' : 'ANKLES GONE!', 'r');

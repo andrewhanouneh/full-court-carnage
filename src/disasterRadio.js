@@ -1,6 +1,6 @@
 import { streetBand } from './band.js';
 import { bossScore } from './score.js';
-import record from './encore.json';
+import { getTrackData } from './voiceBank.js';
 import { ads } from './disasterData.js';
 
 const library = new WeakMap();
@@ -46,9 +46,10 @@ export class Booth {
     const token = (this.token = {});
     if (!library.has(ctx)) library.set(ctx, []);
     const buffers = library.get(ctx);
-    buffers[index] ??= ctx.decodeAudioData(
-      Uint8Array.from(atob(record.tracks[index][1]), (v) => v.charCodeAt(0)).buffer,
-    );
+    buffers[index] ??= getTrackData(index).then((data) => {
+      if (!data) throw new Error('missing track');
+      return ctx.decodeAudioData(Uint8Array.from(atob(data), (v) => v.charCodeAt(0)).buffer);
+    });
     buffers[index]
       .then((clip) => {
         if (this.token !== token || !this.mix) return;

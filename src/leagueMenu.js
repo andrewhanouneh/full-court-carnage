@@ -10,27 +10,43 @@ import { footprint } from './footprint.js';
 import { $ } from './ui.js';
 export function settingsLeague(v) {
   const c = leagueCfg(v);
-  return c
-    ? {
-        league: c,
-        rule: modes[c.mode][1] === 'zombies' ? 13 : 0,
-        map: bases[c.place],
-        weapon: 0,
-        boss: 0,
-        rate: c.rate,
-      }
-    : null;
+  if (!c) return null;
+  const modeEntry = Number.isInteger(c.mode) && c.mode >= 0 && c.mode < modes.length ? modes[c.mode] : null;
+  const mapIdx = Number.isInteger(c.place) && c.place >= 0 && c.place < bases.length ? bases[c.place] : 0;
+  return {
+    league: c,
+    rule: modeEntry && modeEntry[1] === 'zombies' ? 13 : 0,
+    map: mapIdx,
+    weapon: 0,
+    boss: 0,
+    rate: Number.isInteger(c.rate) && c.rate >= 0 && c.rate < 4 ? c.rate : 0,
+  };
 }
 export function leagueMenu(g, dialog, host) {
-  const stats = (g.save.league ??= {
-    xp: 0,
-    titles: [],
-    cups: [],
-    kills: 0,
-    rank: 0,
-    master: {},
-    skills: [0, 0, 0],
-    wins: 0,
+  const raw = g.save?.league && typeof g.save.league === 'object' && !Array.isArray(g.save.league) ? g.save.league : {};
+  const finInt = (x, hi = 1e9) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(0, Math.floor(x))) : 0);
+  const rawMaster = raw.master && typeof raw.master === 'object' && !Array.isArray(raw.master) ? raw.master : {};
+  const master = {};
+  for (const [k, v] of Object.entries(rawMaster)) {
+    const idx = Number(k);
+    if (/^\d+$/.test(k) && Number.isInteger(idx) && idx >= 0 && idx < arms.length) master[k] = finInt(v);
+  }
+  const rawSkills = Array.isArray(raw.skills) ? raw.skills : [];
+  g.save ||= {};
+  const stats = (g.save.league = {
+    ...raw,
+    xp: finInt(raw.xp),
+    titles: Array.isArray(raw.titles) ? raw.titles.filter((t) => typeof t === 'string').slice(0, 64) : [],
+    cups: Array.isArray(raw.cups) ? [...new Set(raw.cups.filter((i) => Number.isInteger(i) && i >= 0 && i < raids.length))] : [],
+    kills: finInt(raw.kills),
+    rank: finInt(raw.rank, 9999),
+    master,
+    skills: [0, 1, 2].map((i) => finInt(rawSkills[i], 5)),
+    wins: finInt(raw.wins),
+    day: Number.isInteger(raw.day) ? raw.day : 0,
+    daily: finInt(raw.daily, 999),
+    week: Number.isInteger(raw.week) ? raw.week : 0,
+    weekly: finInt(raw.weekly, 999),
   });
   const tab = document.createElement('button');
   tab.id = 'leagueTab';
@@ -190,7 +206,7 @@ export function leagueMenu(g, dialog, host) {
           : c.place,
     );
     const ctx = $('lpMap').getContext('2d');
-    const scale = 72 / Math.max(plan.width, -plan.start, plan.end);
+    const scale = 72 / Math.max(1, Number.isFinite(plan.width) ? plan.width : 0, Number.isFinite(-plan.start) ? -plan.start : 0, Number.isFinite(plan.end) ? plan.end : 0);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, 160, 160);
     ctx.translate(80, 80);
@@ -249,11 +265,12 @@ export function leagueMenu(g, dialog, host) {
         '/5   |   This week • 3 raids ' +
         (stats.week === Math.floor(day / 7) ? stats.weekly : 0) +
         '/3',
-      'Cups • ' + (stats.cups.map((i) => raids[i]).join(' / ') || 'Beat a raid boss'),
+      'Cups • ' + (stats.cups.filter((i) => Number.isInteger(i) && i >= 0 && i < raids.length).map((i) => raids[i]).join(' / ') || 'Beat a raid boss'),
       'Honors • ' + stats.titles.join(' / '),
       'Mastery • ' +
         Object.entries(stats.master)
-          .map(([i, n]) => arms[i] + ' × ' + n)
+          .filter(([i]) => /^\d+$/.test(i) && Number(i) >= 0 && Number(i) < arms.length)
+          .map(([i, n]) => arms[Number(i)] + ' × ' + n)
           .join(' / '),
     ].join('\n');
     $('lpPerks').replaceChildren();
@@ -266,11 +283,16 @@ export function leagueMenu(g, dialog, host) {
           ? level < 100
           : stats.skills[i] >= 5 || stats.skills.reduce((a, b) => a + b, 0) >= Math.floor(level / 2);
       b.onclick = () => {
+        const curLevel = Math.min(100, 1 + Math.floor(stats.xp / 100));
         if (i === 3) {
+          if (curLevel < 100) return;
           stats.rank++;
           stats.xp = 0;
           selectors.avatar.value = 0;
-        } else stats.skills[i]++;
+        } else {
+          if (stats.skills[i] >= 5 || stats.skills.reduce((a, b) => a + b, 0) >= Math.floor(curLevel / 2)) return;
+          stats.skills[i]++;
+        }
         g.persist();
         refresh();
       };

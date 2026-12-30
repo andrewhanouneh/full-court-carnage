@@ -71,24 +71,50 @@ export const disasters = list(
 export const jobs = list(
   'Board / exit|Barricade $20|Turret $60|Shock fence $40|Launch pad $25|Mutation $35|Fuse next weapon $60|Rescue / repair|Mode ability|Black market $45|Rebuild $50|Crowd vote|Ride special • ',
 );
+modes.forEach((m) => Object.freeze(m));
+for (const tbl of [modes, places, bases, chapters, missions, route, raids, dead, rides, arms, mutations, disasters, jobs])
+  Object.freeze(tbl);
+const isRecord = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const ownIndex = (v, k, len) => {
+  if (!Object.hasOwn(v, k)) return null;
+  const n = v[k];
+  return Number.isInteger(n) && n >= 0 && n < len ? (n === 0 ? 0 : n) : null;
+};
+const ownRange = (v, k, lo, hi) => {
+  if (!Object.hasOwn(v, k)) return null;
+  const n = v[k];
+  return Number.isInteger(n) && n >= lo && n <= hi ? (n === 0 ? 0 : n) : null;
+};
+const CFG_LIMITS = Object.freeze([
+  ['place', places.length],
+  ['boss', raids.length],
+  ['ride', rides.length],
+  ['arm', arms.length],
+  ['mutation', mutations.length],
+  ['rate', 4],
+  ['avatar', 4],
+  ['skin', 3],
+  ['voice', 2],
+]);
+const DISASTER_LIMITS = Object.freeze([
+  ['world', 14],
+  ['slot', 2],
+  ['hero', 9],
+  ['forecast', 11],
+  ['pattern', 3],
+  ['ghostJob', 7],
+  ['mutation', 13],
+  ['arm', 17],
+]);
 export function campaign(c) {
-  return c?.mode === 0 || c?.mode === 16;
+  return isRecord(c) && Object.hasOwn(c, 'mode') && (c.mode === 0 || c.mode === 16);
 }
 export function leagueCfg(v) {
-  if (!v || !Number.isInteger(v.mode) || !modes[v.mode]) return null;
-  const c = { mode: v.mode };
-  for (const [k, l] of Object.entries({
-    place: places,
-    boss: raids,
-    ride: rides,
-    arm: arms,
-    mutation: mutations,
-    rate: [0, 1, 2, 3],
-    avatar: [0, 1, 2, 3],
-    skin: [0, 1, 2],
-    voice: [0, 1],
-  }))
-    c[k] = Number.isInteger(v[k]) && l[v[k]] !== undefined ? v[k] : 0;
+  if (!isRecord(v)) return null;
+  const mode = ownIndex(v, 'mode', modes.length);
+  if (mode === null) return null;
+  const c = { mode };
+  for (const [k, len] of CFG_LIMITS) c[k] = ownIndex(v, k, len) ?? 0;
   if (campaign(c)) {
     c.place = route[0];
     c.boss = 1;
@@ -98,20 +124,31 @@ export function leagueCfg(v) {
     c.place = 5;
     c.boss = 23;
   }
-  if (rideFor[c.mode] != null) c.ride = rideFor[c.mode];
+  if (Object.hasOwn(rideFor, c.mode)) {
+    const forced = rideFor[c.mode];
+    if (Number.isInteger(forced) && forced >= 0 && forced < rides.length) c.ride = forced;
+  }
   if (c.mode === 62) {
-    c.work = recipe(v.work);
+    c.work = recipe(Object.hasOwn(v, 'work') ? v.work : undefined);
     c.boss = c.work[5];
   }
-  if (c.mode >= 17) c.pet = Number.isInteger(v.pet) && v.pet >= 0 && v.pet <= 3 ? v.pet : 0;
-  if(c.mode>=254)for(const [k,n] of Object.entries({world:14,slot:2,hero:9,forecast:11,pattern:3,ghostJob:7,mutation:13,arm:17}))c[k]=Number.isInteger(v[k])&&v[k]>=0&&v[k]<=n?v[k]:0;
-  if(c.mode>=213){c.stage=Number.isInteger(v.stage)&&v.stage>=1&&v.stage<=15?v.stage:0;c.titan=Number.isInteger(v.titan)&&v.titan>=1&&v.titan<=10?v.titan:0}
-  if(c.mode>=159){
- c.fusions=Array.isArray(v.fusions)?v.fusions.filter(x=>Number.isInteger(x)&&x>=0&&x<10).slice(0,3):[]
- c.recipe=Number.isInteger(v.recipe)&&v.recipe>=0&&v.recipe<12?v.recipe:0
- }
-  if(c.mode>=85){c.place=routeFor(c.mode).place;c.boss=24+routeFor(c.mode).boss%6} else if (c.mode >= 65) {
-    c.place = [5, 5, 2, 5, 5, 11, 8, 5, 9, 2, 2, 3, 10, 12, 2, 10,5,5,5,5][c.mode - 65];
+  if (c.mode >= 17) c.pet = ownIndex(v, 'pet', 4) ?? 0;
+  if (c.mode >= 254) for (const [k, hi] of DISASTER_LIMITS) c[k] = ownRange(v, k, 0, hi) ?? 0;
+  if (c.mode >= 213) {
+    c.stage = ownRange(v, 'stage', 1, 15) ?? 0;
+    c.titan = ownRange(v, 'titan', 1, 10) ?? 0;
+  }
+  if (c.mode >= 159) {
+    c.fusions = Object.hasOwn(v, 'fusions') && Array.isArray(v.fusions)
+      ? v.fusions.filter((x) => Number.isInteger(x) && x >= 0 && x < 10).slice(0, 3)
+      : [];
+    c.recipe = ownIndex(v, 'recipe', 12) ?? 0;
+  }
+  if (c.mode >= 85) {
+    c.place = routeFor(c.mode).place;
+    c.boss = 24 + (routeFor(c.mode).boss % 6);
+  } else if (c.mode >= 65) {
+    c.place = [5, 5, 2, 5, 5, 11, 8, 5, 9, 2, 2, 3, 10, 12, 2, 10, 5, 5, 5, 5][c.mode - 65];
     c.boss = c.mode >= 74 && c.mode <= 78 ? 24 + c.mode - 74 : 24;
     if (c.mode === 71) c.ride = 3;
   }

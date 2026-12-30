@@ -8,7 +8,9 @@ A small matchmaking server introduces players to each other. After that, game tr
 
 ## Before a real launch
 
-1. **Run your own matchmaking server.** By default the game uses the free public PeerJS server. That is fine for friends, but it has no uptime promise.
+1. **Run your own matchmaking server.** The hosted web and app builds default to `play.whymania.com`, a PeerJS v1.5.5-compatible Cloudflare Worker + SQLite Durable Object (`server/cloudflare-worker.mjs`) using the WebSocket Hibernation API. The standalone offline HTML file (`dist/full-court-carnage.html`) falls back to the free public PeerJS cloud unless you set `window.FCC_SERVER` or `?server=host:port`.
+
+   To run a local Node matchmaking server instead:
 
    ```bash
    npm run server
