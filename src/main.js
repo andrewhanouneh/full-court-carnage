@@ -98,13 +98,20 @@ class Game {
   bindUI() {
     const on = (id, f) => $(id).addEventListener('click', () => { this.audio.init(); this.audio.sfx('click'); f(); });
     on('bPlay', () => { if (this.save.schooled || this.save.games || this.save.noSchool) this.newMatch('match'); else UI.show('ask'); }); on('bAskY', () => this.newMatch('school')); on('bAskN', () => { this.save.noSchool = true; this.persist(); this.newMatch('match'); }); this.bindModes(on); on('bTheatre', () => { this.back = 'menu'; this.theatre(); }); on('bThBack', () => UI.show('menu')); on('bSettings', () => { this.back = 'menu'; UI.show('settings'); }); on('bPSettings', () => { this.back = 'pause'; UI.show('settings'); }); on('bSetBack', () => UI.show(this.back));
-    on('bResume', () => this.resume()); on('bQuit', () => { this.net.close(); this.toMenu(); }); on('bNext', () => this.startQuarter(this.quarter + 1)); on('bAgain', () => (this.wk && !this.net.on ? this.startWeekly() : this.again())); on('bClip', () => this.clipSave()); on('bOT', () => { this.endless = true; this.lives = Math.max(1, this.lives); this.startQuarter(this.quarter + 1); }); on('bOvMenu', () => { this.net.close(); this.toMenu(); }); $('skip').addEventListener('click', () => this.endEgg());
+    on('bHonk', () => { this.audio.init(); this.audio.sfx('honk'); }); on('bResume', () => this.resume()); on('bQuit', () => { this.net.close(); this.toMenu(); }); on('bNext', () => this.startQuarter(this.quarter + 1)); on('bAgain', () => (this.wk && !this.net.on ? this.startWeekly() : this.again())); on('bClip', () => this.clipSave()); on('bOT', () => { this.endless = true; this.lives = Math.max(1, this.lives); this.startQuarter(this.quarter + 1); }); on('bOvMenu', () => { this.net.close(); this.toMenu(); }); $('skip').addEventListener('click', () => this.endEgg());
     $('diffs').innerHTML = Object.entries(DIFF).map(([k, d]) => `<button class="alt" data-d="${k}" aria-pressed="${k === this.save.diff}">${d.name}</button>`).join('');
     $('diffs').addEventListener('click', (e) => { const b = e.target.closest('[data-d]'); if (!b) return; this.save.diff = b.dataset.d; this.persist(); for (const x of $('diffs').children) x.setAttribute('aria-pressed', x === b); });
     const noGore = isNoGore(), isDemo = getEdition().isDemo;
     if (isDemo) {
-      const stu = document.querySelector('#menu .stu');
-      if (stu) stu.textContent = noGore ? 'Whymania Productions • Free Demo (Confetti)' : 'Whymania Productions • Free Demo';
+      const mwrap = document.querySelector('#menu .mwrap');
+      const h1 = mwrap?.querySelector('h1');
+      if (mwrap && h1 && !$('demoBadge')) {
+        const badge = document.createElement('div');
+        badge.id = 'demoBadge';
+        badge.style.cssText = 'display:inline-block;margin-bottom:10px;padding:4px 12px;border-radius:8px;background:#2ee6d6;color:#08242a;font:800 14px/1.2 var(--txt);letter-spacing:.06em;text-transform:uppercase';
+        badge.textContent = noGore ? 'Free Retail Demo • Confetti Edition' : 'Free Retail Demo';
+        mwrap.insertBefore(badge, h1);
+      }
     }
     const gn = { off: 'Off', blood: 'Blood', full: 'Full', mega: 'Ridiculous' }, gd = () => { if (noGore) { $('gores').hidden = true; $('gores').innerHTML = ''; return; } $('gores').innerHTML = '<span>Gore</span>' + Object.entries(gn).map(([k, n]) => `<button class="alt" data-g="${k}" aria-pressed="${k === this.save.gore}">${n}</button>`).join(''); }; gd(); this.goreMenu = gd; $('gores').addEventListener('click', (e) => { if (noGore) return; const b = e.target.closest('[data-g]'); if (!b) return; this.save.gore = b.dataset.g; this.persist(); gd(); const sg = $('s_gore'); if (sg) sg.value = this.save.gore; this.audio.init(); this.audio.sfx(this.save.gore === 'off' ? 'honk' : 'pie'); });
     on('bModes', () => this.openModes()); $('bPlay').addEventListener('click', () => this.prog.gift(), { capture: true }); on('bMdBack', () => UI.show('menu')); $('mdGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (!b) return; this.audio.init(); if (b.dataset.locked) return showUpgradeModal(b.querySelector('b')?.textContent || 'Full Edition Modes'); if (b.dataset.mode === 'weekly') this.startWeekly(); else this.newMatch(b.dataset.mode); });
