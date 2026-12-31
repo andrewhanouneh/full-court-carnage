@@ -268,11 +268,20 @@ const assert = require('node:assert/strict');
         continue;
       }
       if (mode >= 85) {
-        await guest.evaluate(() => {
+        // A rematch can leave the interpolated avatar crossing the button en
+        // route to spawn. Allow two 20 Hz position samples after staging, then
+        // check both the packet target and the avatar in the same XZ plane
+        // as the game. Send exactly one action and require the gift everywhere.
+        const stagedAt = await guest.evaluate(() => {
           __FCC.player.pos.set(0, 1, 0);
           __FCC.player.vel.set(0, 0, 0);
+          return __FCC.mad.t;
         });
-        await host.waitForFunction(() => __FCC.net.mates.get(1).pos.length() < 2.5);
+        await guest.waitForFunction((t) => __FCC.mad.t >= t + 0.1, stagedAt);
+        await host.waitForFunction(() => {
+          const { tp, pos } = __FCC.net.mates.get(1);
+          return Math.hypot(tp.x, tp.z) < 1.5 && Math.hypot(pos.x, pos.z) < 1.5;
+        });
         await guest.evaluate(() => __FCC.mad.apoc.send(8));
         await all((p) =>
           p.waitForFunction(() => __FCC.mad.apoc.s.why.press > 0 && __FCC.mad.s.players[1].gift >= 0),
