@@ -18,7 +18,7 @@ On the basketball court, look for a change of direction after a pump fake. Watch
 
 ## Slow connections and graphics
 
-A guest who stops moving while a frame loads can keep their seat over the same connection. If their browser actually leaves, the host can replace them with a bot when substitutes are enabled. A silent court connection normally expires after 20 seconds. A host drawing several very slow frames can wait up to 36 seconds from the last packet.
+A guest who stops moving while a frame loads can keep their seat over the same connection. If their browser actually leaves, the host can replace them with a bot when substitutes are enabled. While the court loads, an open connection gets up to a minute for its first second of movement updates. After that a silent connection normally expires after 20 seconds. A host drawing several very slow frames can wait up to 36 seconds from the last packet.
 
 On Auto, a sustained slowdown can turn down shadows, glow, surface detail and anti-aliasing until the frame rate recovers. You can choose a fixed graphics setting in Settings. Reload the game to apply it.
 

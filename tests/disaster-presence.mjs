@@ -184,3 +184,34 @@ console.log('Suspended host drains new input exactly once per packet');
   assert.equal(counts.pings, 2, 'no pings while congested, outside a game, closed or retired');
 }
 console.log('Classic court guest traffic stays live between frames and silent seats expire on deadline');
+{
+  const { beat, net, x } = wire(true);
+  net.g.tourConfig = null;
+  net.playing = x.conn.open = true;
+  const bot = { bot: 5 };
+  net.mates.set(2, bot);
+  beat.kickoff(false, 100);
+  beat.openCourt(100);
+  assert.equal(bot.openingUntil, undefined);
+  assert(!beat.seatExpired(x, 23600));
+  for (let i = 0; i < 19; ++i) beat.position(x);
+  assert(!beat.seatExpired(x, 60099), '19 updates cannot extend or exhaust startup');
+  assert(beat.seatExpired(x, 60100), 'silent startup has a fixed ceiling');
+  beat.kickoff(false, 65000);
+  beat.openCourt(65000);
+  for (let i = 0; i < 20; ++i) beat.position(x);
+  assert.equal(x.openingUntil, 0);
+  x.last = 67000;
+  assert(!beat.seatExpired(x, 86999));
+  assert(beat.seatExpired(x, 87000), 'ordinary game timeout resumes');
+  beat.openCourt(90000);
+  assert(!beat.seatExpired(x, 112000));
+  x.conn.open = false;
+  assert(beat.seatExpired(x, 112000), 'the allowance is never for a closed channel');
+  x.conn.open = true;
+  net.g.tourConfig = { league: { mode: 255 } };
+  beat.kickoff(true, 120000);
+  beat.openCourt(120000);
+  assert.equal(x.openingUntil, 0, 'Disaster uses its independent first image acknowledgement');
+}
+console.log('Cold start deadline, real packet handoff and rematch reset passed');

@@ -25,7 +25,7 @@ async function test() {
     args: ['--disable-audio-input', '--disable-audio-output', '--mute-audio'],
   });
   const errors = [];
-  for (const mode of (process.env.MODES || 'coop,zombies').split(',')) {
+  for (const mode of (process.env.MODES || 'coop,versus,zombies').split(',')) {
     const pages = [];
     for (const width of [720, 390]) {
       const p = await browser.newPage({ viewport: { width, height: 660 }, reducedMotion: 'reduce' });
@@ -59,14 +59,39 @@ async function test() {
         (m) => __FCC.state === 'play' && __FCC.mode === m,
         mode === 'coop' ? 'match' : mode,
       );
-    const frozen = await guest.evaluate(() => {
-      __FCC.step(0.05);
-      return __FCC.tick;
-    });
+    // Model a cold start with no guest JavaScript timers or motion packets.
+    // Keep serving the transport so the underlying channel stays connected.
+    if (mode === 'versus') await guest.evaluate(() => __FCC.net.presence.stop());
     await host.evaluate(() => {
       window.playerSeat = __FCC.net.mates.get(1);
       window.since = performance.now();
       window.ticker = setInterval(() => __FCC.step(0.02), 100);
+    });
+    if (mode === 'versus') {
+      await host.waitForFunction(() => performance.now() - window.since > 22200, undefined, { polling: 400 });
+      assert(
+        await host.evaluate(() => {
+          const n = __FCC.net;
+          return (
+            n.links.size === 1 &&
+            n.mates.get(1) === window.playerSeat &&
+            performance.now() - window.playerSeat.last > 20000
+          );
+        }),
+        'The guest must keep its seat while compiling the opening scene',
+      );
+      console.log('Held a cold start with no packets for 22s', mode);
+      await guest.evaluate(() => __FCC.net.presence.start());
+    }
+    // Confirm the start allowance has actually ended before checking
+    // the separate idle guest heartbeat.
+    const frozen = await guest.evaluate(() => {
+      for (let i = 0; i < 30; ++i) __FCC.step(0.05);
+      return __FCC.tick;
+    });
+    await host.waitForFunction(() => window.playerSeat.openingUntil === 0);
+    await host.evaluate(() => {
+      window.since = performance.now();
     });
     await host.waitForFunction(() => performance.now() - window.since > 22200, undefined, { polling: 400 });
     const results = await host.evaluate(() => {

@@ -183,7 +183,7 @@ export class Net {
     const g = this.g, b = g.ball; if (!g.clowns) return;
     switch (m.t) {
       case 'bonus': if(g.state==='play')g.mad?.request(m,x);break;
-      case 'p': this.put(x, m.a); x.kills = num(m.a?.[10], 0, 1e5); break;
+      case 'p': this.put(x, m.a); this.presence.position(x); x.kills = num(m.a?.[10], 0, 1e5); break;
       case 'rimShow': if(g.state==='play' && m.i===0 && x.hp>0 && x.tp.distanceTo(g.hoops[0].position)<10){
         g.rimShow(0,!!m.shatter,true);this.cast({t:'rimShow',i:0,shatter:!!m.shatter},x);
       } break;

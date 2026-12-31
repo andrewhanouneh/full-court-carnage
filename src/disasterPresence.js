@@ -41,7 +41,24 @@ export class Presence {
         x.last = now;
         x.pendingUntil = this.pendingUntil;
         x.drainedFor = null;
+        x.openingUntil = 0;
       }
+  }
+  // Classic courts and their next quarters can compile different arenas.
+  // Some browsers block both timers and movement while shaders compile.
+  // Start once per court and stop as soon as the guest has sent a second
+  // of positions. A stalled player cannot refresh this allowance.
+  openCourt(now = performance.now()) {
+    const net = this.net;
+    if (!net.on || !net.host || !net.playing || isDisasterRoom(net)) return;
+    for (const x of net.mates.values()) {
+      if (Number.isInteger(x.bot) || !x.conn?.open) continue;
+      x.openingUntil = now + 60000;
+      x.samples = 0;
+    }
+  }
+  position(peer) {
+    if (peer.openingUntil && ++peer.samples >= 20) peer.openingUntil = 0;
   }
   // A stalled graphics thread cannot process queued guest input. On resume
   // allow one short drain per last packet. Repeated long frames without a
@@ -72,6 +89,7 @@ export class Presence {
     return !(now < x.pendingUntil) && now - x.last >= limit;
   }
   seatExpired(peer, now) {
+    if (peer.conn?.open && now < peer.openingUntil) return false;
     const slow = now < this.courtGrace && peer.conn?.open && !isDisasterRoom(this.net);
     return this.stale(peer, now, slow ? 36000 : 20000);
   }
