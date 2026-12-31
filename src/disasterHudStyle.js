@@ -78,7 +78,7 @@ body.edOn:has(#edHud.voting) #progToast,body.edOn:has(#edHud.podium) #progToast{
 #edHud .edCenter span{display:block;color:var(--turf);margin:4px 0 0;text-transform:uppercase;font-size:1.08em;letter-spacing:.06em}
 #edHud .edCenter.isIntro{top:81%} #edHud .edCenter.isFinal{top:23%}
 #edHud .edLabels{position:absolute;inset:0;pointer-events:none}
-#edHud .edLabels span{position:absolute;transform:translate(-50%,-100%);font:800 11px/1.16 system-ui;color:#101329;text-shadow:none;border-radius:6px;padding:3px 6px;white-space:nowrap}
+#edHud .edLabels span{position:absolute;transform:translate(-50%,-100%);font:800 11.5px/1.16 system-ui;color:#101329;text-shadow:none;box-shadow:0 1px 2px #0d122c59,0 0 0 1px #100f3530;border-radius:6px;padding:3px 6px;white-space:nowrap}
 #edHud .edMini{display:none}
 #edHud .edItem{display:flex;gap:7px;justify-content:space-between;align-items:center}
 #edHud .edPower{color:#ffd875;margin-top:4px}

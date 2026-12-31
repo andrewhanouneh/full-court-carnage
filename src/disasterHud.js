@@ -448,29 +448,46 @@ export class Broadcast {
     c.fill();
     c.restore();
   }
-  label(q, a, t, text, offset, camera, color) {
+  project(q, a, t, offset, camera) {
     const v = this.pos,
       altitude = ground(q, a.x, a.z, t) + (a.h || 0) + offset;
     if (q.map === 3) v.fromArray(sphereAt(a.x, a.z, altitude));
     else v.set(a.x, altitude, a.z);
-    v.project(camera);
+    return v.project(camera);
+  }
+  protectHeads(q, pilot, t, camera) {
+    const width=innerWidth-16, height=innerHeight-20;
+    for(const actor of team(q)){
+      if(actor.disguise>t||dist(actor,pilot)>26)continue;
+      const self=actor===pilot;
+      const v=this.project(q,actor,t,actor.ride?2.35:1.78,camera);
+      if(v.z<0||v.z>1||Math.abs(v.x)>1||Math.abs(v.y)>1)continue;
+      this.spots.push({
+        x:(1+v.x)*width*.5, y:(1-v.y)*height*.5+9,
+        half:self?26:13, clearance:self?36:22
+      });
+    }
+  }
+  label(q, a, t, text, offset, camera, color) {
+    const v = this.project(q,a,t,offset,camera);
     if (v.z > 1 || v.z < 0 || Math.abs(v.x) > 0.89 || v.y > 0.6 || v.y < -0.71) return;
     // Declutter in screen space. Danger comes first. On a crowded
     // screen a distant tag can be omitted without masking the pilot or trail.
     const width = innerWidth - 16,
       height = innerHeight - 20,
-      half = 10 + text.length * 3.62;
+      half = 12 + text.length * 3.85;
     let x = clamp((v.x + 1) * 0.5 * width, half, width - half);
     const target = (1 - v.y) * 0.5 * height;
     const floor = innerWidth <= 640 && innerHeight > innerWidth ? 0.62 * height : height - 79;
     const ceiling = innerWidth <= 640 && innerHeight > innerWidth ? Math.min(173, 0.29 * height) : 85;
     let y;
-    for (const n of [0, -22, 22, -44]) {
+    for (const n of [0, -25, -50, 25, -75]) {
       const h = target + n;
       if (
         h < ceiling ||
         h > floor ||
-        this.spots.some((a) => Math.abs(a.x - x) < half + a.half && Math.abs(a.y - h) < 21)
+        (innerWidth<=640&&innerHeight>innerWidth&&h<218&&x+half>width-106) ||
+        this.spots.some((a) => Math.abs(a.x - x) < half + a.half && Math.abs(a.y - h) < (a.clearance||24))
       )
         continue;
       y = h;
@@ -833,6 +850,7 @@ export class Broadcast {
     }
     this.count = 0;
     this.spots = [];
+    this.protectHeads(q,b,t,camera);
     this.labelsBlock.hidden = !!o.view.world.intro;
     const press=nearest(b,q.mobs.filter(z=>z.signal&&z.mark===b.id),16)
     if(press)this.label(q,press,t,this.es?'¡Presión!':'Blitz!',5.2,camera,'#ffbd5a')
@@ -850,7 +868,7 @@ export class Broadcast {
           q,
           u,
           t,
-          shortName(u) + (u.ghost ? ' • Ghost' : ' • ' + fmt(u.hp)),
+          shortName(u) + (u.ghost ? (es?' • Fantasma':' • Ghost') : ' • ' + fmt(u.hp)),
           4.25,
           camera,
           colors[u.id % 8],

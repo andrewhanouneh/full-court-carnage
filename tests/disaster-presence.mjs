@@ -82,3 +82,30 @@ function wire(host) {
   assert.equal(counts.lost, 1);
 }
 console.log('Presence grace, suspended tabs, congestion, room transitions and stale timers passed');
+{
+  const {beat,x,net,counts}=wire(true);
+  x.last=4;
+  beat.kickoff(false,60100);
+  assert(!beat.stale(x,60101,20000),'Time in the lobby cannot cost the guest their seat');
+  assert(beat.stale(x,80100,20000));
+  const robot={bot:1,last:3}
+  net.mates.set(2,robot)
+  beat.kickoff(true,90100);
+  assert.equal(robot.last,3);
+  assert(!beat.stale(x,111100,20000));
+  assert(beat.stale(x,125100,20000),'Warmup has a fixed ceiling');
+  x.pendingUntil=0;
+  assert(beat.stale(x,102100),'After first picture the usual timeout applies');
+  net.cast=m=>{assert.deepEqual(m,{t:'present',painted:true});counts.pings++}
+  beat.painted();beat.painted();
+  assert.equal(counts.pings,1);
+}
+{
+  const {beat,counts}=wire(false)
+  beat.kickoff(true,1000)
+  for(let t=1100;t<36000;t+=1000)beat.tick(t)
+  assert.equal(counts.lost,0)
+  beat.tick(36100)
+  assert.equal(counts.lost,1)
+}
+console.log('Classic lobby idle time and per-peer first frame allowance passed');

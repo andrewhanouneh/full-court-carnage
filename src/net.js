@@ -132,7 +132,7 @@ export class Net {
     for (const b of $('lbModes').children) { b.setAttribute('aria-pressed', b.dataset.m === this.mode); b.disabled = !this.host; } $('bGo').hidden = !this.host; const need = this.mode === 'versus' && all.length < 2; $('bGo').disabled = need; $('lbWait').textContent = !this.host ? 'Waiting for the host to start' : need ? 'Versus needs at least 2 players' : '';
     this.bench.panel();
   }
-  start() { if (!this.host || this.playing || (this.mode==='versus'&&!this.mates.size)||!this.post.permit()) return; this.bench.coach=null;this.bench.ping=null;this.bench.acceptAfter=0;this.bench.round++;this.playing = true; const m = { coop: 'match', zombies: 'zombies', versus: 'versus' }[this.mode]; this.g.newMatch(m,null,this.g.tourConfig); }
+  start() { if (!this.host || this.playing || (this.mode==='versus'&&!this.mates.size)||!this.post.permit()) return; this.bench.coach=null;this.bench.ping=null;this.bench.acceptAfter=0;this.bench.round++;this.playing = true; this.presence.kickoff(this.g.tourConfig?.league?.mode>=254); const m = { coop: 'match', zombies: 'zombies', versus: 'versus' }[this.mode]; this.g.newMatch(m,null,this.g.tourConfig); }
   // ---------- sending ----------
   send(m) { try { if (this.up?.open) this.up.send(m); } catch { /* closing */ } }
   cast(m, not) {
@@ -147,7 +147,7 @@ export class Net {
   relay(m) { if (!this.host) return this.send({ t: 'rel2', m }); if (m.to === 0) return this.event(m, this.id); const x = this.mates.get(m.to); if (x) this.to(x, m); }
   tick(dt) {
     if (!this.on) return; const g = this.g; if (!['play', 'ending'].includes(g.state)) return; this.bench.advance(dt); for (const m of this.mates.values()) m.update(dt);
-    if (this.host) for (const m of [...this.mates.values()]) if (!isBot(m) && performance.now() - m.last > 20000) { try { m.conn.close(); } catch { /* gone */ } this.links.delete(m.conn); this.drop(m); }
+    if (this.host) for (const m of [...this.mates.values()]) if (!isBot(m) && this.presence.stale(m,performance.now(),20000)) { try { m.conn.close(); } catch { /* gone */ } this.links.delete(m.conn); this.drop(m); }
     if(this.host && this.bench.local)return;
     this.acc += dt; if (this.acc < HZ) return; this.acc %= HZ; const p = g.player, me = [0, r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r2(p.yaw), r2(p.pitch), Math.round(p.hp), g.gun, g.holding ? 1 : 0, g.pts || 0, g.stats.kills || 0, p.max];
     if (!this.host) { this.send({ t: 'p', a: me }); return; }
@@ -167,7 +167,7 @@ export class Net {
     plan?.confine(m.tp,null,.22); m.ty = num(a[4]); m.pitch = num(a[5], -1.6, 1.6); m.hp = num(a[6], -100, 999); m.gun = num(a[7], 0, GUNS.length - 1) | 0; m.hold = !!a[8]; m.max = num(a[11], 1, 999); }
   // ---------- host receives ----------
   fromClient(m, x) {
-    if(m.t==='present')return;
+    if(m.t==='present'){ if(m.painted===true)x.pendingUntil=0;return; }
     if(m.t==='depart'){this.links.delete(x.conn);this.drop(x);return;}
     if(m.t==='rally'){this.bench.call(x.id);return}
     if(m.t==='design'){if(performance.now()>(x.offerAt||0)){x.offerAt=performance.now()+1000;shareDesign(this,m.code,x.id)}return}
@@ -199,7 +199,7 @@ export class Net {
   // ---------- client receives ----------
   fromHost(m) {
     if(m.t==='mail')return this.post.read(m.card);
-    if(m.t==='present')return;
+    if(m.t==='present'){ if(m.painted===true)this.presence.pendingUntil=0;return; }
     if(m.t==='depart'){this.lost(this.peer);return;}
     if(m.t==='edition'){
       m=(this.inbox??=new Inbox()).accept(m);
@@ -213,7 +213,7 @@ export class Net {
       case 'ok': this.on = true; this.host = false; this.presence.start(); this.id = num(m.id, 1, 9); clearTimeout(this.joinT); this.status(''); this.lobby(); break;
       case 'no': { const w = clean(m.why, 90); this.close(); this.status(w, true); this.lobby(); break; }
       case 'ros': {g.tourConfig=settings(m.config); this.mode = ['coop', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'coop'; this.bench.receiveRoster(m);this.post.read(m.mail);this.lobby(); break; }
-      case 'start': this.playing = true; g.netDiff = clean(m.d, 10); g.newMatch(['match', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'match', clean(m.a, 12),settings(m.config)); break;
+      case 'start': this.playing = true; this.presence.kickoff(m.config?.league?.mode>=254); g.netDiff = clean(m.d, 10); g.newMatch(['match', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'match', clean(m.a, 12),settings(m.config)); break;
       case 'q': g.startQuarter(num(m.q, 0, 99) | 0); break;
       case 'endq': if (g.state === 'play') g.endQuarter(); break;
       case 'over': if (Array.isArray(m.sc)) g.score = [num(m.sc[0]), num(m.sc[1])]; if (g.z && m.r) g.z.round = num(m.r); g.gameOver(!!m.done); break;

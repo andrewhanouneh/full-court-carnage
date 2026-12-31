@@ -42,6 +42,7 @@ const assert = require('node:assert/strict');
       await page.goto(process.env.LIVE || url);
       await page.waitForFunction(() => window.__FCC?.state === 'menu');
       if(process.env.MANUAL) await page.evaluate(()=>{
+        __FCC.manual=true;
         setInterval(()=>{if(__FCC.state==='play') __FCC.step(.032)},29);
       });
       return page;
@@ -141,12 +142,19 @@ const assert = require('node:assert/strict');
         g.net.setMode(kind);
         g.net.start();
       }, mode);
+      if(process.env.TRACE)console.log('Launching',mode);
       await all((p) =>
         p.waitForFunction(
           (mode) => __FCC.state === 'play' && __FCC.mad?.apoc?.mode === mode && __FCC.mad.t > 0.2,
           mode,
         ),
-      );
+      ).catch(async e=>{
+        console.error('Events on each client', JSON.stringify(await all(p=>p.evaluate(()=>{
+           const g=__FCC,n=g.net
+           return [n.id,n.on,n.host,n.playing,n.mates.size,n.links.size,g.state,g.t,g.paused,g.mad?.apoc?.mode,g.mad?.t,g.tourConfig?.league?.mode,document.getElementById('lbMsg').textContent.slice(0,84)]
+        }))))
+        throw e
+      });
       await all((p) =>
         p.evaluate(() => {
           const g = __FCC;

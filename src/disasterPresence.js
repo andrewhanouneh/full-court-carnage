@@ -25,6 +25,29 @@ export class Presence {
   heard() {
     this.last = performance.now();
   }
+  kickoff(disaster,now=performance.now()) {
+    // Waiting for a friend or choosing a rig in a lobby isn't a missed packet.
+    // An initial shader compile can block one end before its first image.
+    // End that allowance as soon as that specific peer reports a frame.
+    this.last=this.tickAt=now;
+    this.firstFrame=!!disaster;
+    this.pendingUntil=disaster?now+35000:0;
+    if (this.net.host) for(const x of this.net.mates.values()) {
+      if(Number.isInteger(x.bot))continue;
+      x.last=now;
+      x.pendingUntil=this.pendingUntil;
+    }
+  }
+  painted(){
+    if(!this.firstFrame||!this.net.on)return;
+    this.firstFrame=false;
+    const message={t:'present', painted:true};
+    if(this.net.host)this.net.cast(message);
+    else this.net.send(message);
+  }
+  stale(x,now,limit=timeout){
+    return !(now<x.pendingUntil)&&now-x.last>=limit;
+  }
   tick(now) {
     const net = this.net;
     if (this.peer !== net.peer) return;
@@ -41,7 +64,7 @@ export class Presence {
       for (const x of net.mates.values()) {
         if (Number.isInteger(x.bot)) continue;
         if (resumed) x.last = now;
-        if (now - x.last >= timeout) {
+        if (this.stale(x,now)) {
           net.links.delete(x.conn);
           net.drop(x);
           try {
@@ -53,7 +76,7 @@ export class Presence {
       }
     } else {
       if (resumed) this.last = now;
-      if (now - this.last >= timeout) return net.lost(this.peer);
+      if (this.stale(this,now)) return net.lost(this.peer);
       net.send(awake);
     }
   }
@@ -62,6 +85,8 @@ export class Presence {
     this.timer = null;
     window.removeEventListener('pagehide', this.hide);
     this.peer = null;
+    this.firstFrame=false;
+    this.pendingUntil=0;
   }
   bye() {
     this.stop();

@@ -666,6 +666,7 @@ export class DisasterView {
     if (!b || !q.size) return;
     this.world.draw(q, b, t, g.r, rendererAspect(g), o.angle || 0);
     this.hud.tick(o, this.world.cam);
+    if(g.net.on)g.net.presence.painted();
   }
   dispose() {
     this.hud.dispose();
