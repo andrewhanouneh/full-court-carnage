@@ -48,7 +48,7 @@ const ayuda = [
 ];
 export const partName = (k, es) => (es ? nombres[k] : parts[k][0]);
 export const partTip = (k, es) => (es ? ayuda[k] : parts[k][2]);
-const triggers = [
+export const triggers = [
   'Interruptor',
   'Siempre',
   'Enemigo cerca',

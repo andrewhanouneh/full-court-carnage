@@ -27,9 +27,9 @@ import {
 import { ground, dist, nearest, team, sphereAt, clamp } from './disasterSpace.js';
 import { guidance } from './disasterTrials.js';
 import { acts } from './disasterBoss.js';
-import { editing } from './disasterRig.js';
-import { parts } from './scrap.js';
-import { switches } from './rigLinks.js';
+import { partName } from './garageLanguage.js';
+import { fitting } from './fieldFit.js';
+import { pitText, pitKeys, cargoPrompt, fitNotice } from './fitLabels.js';
 import { counters } from './disasterHorde.js';
 import { stations } from './disasterRadio.js';
 const fmt = (n) => Math.ceil(Math.max(0, n));
@@ -197,33 +197,6 @@ function set(node, txt) {
 function bar(node, index) {
   node.style.width = clamp(index * 100, 0, 100) + '%';
 }
-function pitText(q, b) {
-  const { slot: i, id, page, part } = b.edit,
-    rig = q.crew[id]?.rig;
-  if (!rig?.kit?.length || !rig.pose[i]) return ['Pit crew', 'Finding the mount'];
-  const [x, z, h, yaw] = rig.pose[i],
-    link = rig.links[i],
-    title =
-      playerLabel(q, id) +
-      ' • ' +
-      (i + 1) +
-      ' / ' +
-      rig.kit.length +
-      ' • ' +
-      parts[rig.kit[i]][0] +
-      ' • ' +
-      Math.round(rig.health[i]) +
-      '%';
-  const details = [
-    'X ' + x + '   Z ' + z + ' cm',
-    yaw + '°   Height ' + h + ' cm',
-    'Parent ' + (link[0] < 0 ? 'frame' : link[0] + 1) + '   ' + switches[link[1]],
-    parts[part][0],
-    parts[part][0],
-    'Cut this part and dependent mounts',
-  ];
-  return [title, editing[page] + ' • ' + details[page]];
-}
 export class Broadcast {
   constructor(m, still) {
     this.m = m;
@@ -244,10 +217,10 @@ export class Broadcast {
  <div class="edBook"><span id="edBook"></span><b id="edTime"></b></div>
  <h2 class="edTitle" id="edTitle"></h2>
  <span id="edTarget" class="edAction"></span>
- <div class="edMeter"><i id="edProgress"></i></div></section>
+ <div class="edMeter"><i id="edProgress"></i></div>
+ <div class="edTool" role="status" hidden><b></b><span></span><div class="edSmall"></div></div></section>
  <section class="edPanel edIntro" hidden><h2 id="edWhat"></h2><div class="edMeter edBoss"><i id="edBoss"></i></div><p id="edGuide"></p></section>
  <section class="edTop"><div class="edTopInfo edPanel"><div id="edMapName"></div><div id="edWeather"></div><div id="edPost" hidden></div></div><canvas class="edMap" width="240" height="240" aria-label="Radar"></canvas></section>
- <section class="edPanel edTool" hidden><b></b><span></span><div class="edSmall"></div></section>
  <section class="edPanel edSlot"><div class="edItem"><b id="edPilot"></b><span id="edMoney"></span></div>
  <div class="edMeter"><i id="edLife"></i></div>
  <div class="edWeapon"><span id="edGun"></span><span id="edGear"></span></div>
@@ -571,6 +544,13 @@ export class Broadcast {
       });
       return;
     }
+    const cargo = !b.ghost && b.seat==null && b.rig?.cargo;
+    const fittingNow = b.edit?.page === fitting;
+    if(cargo !== this.carried){
+      this.carried=cargo;
+      this.showCargoUntil=t+3.2;
+    }
+    const fitted = !b.edit && fitNotice(b,t,es);
     const action = touch ? (es?'IR':'GO') : g.input.pad ? 'View' : 'L';
     const count = q.race ? (q.teamGame ? q.teamTotals[b.side] : b.meter) : q.progress;
     const stage =
@@ -667,6 +647,7 @@ export class Broadcast {
       d.Use,
       b.edit
         ? (es?'Soporte ':'Mount ') + (b.edit.slot + 1)
+        : cargo && b.action===9 ? cargoPrompt(cargo,g.input,es)
         : b.ride&&b.rig.load>=85&&b.rig.weak>=0?(this.es?'Sobrecarga · soporte ':'Strain · mount ')+(b.rig.weak+1)+' · '+b.rig.load+'%'
         : ct + (b.ride ? '   ·   ' + b.rig.kit.filter(Boolean).length + (this.es?' piezas':' parts') : ''),
     );
@@ -710,6 +691,8 @@ export class Broadcast {
         ? es?'Sin espacio para guardar la ciudad':'Check storage • city save failed'
         : this.switchAt > t
           ? stations[booth.station]
+          : fitted ? fitted
+          : !b.edit && cargo && this.showCargoUntil>t ? cargoPrompt(cargo,g.input,es)
           : q.until > t &&
               q.news !== q.title + ' • ' + arenas[q.map][0] &&
               q.news !== q.title + ' • ' + (finalRow(x)?.[0] || acts[x.id][0])
@@ -773,26 +756,25 @@ export class Broadcast {
               : stormName(b.vote,es),
       );
     }
+    this.root.classList.toggle('adjusting',!!b.edit);
     tool.hidden = !b.edit;
     if (b.edit) {
-      const [name, how] = pitText(q, b);
+      const [name, how] = pitText(q, b, es);
       set(tool.children[0], name);
       set(tool.children[1], how);
       set(
         tool.children[2],
-        touch
-          ? 'Stick adjusts • NEXT mount • CYCLE page • USE apply • GO done'
-          : 'WASD adjust • J mount • K page • E apply • L done',
+        pitKeys(g.input,es,fittingNow),
       );
     }
     if (!d.Tray.hidden) {
       this.orderText?.()
       const r = b.rig;
-      const instructions = this.es ? notes(q, b) : info(q, b, t) + ' ' + arenas[q.map][5];
+      const instructions = b.edit ? pitKeys(g.input,es,fittingNow) : this.es ? notes(q, b) : info(q, b, t) + ' ' + arenas[q.map][5];
       set(
         d.Notes,
         (touch && !this.es ? 'Follow the gold trail. Hold FIRE to aim. ' : '') +
-          prompts(instructions, g.input,es),
+          (b.edit?instructions:prompts(instructions, g.input,es)),
       );
       set(d.Skill, b.edit ? '' : tip(b, this.es));
       set(d.Station, stations[booth.station]);
@@ -819,7 +801,7 @@ export class Broadcast {
         b.vote >= 0 ? stormName(b.vote,es) : 'Storm vote',
         'Use scenery',
         b.edit ? 'Editing' : 'Edit rig',
-        'Repair',
+        cargo ? (es?'Soldar':'Weld') : 'Repair',
         'Launch pod',
         'Exhibit',
         b.candidate < 0 ? 'Elect' : (es?'Votar ':'Vote ') + playerLabel(q, b.candidate),
@@ -829,6 +811,11 @@ export class Broadcast {
       ];
       list.forEach((raw, i) => {
         const s = tr(raw);
+        if(i===8 && cargo){
+          set(this.buttons[i].firstElementChild,(touch||g.input.pad?'':'9  ')+s);
+          set(this.buttons[i].lastElementChild,partName(cargo,es));
+          return;
+        }
         const name = this.es ? esMoves[i] : enMoves[i],
           short = touch || g.input.pad;
         const title = this.buttons[i].firstElementChild;
@@ -843,9 +830,9 @@ export class Broadcast {
     }
     if (touch) {
       set(this.reload, b.seat != null || b.ride ? es?'BAJAR':'EXIT' : es?'SUBIR':'RIDE');
-      set(this.act, es?b.edit?'LISTO':b.ghost?'SUSTO':'IR': b.edit ? 'DONE' : b.ghost ? 'HAUNT' : 'GO');
+      set(this.act, fittingNow?(es?'SALIR':'BACK'):es?b.edit?'LISTO':b.ghost?'SUSTO':'IR': b.edit ? 'DONE' : b.ghost ? 'HAUNT' : 'GO');
       set(this.job, es?b.edit?'PÁG.':'CICLO': b.edit ? 'PAGE' : 'CYCLE');
-      set(this.use, es?b.edit?'FIJAR':'USAR': b.edit ? 'APPLY' : 'USE');
+      set(this.use, fittingNow?(es?'SOLDAR':'WELD'):es?b.edit?'FIJAR':'USAR': b.edit ? 'APPLY' : 'USE');
       set(d.Actions, es?'Kit':'Tools');
     }
     this.count = 0;
@@ -863,7 +850,7 @@ export class Broadcast {
     const warn = nearest(b, q.hazards, 7);
     if (warn) this.label(q, warn, t, warn.label + '!', 2.7, camera, '#ff9b87');
     for (const u of team(q))
-      if (u !== b && !(u.disguise > t) && dist(b, u) < 24)
+      if (!b.edit && u !== b && !(u.disguise > t) && dist(b, u) < 24)
         this.label(
           q,
           u,

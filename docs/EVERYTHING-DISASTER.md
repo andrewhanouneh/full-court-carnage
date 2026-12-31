@@ -51,7 +51,7 @@ When you play without linking rooms, watch for a pink marker. The six directorâ€
 | 1 | Board or leave | 6 | Storm vote | Z | Exhibit this rig |
 | 2 | Build or refit a track | 7 | Use scenery | X | Elect mayor |
 | 3 | Rig switch | 8 | Edit rig | B | Propose a law |
-| 4 | Fuse a power for $5 | 9 | Repair | N | Pick a building |
+| 4 | Fuse a power for $5 | 9 | Repair or weld salvage | N | Pick a building |
 | 5 | Change ghost job or use super | 0 | Launch a pod | M | Choose next power |
 
 In **Bring Your Own Apocalypse**, the first vote is secret. Choose a disaster and how it arrives before launch. During the private phase, 6 changes your selection. Finish the fuses to unleash everyone's forecasts together.
@@ -62,6 +62,8 @@ In **Bring Your Own Apocalypse**, the first vote is secret. Choose a disaster an
 
 - Load a blueprint in the garage or start from your own design. Try House with knees, Air rent, Quack attack, School submarine, Tiny aircraft carrier, Zombie processing plant, Executive helicopter, Eight-seat dinosaur, Basement hunter, Land, sea and air, Rolling castle or Full tilt pinball.
 - Pick any of 15 machine plans or build your own. The part selector reaches hidden pieces. Use the top, side and front views to line up a branch, mirror it across the chassis or rotate its supports as a unit. Check the balance before a jump. Heavy landings stress weak joints. Loose parts can be salvaged. Watch leaning buildings for the direction of a chain collapse.
+- Pick up loose parts with the rig. Press **9**, or open **Tools** and choose **Weld**. The preview suggests a damaged or empty mount, or a new position on a full frame with room to grow. Use **J** or steer to try another mount. **E** welds the part for free and puts a displaced part in your cargo. **L** cancels. Touch players can use **Next**, **Weld** and **Back**.
+- To donate salvage, get out next to a friendâ€™s machine, press **8** and use **K** to reach the weld page. Only your carried part is spent. Check the pilot name and mount. If your friend changes the frame first, the preview updates and you can confirm again.
 - There are **48 mounts per machine**. Give a part a support to move with that support. A hinge folds a wing, a rotor spins a blade, a piston drives a ram and a ball joint swings a jaw. Change the trigger to make it work near enemies, when airborne or on a beat. Lose a support and its branch comes off with it.
 - Park together and use **8** near the driver's machine. On foot, a friendly rig takes priority. **J** picks the mount. **K** cycles through position, angle and lift, support and trigger, replacement, addition and removal. Use **WASD** to adjust, **E** to apply and **L** to finish. Multiple people can work on the same rig.
 - Fit cockpits. Board near a friendly driver with **R**. Use **H** to shoot independently and **K** then **E** to switch systems, launch an escort, repair, stomp or boost. Losing your seat can eject you.

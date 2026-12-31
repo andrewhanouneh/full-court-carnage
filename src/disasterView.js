@@ -28,6 +28,7 @@ import { partyScene, mission, effects, beacon } from './disasterObjectives.js';
 import { arenas, colors } from './disasterData.js';
 import { dist, ground, heading, nearest, team, clamp, point } from './disasterSpace.js';
 import { showcase, celebration } from './disasterSetpieces.js';
+import { fitting, proposedFit } from './fieldFit.js';
 import { Broadcast } from './disasterHud.js';
 const V = T.Vector3;
 const up = new V(0, 1, 0);
@@ -241,6 +242,22 @@ export class Studio {
       )
       .applyQuaternion(center.quaternion)
       .add(center.position);
+    // Keep the edited vehicle in view while a passenger works from the
+    // ground. Reuse the world's local up direction on curved maps.
+    const driver = !size && b.edit && q.crew[b.edit.id];
+    const machine = driver && (driver.ride ? driver : driver.park);
+    if (machine && driver.rig && !this.intro && (angle === 0 || angle === 2)) {
+      const r = driver.rig;
+      let span = 1.45;
+      for (const row of r.pose) span = Math.max(span, Math.abs(row[0])*.01, Math.abs(row[1])*.01);
+      if (b.edit.page===fitting && b.edit.spot && b.edit.slot===r.kit.length)
+        span = Math.max(span, Math.abs(b.edit.spot[0])*.01, Math.abs(b.edit.spot[1])*.01);
+      const distance = (span + 1.5) * (ratio < .82 ? Math.max(3.3,1.68/ratio) : 2.15);
+      place(center,q,t,machine);
+      focus.set(0,1.35,ratio<.82 ? .46 : 0).applyQuaternion(center.quaternion).add(center.position);
+      from.set(angle === 2 ? 0 : 0.48, angle === 2 ? 2 : 1.2, angle === 2 ? 0.045 : 1).setLength(distance)
+        .applyQuaternion(center.quaternion).add(focus);
+    }
     const u = this.temp.copy(up).applyQuaternion(center.quaternion);
     const smooth =
       size || this.camUpdate || angle || this.still || camera.position.distanceToSquared(from) > 18 * 18
@@ -336,12 +353,15 @@ export class Studio {
             };
           });
       }
-      const state = editing ? { ...r, slot: Math.min(r.kit.length - 1, local.edit.slot) } : r;
+      const trial = editing && local.edit.page === fitting && proposedFit(local.edit,r);
+      const preview = trial ? { ...r, ...trial, health:r.health.slice() } : r;
+      if(trial) preview.health[local.edit.slot]=100;
+      const state = editing ? { ...preview, inspecting:true, still:this.still, slot: Math.min(preview.kit.length - 1, local.edit.slot) } : r;
       add(
         'car' + b.id,
         d,
-        (p) => vehicleArt(p, r, b.id, editing),
-        rigKey(r) + editing,
+        (p) => vehicleArt(p, state, b.id, editing),
+        rigKey(state) + editing,
         b.ride ? false : 4.85,
         state,
       );

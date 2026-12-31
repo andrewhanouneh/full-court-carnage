@@ -5,6 +5,7 @@ import { blueprint, valid } from './scrap.js';
 import { cleanDesign } from './rigLinks.js';
 import { loadCity, saveCity, snapshotCity } from './disasterSave.js';
 import { makeState, Simulation, maskKeys } from './disasterSim.js';
+import { fitIntent } from './fieldFit.js';
 import { PostRun } from './postRun.js';
 import { DisasterView } from './disasterView.js';
 import { Replay } from './disasterReel.js';
@@ -109,6 +110,7 @@ export class Disaster extends Orbit {
       cmd,
       fire: !tools && (I.down('bonus') || I.down('fire')),
     };
+    if (buttons & 16) data.fit = fitIntent(q,b);
     if (q.intermission) {
       const pick =
         cmd >= 1 && cmd <= 3 ? cmd - 1 : buttons & 2 ? 0 : buttons & 1 ? 1 : buttons & 4 ? 2 : null;

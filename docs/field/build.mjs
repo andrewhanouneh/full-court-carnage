@@ -55,8 +55,8 @@ const note = {
     'Elige el terreno con K. Usa L para construir, B para proponer leyes y X para votar. El asedio pone a prueba tus calles.',
   ],
   293: [
-    'Park together. Press 8 near the driver to edit the same machine. Crash it into the wall, then try the wind tunnel and the press.',
-    'Estaciónense juntos. Pulsa 8 junto al conductor para editar la misma máquina. Prueben el muro, el túnel de viento y la prensa.',
+    'Park together. Press 8 beside a driver to co-build. With scrap aboard, use Tools / Weld to preview a free part. Test it at the wall, wind tunnel or press.',
+    'Pulsa 8 junto al piloto para construir en equipo. Con chatarra, abre Kit / Soldar para probar una pieza gratis. Pasa por el muro, el túnel de viento o la prensa.',
   ],
 };
 for (const [i, d] of disasters.entries()) {

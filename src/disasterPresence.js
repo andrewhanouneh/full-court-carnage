@@ -29,13 +29,27 @@ export class Presence {
     // Waiting for a friend or choosing a rig in a lobby isn't a missed packet.
     // An initial shader compile can block one end before its first image.
     // End that allowance as soon as that specific peer reports a frame.
-    this.last=this.tickAt=now;
+    this.frameAt=this.last=this.tickAt=now;
     this.firstFrame=!!disaster;
     this.pendingUntil=disaster?now+35000:0;
     if (this.net.host) for(const x of this.net.mates.values()) {
       if(Number.isInteger(x.bot))continue;
       x.last=now;
       x.pendingUntil=this.pendingUntil;
+      x.drainedFor = null;
+    }
+  }
+  // A stalled graphics thread cannot process queued guest input. On resume
+  // allow one short drain per last packet. Repeated long frames without a
+  // new packet must never extend a disconnected guest's seat indefinitely.
+  frame(now) {
+    const paused = now - this.frameAt > 4000;
+    this.frameAt = now;
+    if (!paused || !this.net.host) return;
+    for (const peer of this.net.mates.values()) {
+      if (Number.isInteger(peer.bot) || peer.drainedFor === peer.last) continue;
+      peer.drainedFor = peer.last;
+      peer.pendingUntil = Math.max(peer.pendingUntil || 0, now + 1800);
     }
   }
   painted(){

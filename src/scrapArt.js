@@ -132,6 +132,8 @@ export function cart(parent, kit, color, layout) {
   });
   const cursor = box(root, white, 0, 0, 0, 0.4, 0.48, 0.4, 3);
   cursor.rotation.x = Math.PI;
+  const locator = layout?.inspecting ? ring(root,teal,0,0,0,1.68) : null;
+  if(locator) locator.rotation.x = Math.PI / 2;
   return {
     root,
     tick(r, t, local, still) {
@@ -173,6 +175,10 @@ export function cart(parent, kit, color, layout) {
       });
       cursor.visible = local;
       cursor.position.copy(parts[r.slot].position);
+      if(locator) {
+        locator.position.copy(cursor.position);
+        locator.position.y += 0.14;
+      }
       cursor.position.y =
         (pose ? parts[r.slot].position.y + 1.15 : 2.36) + (still ? 0 : Math.sin(t * 4) * 0.1);
     },

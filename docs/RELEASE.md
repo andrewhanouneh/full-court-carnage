@@ -71,6 +71,8 @@ node tests/livewire-lobby.cjs
 node tests/livewire-handles.cjs
 node tests/livewire-court.cjs
 node tests/livewire-shift.cjs
+PLAYERS=2 FIT=1 ONLY=254,255 node tests/livewire-online.cjs
+PLAYERS=2 ONLY=$(seq -s, 0 253) node tests/livewire-online.cjs
 PLAYERS=4 STUNTS=1 ONLY=$(seq -s, 254 316) node tests/livewire-online.cjs
 PLAYERS=4 RESCUE=host ONLY=255 node tests/livewire-online.cjs
 PLAYERS=2 RESCUE=offline ONLY=254 node tests/livewire-online.cjs

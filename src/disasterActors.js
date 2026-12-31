@@ -392,7 +392,7 @@ export function vehicleArt(p, r, id, own = false, small = false) {
   return (r, q, t) => {
     face.visible = q.mood > t;
     jaw(t, (r.spin || 0) % 10);
-    model.tick(r, t, own, false);
+    model.tick(r, t, own, !!r.still);
     model.root.rotation.z += r.spiral > t ? Math.sin((r.spiral - t) * 7) * 0.75 : r.roll || 0;
   };
 }

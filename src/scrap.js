@@ -414,7 +414,8 @@ export function drive(o, b, a, k, dt, speed) {
     const i = q.scrap.findIndex((p) => p.at <= t && dist(p, b) < 2.8 + mod.magnet * 2);
     if (i >= 0) {
       r.cargo = q.scrap.splice(i, 1)[0].k;
-      o.note('Found ' + parts[r.cargo][0] + ' • K socket, L weld away from gate');
+      // Edition drivers see a personal, device-specific fitting prompt.
+      if(!q.edition) o.note('Found ' + parts[r.cargo][0] + ' • K socket, L weld away from gate');
     }
   }
   if (dist(q.race ? q.gates?.[b.gates] || q.pad : q.pad, b) < 3)

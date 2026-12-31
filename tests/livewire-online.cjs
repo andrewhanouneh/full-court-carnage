@@ -12,7 +12,7 @@ const width = Number(process.env.WIDTH || 1104);
 const errors = [];
 let server, browser;
 async function run() {
-  const { disasterFor } = await import('../src/disasterData.js');
+  const { modes: catalog } = await import('../src/leagueData.js');
   const port = process.env.LIVE
     ? ''
     : await new Promise((resolve, reject) => {
@@ -35,6 +35,8 @@ async function run() {
   for (let i = 0; i < count; i++) {
     const p = await browser.newPage({
       viewport: { width: i === 1 ? 390 : width, height: 810 },
+      hasTouch: !!process.env.FIT && i === 1,
+      isMobile: !!process.env.FIT && i === 1,
       reducedMotion: i === 1 ? 'reduce' : 'no-preference',
     });
     p.setDefaultTimeout(85000);
@@ -51,6 +53,8 @@ async function run() {
         errors.push(e.text().slice(0, 160));
       }
     });
+    if (process.env.FIT && i === 1)
+      await p.addInitScript(() => localStorage.setItem('why-disaster-guide', 'es'));
     await require('./manual-client.cjs')(p);
     await p.goto(url, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => window.__FCC?.state === 'menu');
@@ -109,25 +113,27 @@ async function run() {
     for (const [i, p] of pages.slice(0, 2).entries())
       await p.screenshot({ path: process.env.SNAP + '/room-' + i + '.jpg', quality: 90 });
   for (const mode of modes) {
-    const z = mode >= 254 ? disasterFor(mode).kind === 'zombies' : Boolean(process.env.UNDEAD);
-    console.log('start', mode, 'zombies', z);
+    const kind = catalog[mode][1];
+    const room = kind === 'match' ? 'coop' : kind;
+    console.log('start', mode, room);
     await host.evaluate(
-      ({ mode, z }) => {
+      ({ mode, room }) => {
         const g = __FCC;
         if (g.state === 'play') g.gameOver(true);
         if (g.state === 'over') g.again();
         g.tourConfig = { league: { mode, rate: 1, forecast: 6, arm: 4, slot: 0 } };
-        g.net.setMode(z ? 'zombies' : 'coop');
+        g.net.setMode(room);
         g.net.start();
       },
-      { mode, z },
+      { mode, room },
     );
     await wait(
-      ({ mode, n }) => {
+      ({ mode, n, kind }) => {
         const g = __FCC,
           q = g.mad?.s.planet;
         return (
           g.state === 'play' &&
+          g.mode === kind &&
           g.mad?.apoc.mode === mode &&
           (mode < 205 ||
             (q?.ticked &&
@@ -136,7 +142,7 @@ async function run() {
               (mode < 254 || Object.values(q.crew).every((b) => b.signed))))
         );
       },
-      { mode, n: count },
+      { mode, n: count, kind },
     ).catch(async (e) => {
       console.log(
         'missing',
@@ -177,6 +183,7 @@ async function run() {
       });
       for (const r of current) assert.deepEqual(r, current[0]);
       console.log('all peer views agree', mode, current[0][2]);
+      if (process.env.FIT) await require('./fit-room.cjs')({ pages, all, wait, mode });
       if ((mode === 254 || mode === 255) && count < 8) {
         await host.evaluate(() => __FCC.net.bench.tactic('hold'));
         await wait(() => __FCC.net.bench.config.tactics === 'hold');
@@ -232,7 +239,10 @@ async function run() {
         [...__FCC.net.bench.active].every((m) => !!__FCC.mad.orbit.inputs[m.id]),
       );
     else
-      await host.waitForFunction(() => [...__FCC.net.bench.coach.states.values()].some((s) => s.moves > 1));
+      await host.waitForFunction(() => {
+        const coach = __FCC.net.bench.coach;
+        return coach && [...coach.states.values()].some((s) => s.moves > 1);
+      });
     if (process.env.SNAP && mode === modes[0]) {
       await host.evaluate(() => __FCC.render());
       await host.screenshot({ path: process.env.SNAP + '/room-match.jpg', quality: 86 });

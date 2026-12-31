@@ -1,4 +1,5 @@
-import { shortName } from './botKit.js'
+import { shortName, isBot } from './botKit.js'
+import { fitting, prepareFit, fitIntent, fitScrap, socketFor } from './fieldFit.js';
 import { mount, valid, drive, world, parts, free, wear, weld, tuning } from './scrap.js';
 import {
   energized, mountLimit, cleanDesign,
@@ -226,7 +227,18 @@ export function escorts(o, dt) {
 export function service(o, b, u = b) {
   const r = u.rig;
   if (!r) return;
-  if (r.cargo && b === u) return weld(o, b);
+  if (r.cargo && b === u) {
+    if (!isBot(b)) return pit(o, b, true);
+    // A bot must not open the driver's editor or sacrifice a working
+    // engine. Its mechanic can fill an empty or badly damaged socket.
+    const next = socketFor(r, r.cargo);
+    if(!r.kit[next] || r.health[next] <= 40){
+      r.slot = next;
+      weld(o,b);
+      r.rev = ++u.revision;
+      return;
+    }
+  }
   const i = r.health.findIndex((h, j) => r.kit[j] && h < 100);
   if (i < 0) {
     b.hp = Math.min(100, b.hp + 10);
@@ -245,7 +257,7 @@ export const editing = [
   'Add part',
   'Remove branch',
 ];
-export function pit(o, b) {
+export function pit(o, b, salvage = false) {
   const { q } = o;
   const candidates = team(q).filter(
     (u) => u.signed && u.rig && allowed(q, b, u) && chassis(u) && dist(b, chassis(u)) < 6,
@@ -253,14 +265,15 @@ export function pit(o, b) {
   // Prefer a shared machine when on foot next to the driver.
   const u = b.ride
     ? b
+    : salvage ? candidates.find(v => v === b)
     : nearest(
         b,
         candidates.filter((u) => u !== b).map((u) => ({ ...chassis(u), owner: u })),
       )?.owner || candidates.find((u) => u.id === b.id);
   if (!u?.rig || !u.signed) return o.note('Move closer to a friendly machine.');
   b.edit = { id: u.id, slot: 0, page: 0, next: 0, part: 15 };
+  if (salvage) prepareFit(b.edit, u.rig, b.rig.cargo);
   b.shield = o.t + 3;
-  o.note('Pit crew • J mount • K operation • WASD edit • E apply • L done');
 }
 export function editRig(o, b, a, k) {
   const { q, t } = o,
@@ -272,15 +285,22 @@ export function editRig(o, b, a, k) {
     b.edit = null;
     return;
   }
-  if (k & 2) e.slot = (e.slot + 1) % r.kit.length;
-  e.slot = Math.min(e.slot, r.kit.length - 1);
-  const i = e.slot;
   if (k & 4) {
-    e.page = (e.page + 1) % editing.length;
-    e.next = t + 0.05;
+    if(e.page===editing.length-1 && b.rig.cargo) prepareFit(e,r,b.rig.cargo);
+    else e.page=e.page>=editing.length-1 ? 0 : e.page+1;
+    e.next=t+0.13;
   }
   const dx = Math.round(a.x || 0),
     dy = Math.round(a.y || 0);
+  if(e.page===fitting){
+    const delta = k & 2 ? 1 : t >= e.next ? (dx || dy*Math.min(6,Math.max(1,r.kit.length-1))) : 0;
+    if(delta) e.next=t+0.19;
+    const confirmed = (k & 16) && !(k & 4) && !!a.fit && a.fit===fitIntent(q,b);
+    return fitScrap(o,b,u,delta,confirmed);
+  }
+  if (k & 2) e.slot = (e.slot + 1) % r.kit.length;
+  e.slot = Math.min(e.slot, r.kit.length - 1);
+  const i = e.slot;
   if (!(k & 16) && (!(dx || dy) || t < e.next)) return;
   e.next = t + (e.page < 2 ? 0.07 : 0.21);
   const health = r.health.slice();

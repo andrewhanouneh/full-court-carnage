@@ -1,3 +1,4 @@
+import { fitting } from './fieldFit.js';
 import { SideShow } from './sideShow.js'
 import { Showrunner } from './showrunner.js'
 import { Collapse } from './collapse.js'
@@ -364,11 +365,13 @@ export class Simulation {
     if (msg.pick != null) return;
     const old = this.inputs[id];
     const k = clean(msg.buttons, 63);
+    const fit = k & 16 ? (typeof msg.fit==='string' && msg.fit.length<=64 ? msg.fit : undefined) : old?.fit;
     this.inputs[id] = {
       x: axis(msg.x),
       y: axis(msg.y),
       fire: msg.fire === true,
       buttons: (old?.buttons || 0) | k,
+      fit,
       cmd: clean(msg.cmd, 15) || old?.cmd || 0,
       until: this.t + 0.55,
     };
@@ -707,6 +710,9 @@ export class Simulation {
       b.h = 1.6;
       return;
     }
+    // A delayed, repeated weld must not turn into an unrelated Use action
+    // just because this pilot left the pit in the previous tick.
+    if (a.fit && b.edit?.page!==fitting) k &= ~16;
     if (b.edit) {
       editRig(this, b, a, k);
       return;
@@ -992,6 +998,7 @@ export class Simulation {
       }
       this.pilot(b, a, a.buttons || 0, dt);
       a.buttons = 0;
+      a.fit = undefined;
       a.cmd = 0;
     }
     garagePhysics(this,dt);

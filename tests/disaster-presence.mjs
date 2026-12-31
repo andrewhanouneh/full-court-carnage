@@ -109,3 +109,27 @@ console.log('Presence grace, suspended tabs, congestion, room transitions and st
   assert.equal(counts.lost,1)
 }
 console.log('Classic lobby idle time and per-peer first frame allowance passed');
+{
+  const { beat, x, net } = wire(true);
+  const bot = {bot: 3,last:12};
+  net.mates.set(3, bot);
+  beat.kickoff(false, 1000);
+  beat.frame(1400);
+  beat.frame(22543);
+  assert(!beat.stale(x,22543,20000),'21 s blocked render must allow queued input through first');
+  assert(!beat.stale(x,24342,20000));
+  assert(beat.stale(x,24343,20000),'a departed seat expires after the short drain');
+  beat.frame(51110);
+  assert(beat.stale(x,51110,20000),'repeated stalls cannot renew a silent seat');
+  assert.equal(bot.pendingUntil,undefined);
+  x.last = 51120;
+  beat.frame(72150);
+  assert(!beat.stale(x,72150,20000));
+  x.last=72200;
+  for(let t=72200;t<=92200;t+=500)beat.frame(t);
+  assert(beat.stale(x,92200,20000),'normal frame timing keeps the original timeout');
+  beat.kickoff(true,100000);
+  beat.frame(121000);
+  assert.equal(x.pendingUntil,135000,'never shorten a longer initial load allowance');
+}
+console.log('Suspended host drains new input exactly once per packet');

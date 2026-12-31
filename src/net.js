@@ -148,7 +148,15 @@ export class Net {
   relay(m) { if (!this.host) return this.send({ t: 'rel2', m }); if (m.to === 0) return this.event(m, this.id); const x = this.mates.get(m.to); if (x) this.to(x, m); }
   tick(dt) {
     if (!this.on) return; const g = this.g; if (!['play', 'ending'].includes(g.state)) return; this.bench.advance(dt); for (const m of this.mates.values()) m.update(dt);
-    if (this.host) for (const m of [...this.mates.values()]) if (!isBot(m) && this.presence.stale(m,performance.now(),20000)) { try { m.conn.close(); } catch { /* gone */ } this.links.delete(m.conn); this.drop(m); }
+    if (this.host) {
+      const now = performance.now();
+      this.presence.frame(now);
+      for (const m of [...this.mates.values()]) if (!isBot(m) && this.presence.stale(m,now,20000)) {
+        this.links.delete(m.conn);
+        try { m.conn.close(); } catch { /* gone */ }
+        this.drop(m);
+      }
+    }
     if(this.host && this.bench.local)return;
     this.acc += dt; if (this.acc < HZ) return; this.acc %= HZ; const p = g.player, me = [0, r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r2(p.yaw), r2(p.pitch), Math.round(p.hp), g.gun, g.holding ? 1 : 0, g.pts || 0, g.stats.kills || 0, p.max];
     if (!this.host) { this.send({ t: 'p', a: me }); return; }
