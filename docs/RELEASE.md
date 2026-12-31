@@ -70,6 +70,8 @@ export NODE_OPTIONS=--require=./tests/isolated-browser.cjs
 node tests/livewire-lobby.cjs
 node tests/livewire-handles.cjs
 node tests/livewire-court.cjs
+node tests/livewire-presence.cjs
+node tests/livewire-scrimmage.cjs
 node tests/livewire-shift.cjs
 PLAYERS=2 FIT=1 ONLY=254,255 node tests/livewire-online.cjs
 PLAYERS=2 ONLY=$(seq -s, 0 253) node tests/livewire-online.cjs
@@ -93,3 +95,7 @@ PLAYERS=8 node tests/disaster-online.cjs dist/site/play/index.html
 ```
 
 The broad event sweeps advance the game clock and stage outcomes to inspect rules, replication and results. The shift test leaves the clock and gameplay untouched, has two clients watch six bots earn the opening checkpoint, gives only the guest a vote and checks the saved chapter and substitute. The linked-room test stages parcel pickups and checks both scoreboards. Keep an ordinary playthrough alongside the sweeps.
+
+The scrimmage opens two clients, fills six seats on Regular and observes the first 11 seconds of play using Auto graphics. Neither client drives or shoots. Use `MODES=coop`, `MODES=versus` or `MODES=zombies` to isolate a route. Check the host’s actions and the guest’s view. Software rendering can take several minutes per court. The presence test separately suspends a guest's movement for 22 seconds, resumes play, then disconnects and verifies the substitute.
+
+Run `node tests/crew-geometry.mjs` and `node tests/disaster-presence.mjs` for mesh indexing, graphics recovery, network congestion and stale-seat deadlines.

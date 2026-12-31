@@ -21,7 +21,8 @@ import { useCourt } from './courtNet.js';
 import { tickCourt, bank } from './court.js';
 import { GUNS, ViewModel } from './weapons.js';
 import { FX, PARTY } from './fx.js';
-import { setLook, realize, realizeTree } from './real.js';
+import { setLook, realize, realizeTree, surfaceDetail } from './real.js';
+import { CourtBudget } from './courtBudget.js';
 import { Input } from './input.js';
 import { UI, $ } from './ui.js';
 import { Zombies } from './zombies.js';
@@ -70,6 +71,7 @@ class Game {
   constructor() {
     this.save = { life: 0, seen: [], best: 0, diff: 'starter', games: 0, sens: 1, vol: 0.8, music: 0.6, fov: 82, quality: 'auto', clips: !matchMedia('(pointer:coarse)').matches, invert: false, speech: true, look: 'real', gore: 'full', calm: matchMedia('(prefers-reduced-motion:reduce)').matches, ...load() };
     const coarse = matchMedia('(pointer:coarse)').matches;
+    if (this.save.quality === 'auto') this.frameBudget = new CourtBudget();
     this.quality = this.save.quality === 'auto' ? (coarse || (navigator.hardwareConcurrency || 8) <= 4 ? 'med' : 'high') : this.save.quality;
     this.canvas = $('c');
     this.r = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: false, powerPreference: 'high-performance' });
@@ -504,13 +506,19 @@ class Game {
     // A room handshake and the garage preview should not compete with the
     // full arena behind an open dialog. Keep inputs and the room clock live.
     const covered=(this.state==='menu'||this.state==='over')&&(document.body.dataset.screen==='lobby'||$('festival')?.open||$('reel20')?.open);
-    if(!covered)this.adapt(raw);
+    if (!covered) {
+      if (this.frameBudget && !document.hidden && raw > 0 && !this.mad?.orbit && this.frameBudget.sample(raw)) {
+        this.frameBudget.apply(this);
+        surfaceDetail(this.frameBudget.reduced);
+      }
+      this.adapt(raw);
+    }
     this.step(Math.min(raw, 0.05));
     if(covered&&this.coveredAt===this.canvas.width+'x'+this.canvas.height)return;
     this.render();
     this.coveredAt=covered?this.canvas.width+'x'+this.canvas.height:null;
   }
-  adapt(raw) { if (document.hidden || raw <= 0) return; this.ftAvg = lerp(this.ftAvg, raw * 1000, 0.05); this.adT = (this.adT || 0) + raw; if (this.adT > 1.5) { this.adT = 0; const o = this.pr; if (this.ftAvg > 23) this.pr = Math.max(0.55, this.pr * 0.85); else if (this.ftAvg < 14.5 && this.pr < this.prMax) this.pr = Math.min(this.prMax, this.pr * 1.08); if (Math.abs(o - this.pr) > 0.01) this.resize(); } }
+  adapt(raw) { if (document.hidden || raw <= 0) return; this.ftAvg = lerp(this.ftAvg, raw * 1000, 0.05); this.adT = (this.adT || 0) + raw; if (this.adT > 1.5) { this.adT = 0; const o = this.pr; if (this.ftAvg > 23) this.pr = Math.max(0.55, this.pr * 0.85); else if (this.ftAvg < 14.5 && this.pr < this.prMax) this.pr = Math.min(this.frameBudget?.reduced ? Math.min(0.8,this.prMax) : this.prMax, this.pr * 1.08); if (Math.abs(o - this.pr) > 0.01) this.resize(); } }
   step(dt) {
     this.t += dt; this.tick = (this.tick || 0) + 1; UI.tick(dt); this.lineT -= dt; const I = this.input; I.poll(dt); if (this.state !== 'play' || this.paused) this.menuNav();
     if (this.state === 'cut') { if (this.egg && !this.egg.end) { const g = this.egg; g.t += dt; g.o.update(g.t, dt); const c = g.o.captions?.find((x) => g.t >= x.t && g.t < x.t + x.dur); const tx = c ? c.text : ''; if ($('cutC').textContent !== tx) $('cutC').textContent = tx; if (g.t > 4) $('cutT').style.opacity = 0; if (g.t >= g.e.duration) this.endEgg(); } I.end(); return; }

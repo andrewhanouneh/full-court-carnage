@@ -16,6 +16,12 @@ Select any bot in the lineup to pick another or trade two seats. A friend gets p
 
 On the basketball court, look for a change of direction after a pump fake. Watch the hips on a crossover, stay close to a shooter stepping back and follow the receiver on a no-look pass. T calls for the ball when a teammate has it. In Zombies, Waffles favors rescues. If the only available rescuer is holding the ball, watch for the outlet pass.
 
+## Slow connections and graphics
+
+A guest who stops moving while a frame loads can keep their seat over the same connection. If their browser actually leaves, the host can replace them with a bot when substitutes are enabled. A silent court connection normally expires after 20 seconds. A host drawing several very slow frames can wait up to 36 seconds from the last packet.
+
+On Auto, a sustained slowdown can turn down shadows, glow, surface detail and anti-aliasing until the frame rate recovers. You can choose a fixed graphics setting in Settings. Reload the game to apply it.
+
 ## Postage Due
 
 In an Everything Disaster event either host can open a mailbox. The other enters the first host's room code in **Room vs. room**. Both must approve and ready up. The two hosts keep separate simulations, saves, rosters and room codes. They exchange event number, human and bot counts, readiness, heartbeat and scores on a separate WebRTC connection. Only share codes with trusted players. Network addresses can be visible to the other host, just as in normal direct play. The host who opens the mailbox orders the stamps. A disconnect ends the derby without ending the underlying match.

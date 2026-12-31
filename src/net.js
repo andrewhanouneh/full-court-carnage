@@ -151,7 +151,7 @@ export class Net {
     if (this.host) {
       const now = performance.now();
       this.presence.frame(now);
-      for (const m of [...this.mates.values()]) if (!isBot(m) && this.presence.stale(m,now,20000)) {
+      for (const m of [...this.mates.values()]) if (!isBot(m) && this.presence.seatExpired(m,now)) {
         this.links.delete(m.conn);
         try { m.conn.close(); } catch { /* gone */ }
         this.drop(m);
@@ -159,7 +159,7 @@ export class Net {
     }
     if(this.host && this.bench.local)return;
     this.acc += dt; if (this.acc < HZ) return; this.acc %= HZ; const p = g.player, me = [0, r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r2(p.yaw), r2(p.pitch), Math.round(p.hp), g.gun, g.holding ? 1 : 0, g.pts || 0, g.stats.kills || 0, p.max];
-    if (!this.host) { this.send({ t: 'p', a: me }); return; }
+    if (!this.host) { this.send({ t: 'p', a: me }); this.presence.motionAt=performance.now(); return; }
     const b = g.ball, s = { t:'s',tour:g.mad?.sync(),P: [me, ...[...this.mates.values()].map((m) => [m.id, r2(m.tp.x), r2(m.tp.y), r2(m.tp.z), r2(m.ty), r2(m.pitch), Math.round(m.hp), m.gun, m.hold ? 1 : 0, m.pts, m.kills, m.max, ...(m.hold&&m.handleCode?[m.handleCode]:[])])], c: g.clowns.map((c) => [c.id, TK.indexOf(c.type), c.seed, r2(c.pos.x), r2(c.pos.y), r2(c.pos.z), r2(c.c.root.rotation.y), r2(c.atk), r2(Math.hypot(c.vel.x, c.vel.z)), Math.round(clamp(c.hp / c.max) * 100), (c.stun > 0 ? 1 : 0) | (c.wall > 0 ? 2 : 0) | (c.wrapped > 0 ? 4 : 0), r2(c.c.root.rotation.z),c.variant,c.hero?r2(c.c.scale):null]), b: [...arr(b.pos), BS.indexOf(b.state), b.carrier?.id || 0], sc: g.score, ck: r2(Math.min(g.clock, 9999)), m: g.mod || 0, z: g.z && g.mode === 'zombies' ? [g.z.round, g.z.left,g.z.wait] : 0 };
     const frame = g.mad?.orbit?.wire?.encode(s.tour);
     const shared = new Map();
