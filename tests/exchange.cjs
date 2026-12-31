@@ -38,6 +38,15 @@ const assert = require('node:assert/strict');
         }
       });
       page.setDefaultTimeout(process.env.FCC_ISOLATED_TEST==='1'?105000:23000);
+      if(process.env.MANUAL){
+        // Neither page needs an animated arena behind the workshop. Both
+        // still use the real lobby, save, exchange, launch and WebRTC path.
+        await require('./manual-client.cjs')(page);
+        await page.addInitScript(()=>setInterval(()=>{
+          const game=window.__FCC;
+          if(game?.state==='play')game.step(.032);
+        },32));
+      }
       await page.goto(process.env.LIVE || url, {waitUntil:'domcontentloaded'});
       await page.waitForFunction(() => window.__FCC?.state === 'menu');
       return page;
@@ -45,6 +54,7 @@ const assert = require('node:assert/strict');
     const host = await client(),
       guest = await client();
 
+    console.log('Two workshop clients ready');
     await guest.click('#worldOpen');
     await guest.selectOption('#lpmode', '62');
     await guest.locator('#tileSet button').first().click();
@@ -69,6 +79,7 @@ const assert = require('node:assert/strict');
     }
     await guest.waitForFunction(() => window.__FCC?.net.on && __FCC.tourConfig?.league?.mode === 79);
 
+    console.log('Room joined after reloading the saved library');
     await guest.click('#exchange summary');
     await host.click('#exchange summary');
     await guest.getByText('Offer to room', { exact: true }).click();
@@ -76,6 +87,7 @@ const assert = require('node:assert/strict');
     assert.equal(await host.evaluate(() => __FCC.save.league.library[0]), design);
     await host.getByText('Host this', { exact: true }).click();
     await guest.waitForFunction(() => __FCC.tourConfig?.league?.mode === 62);
+    console.log('Saved the offered design and selected Workshop');
     await host.click('#bGo');
     for (const p of [host, guest]) {
       await p.waitForFunction(() => __FCC.mad?.apoc?.mode === 62 && __FCC.mad.t > 0.1);
