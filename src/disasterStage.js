@@ -1,3 +1,5 @@
+import { TirePaint } from './tirePaint.js'
+import { floorPrint } from './surface.js';
 import * as T from 'three';
 import { group as G, shape as B } from './tour.js';
 import { arenas } from './disasterData.js';
@@ -134,9 +136,10 @@ function tint(q, x, z) {
 }
 // Join the surface at every tile edge. Holes use the same heights as the physics host.
 export class Terrain {
-  constructor(scene, q) {
+  constructor(scene, q, low = false) {
     this.scene = scene;
     this.mat = new T.MeshStandardMaterial({
+      map: floorPrint(q,low),
       vertexColors: true,
       flatShading: true,
       roughness: 0.86,
@@ -149,9 +152,11 @@ export class Terrain {
     const { x, z } = q.size,
       pts = [],
       colors = [],
+      uv = [],
       corners = [];
     const sx = Math.ceil((2 * x) / 1.45),
       sz = Math.ceil((2 * z) / 1.45);
+    this.cells = { sx, sz, index: new Int32Array(sx*sz).fill(-1) };
     for (let j = 0; j < sz; j++)
       for (let i = 0; i < sx; i++) {
         const a = x * ((2 * i) / sx - 1),
@@ -159,6 +164,7 @@ export class Terrain {
           w = (2 * x) / sx,
           l = (2 * z) / sz;
         if ([1, 6, 11].includes(q.map) && Math.hypot((a + w / 2) / x, (b + l / 2) / z) > 1.01) continue;
+        this.cells.index[j*sx+i]=pts.length/3;
         const c = new T.Color(tint(q, a + w / 2, b + l / 2));
         for (const [u, v] of [
           [0, 0],
@@ -171,9 +177,11 @@ export class Terrain {
           pts.push(0, 0, 0);
           colors.push(c.r, c.g, c.b);
           corners.push(a + w * u, b + l * v);
+          uv.push((i+u)/sx, 1-(j+v)/sz);
         }
       }
     this.corners = corners;
+    this.geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     this.geo.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
     this.geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
     this.water = new T.Mesh(
@@ -189,12 +197,13 @@ export class Terrain {
     );
     this.water.rotation.x = -Math.PI / 2;
     scene.add(this.water);
+    this.tracks=new TirePaint(scene,this,low);
   }
   update(q, t) {
     this.water.visible = q.tide > 0.1 && q.map !== 3;
     this.water.position.y = q.tide;
     const key = [q.pits.length, q.pits.at(-1)?.x, q.fold > t, q.map === 1 ? Math.floor(t * 14) : 0].join('/');
-    if (this.last === key) return;
+    if (this.last === key) return this.tracks.draw(q,t);
     this.last = key;
     const a = this.geo.attributes.position;
     for (let j = 0; j < a.count; j++) {
@@ -206,9 +215,12 @@ export class Terrain {
     }
     a.needsUpdate = true;
     this.geo.computeVertexNormals();
+    this.tracks.draw(q,t);
   }
   dispose() {
     this.geo.dispose();
+    this.mat.map?.dispose();
+    this.tracks.dispose();
     this.mat.dispose();
     this.water.geometry.dispose();
     this.water.material.dispose();

@@ -139,6 +139,7 @@ const es = {
     'Choque de realidades',
   ],
 };
+import { fieldEs } from './fieldLanguage.js'
 export const stormName = (i, spanish) => (spanish ? es.other[i + 8] : calamities[i]);
 export function startingKit(panel) {
   const details = document.createElement('details');
@@ -169,7 +170,7 @@ export function startingKit(panel) {
       other[arm === 16 || power === 11 || power === 7 ? 6 : 5],
     ];
     rows.forEach((p, i) => {
-      p.firstElementChild.textContent = other[i + 1] + (i === 3 ? '' : ' / ' + names[i]);
+      p.firstElementChild.textContent = other[i + 1] + (i === 3 ? '' : ' / ' + (spanish?fieldEs(names[i]):names[i]));
       p.lastElementChild.textContent = notes[i];
     });
   };
@@ -177,7 +178,7 @@ export function startingKit(panel) {
 export function tip(b, spanish) {
   const { arms, powers, ghosts } = spanish ? es : en;
   if (b.ghost) return ghosts[b.role];
-  const weapon = instruments[b.tool] + ' • ' + arms[b.tool];
-  const next = mutations[b.nextPower] + ' • ' + powers[b.nextPower];
+  const weapon = (spanish?fieldEs(instruments[b.tool]):instruments[b.tool]) + ' • ' + arms[b.tool];
+  const next = (spanish?fieldEs(mutations[b.nextPower]):mutations[b.nextPower]) + ' • ' + powers[b.nextPower];
   return weapon + '\n' + next;
 }

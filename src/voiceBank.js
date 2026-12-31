@@ -3,6 +3,9 @@ export const TRACK_TITLES = ['Moon in My Cart', 'Forklift Two-Step'];
 const pending = new Map();
 
 function loadPack(name) {
+  // The downloadable file bundles its own voices. A web folder opened on
+  // disk can't fetch sibling JSON, so leave it playable with captions.
+  if (globalThis.location?.protocol === 'file:') return null;
   if (!pending.has(name)) {
     const p = fetch(`./audio/${name}.json`)
       .then((res) => (res.ok ? res.json() : null))

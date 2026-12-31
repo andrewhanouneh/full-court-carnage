@@ -1,0 +1,303 @@
+// Mixed squads use the production host/guest protocol. Clients run in separate
+// isolated Linux browser contexts and the default broker is local to this test.
+const { chromium } = require('playwright-core');
+const { PeerServer } = require('peer');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { pathToFileURL } = require('node:url');
+assert(process.platform === 'linux' && fs.existsSync('/.dockerenv') && process.env.FCC_ISOLATED_TEST === '1');
+const count = Number(process.env.PLAYERS || 2);
+const modes = (process.env.ONLY || '254,255,268,294').split(',').map(Number);
+const width = Number(process.env.WIDTH || 1104);
+const errors = [];
+let server, browser;
+async function run() {
+  const { disasterFor } = await import('../src/disasterData.js');
+  const port = process.env.LIVE
+    ? ''
+    : await new Promise((resolve, reject) => {
+        const app = PeerServer({ host: '127.0.0.1', port: 0, path: '/' }, (s) => {
+          server = s;
+          resolve(s.address().port);
+        });
+        app.on('error', reject);
+      });
+  const url =
+    process.env.LIVE ||
+    pathToFileURL(process.argv[2] || 'dist/site/play/index.html').href + '?server=127.0.0.1:' + port;
+  browser = await chromium.launch({
+    headless: true,
+    args: ['--mute-audio', '--disable-audio-output', '--disable-audio-input'],
+  });
+  const pages = [];
+  const all = async (fn, arg) => Promise.all(pages.map((p) => p.evaluate(fn, arg)));
+  const wait = async (fn, arg) => Promise.all(pages.map((p) => p.waitForFunction(fn, arg)));
+  for (let i = 0; i < count; i++) {
+    const p = await browser.newPage({
+      viewport: { width: i === 1 ? 390 : width, height: 810 },
+      reducedMotion: i === 1 ? 'reduce' : 'no-preference',
+    });
+    p.setDefaultTimeout(85000);
+    p.on('pageerror', (e) => {
+      console.error(i, e.stack?.slice(0, 480));
+      errors.push(e.message);
+    });
+    p.on('console', (e) => {
+      if (
+        (e.type() === 'warning' && e.text().startsWith('net ')) ||
+        (e.type() === 'error' && !e.text().includes('favicon'))
+      ) {
+        console.log('page', i, e.text().slice(0, 180));
+        errors.push(e.text().slice(0, 160));
+      }
+    });
+    await require('./manual-client.cjs')(p);
+    await p.goto(url, { waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.__FCC?.state === 'menu');
+    await p.evaluate(() => {
+      const g = __FCC;
+      g.manual = true;
+      window.clock = setInterval(() => {
+        if (g.state === 'play') g.step(0.032);
+      }, 32);
+    });
+    pages.push(p);
+  }
+  const host = pages[0];
+  const open = () => document.getElementById('bOnline').click();
+  await host.evaluate((mode) => {
+    document.getElementById('leagueOpen').click();
+    const sel = document.getElementById('lpmode');
+    sel.value = mode;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    document.getElementById('whyHost').click();
+  }, modes[0]);
+  await host.waitForFunction(() => __FCC.net.on && __FCC.net.host);
+  const code = await host.evaluate(() => __FCC.net.code);
+  await host.selectOption('#botFill', '8');
+  await host.selectOption('#botLevel', '2');
+  await host.check('#botSub');
+  for (let i = 1; i < count; i++) {
+    const p = pages[i];
+    await p.evaluate(open);
+    await p.fill('#lbIn2', code);
+    await p.keyboard.press('Enter');
+    await p.waitForFunction((i) => __FCC.net.on && __FCC.net.id === i && __FCC.net.mates.size === 7, i);
+  }
+  await wait((n) => __FCC.net.bench.active.length === 8 - n, count);
+  assert.equal(await host.evaluate(() => __FCC.net.links.size), count - 1);
+  assert.equal(await pages[1].evaluate(() => document.querySelector('#botDesk').hidden), true);
+  const roster = await all(() => __FCC.net.bench.active.map((m) => [m.id, m.bot, m.name]).sort());
+  for (const r of roster) assert.deepEqual(r, roster[0]);
+  console.log('Mixed lobby', count, 'people', 8 - count, 'bots', process.env.LIVE ? 'public' : 'local');
+  if (process.env.SNAP)
+    for (const [i, p] of pages.slice(0, 2).entries())
+      await p.screenshot({ path: process.env.SNAP + '/room-' + i + '.jpg', quality: 90 });
+  for (const mode of modes) {
+    const z = mode >= 254 ? disasterFor(mode).kind === 'zombies' : Boolean(process.env.UNDEAD);
+    console.log('start', mode, 'zombies', z);
+    await host.evaluate(
+      ({ mode, z }) => {
+        const g = __FCC;
+        if (g.state === 'play') g.gameOver(true);
+        if (g.state === 'over') g.again();
+        g.tourConfig = { league: { mode, rate: 1, forecast: 6, arm: 4, slot: 0 } };
+        g.net.setMode(z ? 'zombies' : 'coop');
+        g.net.start();
+      },
+      { mode, z },
+    );
+    await wait(
+      ({ mode, n }) => {
+        const g = __FCC,
+          q = g.mad?.s.planet;
+        return (
+          g.state === 'play' &&
+          g.mad?.apoc.mode === mode &&
+          (mode < 205 ||
+            (q?.ticked &&
+              Object.values(q.crew).length === 8 &&
+              Object.values(q.crew).filter((b) => Number.isInteger(b.bot)).length === 8 - n &&
+              (mode < 254 || Object.values(q.crew).every((b) => b.signed))))
+        );
+      },
+      { mode, n: count },
+    ).catch(async (e) => {
+      console.log(
+        'missing',
+        mode,
+        JSON.stringify(
+          await all(() => {
+            const g = __FCC,
+              m = g.mad,
+              q = m?.s.planet,
+              team = Object.values(q?.crew || {});
+            return [
+              g.state,
+              m?.apoc?.mode,
+              q?.ticked,
+              team.length,
+              team.map((b) => b.bot),
+              team.map((b) => b.signed),
+              m?.orbit?.wire?.seq,
+              g.net.bench.active.length,
+            ];
+          }),
+        ),
+      );
+      throw e;
+    });
+    if (mode >= 254) {
+      await host.waitForFunction(() =>
+        [...__FCC.mad.orbit.pilots.pilots.values()].every((s) => s.moves + s.actions + s.shots >= 3),
+      );
+      const current = await all(() => {
+        const g = __FCC,
+          q = g.mad.s.planet;
+        return [
+          q.mode,
+          Object.values(q.crew).map((b) => [b.id, b.bot ?? null, b.role]),
+          g.net.bench.active.length,
+        ];
+      });
+      for (const r of current) assert.deepEqual(r, current[0]);
+      console.log('all peer views agree', mode, current[0][2]);
+      if ((mode === 254 || mode === 255) && count < 8) {
+        await host.evaluate(() => __FCC.net.bench.tactic('hold'));
+        await wait(() => __FCC.net.bench.config.tactics === 'hold');
+        await host.waitForFunction(() =>
+          [...__FCC.mad.orbit.pilots.formation.values()].some((p) => p.job === 'wait'),
+        );
+        await pages[1].evaluate(() => __FCC.net.bench.call());
+        await host.waitForFunction(() =>
+          [...__FCC.mad.orbit.pilots.formation.values()].some((p) => p.order === 'rally'),
+        );
+        await host.evaluate(() => __FCC.net.bench.tactic('mix'));
+        await wait(() => __FCC.net.bench.config.tactics === 'mix');
+        console.log('host order + guest rally', mode);
+        if (process.env.STUNTS === '1') {
+          const { route, previous } = await host.evaluate(() => {
+            const o = __FCC.mad.orbit.sim,
+              q = o.q;
+            o.sideShow.roll(
+              o,
+              Object.values(q.crew).filter((b) => !Number.isInteger(b.bot)),
+              5,
+            );
+            return { route: q.dare.route, previous: q.city.medals || 0 };
+          });
+          assert.equal(route.length, 3);
+          for (let i = 0; i < route.length; i++) {
+            await host.evaluate((pt) => {
+              const b = __FCC.mad.orbit.sim.q.crew[1];
+              Object.assign(b, { x: pt.x, z: pt.z, vx: 0, vz: 0, h: 0, v: 0 });
+            }, route[i]);
+            await wait((step) => __FCC.mad.orbit.q.dare?.steps?.[1] === step, i + 1);
+            const statuses = await all(() => {
+              const q = __FCC.mad.orbit.q,
+                d = q.dare;
+              return [d.kind, d.steps[0], d.steps[1], d.leader, !!d.won, q.city.medals || 0];
+            });
+            for (const status of statuses)
+              assert.deepEqual(status, [5, 0, i + 1, 1, i === 2, i === 2 ? previous | 32 : previous]);
+          }
+          console.log('PASS individual gate sync, guest won the bonus on all peers', mode);
+        }
+      }
+    } else if (mode >= 205)
+      await host.waitForFunction(() =>
+        [...__FCC.net.bench.active].every((m) => !!__FCC.mad.orbit.inputs[m.id]),
+      );
+    else
+      await host.waitForFunction(() => [...__FCC.net.bench.coach.states.values()].some((s) => s.moves > 1));
+    if (process.env.SNAP && mode === modes[0]) {
+      await host.evaluate(() => __FCC.render());
+      await host.screenshot({ path: process.env.SNAP + '/room-match.jpg', quality: 86 });
+    }
+    assert.deepEqual(errors, []);
+  }
+  if (process.env.RESCUE) {
+    assert(count >= 2 && !process.env.LIVE);
+    const heir = pages[1];
+    await heir.evaluate(() => {
+      for (let i = 0; i < 3; i++)
+        localStorage.setItem('why-everything-v1-' + i, JSON.stringify({ wins: 987 + i }));
+    });
+    await host.evaluate(() => __FCC.net.close());
+    await heir.waitForFunction(() => document.querySelector('#roomReturn') && !__FCC.net.on);
+    assert(await heir.isDisabled('#roomRehost'));
+    assert(await heir.isDisabled('#roomPractice'));
+    const outcome = await heir.evaluate(() =>
+      [0, 1, 2].map((i) => JSON.parse(localStorage.getItem('why-everything-v1-' + i)).wins),
+    );
+    assert.deepEqual(outcome, [987, 988, 989]);
+    await heir.selectOption('#roomCity', '2');
+    if (process.env.SNAP) await heir.screenshot({ path: process.env.SNAP + '/resume.jpg', quality: 91 });
+    await heir.check('#roomConsent');
+    const local = process.env.RESCUE === 'offline';
+    await heir.click(local ? '#roomPractice' : '#roomRehost');
+    await heir.waitForFunction(() => __FCC.net.host && __FCC.net.on);
+    const restored = await heir.evaluate(() => [
+      __FCC.net.code,
+      __FCC.tourConfig.league.mode,
+      __FCC.tourConfig.league.slot,
+      JSON.parse(localStorage.getItem('why-everything-v1-2')).wins,
+      JSON.parse(localStorage.getItem('why-everything-v1-2-undo-transfer')).before[0],
+      !!localStorage.getItem('why-everything-v1-0-guest'),
+    ]);
+    assert.equal(restored[1], modes.at(-1));
+    assert.equal(restored[2], 2);
+    assert.notEqual(restored[3], 989);
+    assert.equal(JSON.parse(restored[4]).wins, 989);
+    assert(restored[5]);
+    if (local) assert.equal(restored[0], '');
+    else {
+      assert(restored[0] && restored[0] !== code);
+      if (count > 2) {
+        const friend = pages[2];
+        await friend.waitForFunction(() => !__FCC.net.on);
+        await friend.fill('#lbIn2', restored[0]);
+        await friend.keyboard.press('Enter');
+        await friend.waitForFunction(() => __FCC.net.on && __FCC.net.id === 1);
+      }
+      await heir.selectOption('#botFill', '4');
+    }
+    await heir.click('#bGo');
+    await heir.waitForFunction(
+      (m) =>
+        __FCC.state === 'play' &&
+        __FCC.mad?.orbit?.q?.mode === m &&
+        __FCC.mad.orbit.q.ticked &&
+        Object.values(__FCC.mad.orbit.q.crew).length === 4,
+      modes.at(-1),
+    );
+    if (count > 2 && !local)
+      await pages[2].waitForFunction(() => __FCC.state === 'play' && __FCC.mad?.orbit?.q?.ticked);
+    assert.deepEqual(errors, []);
+    console.log('PASS guest checkpoint, protected host saves, new match', local ? 'offline' : 'rehosted');
+    return;
+  }
+  const departed = count - 1,
+    guest = pages.pop();
+  await guest.evaluate(() => __FCC.net.close());
+  await guest.close();
+  await wait((id) => Number.isInteger(__FCC.net.mates.get(id)?.bot), departed);
+  if (modes.at(-1) >= 254)
+    await wait(
+      (id) => Number.isInteger(__FCC.mad.orbit.q.crew[id]?.bot) && !__FCC.mad.orbit.q.crew[id]?.left,
+      departed,
+    );
+  assert.equal(await host.evaluate(() => __FCC.net.links.size), count - 2);
+  assert.deepEqual(errors, []);
+  console.log('PASS mid-game sub retains seat, no fake data channels');
+}
+run()
+  .catch((e) => {
+    console.error(e.stack || e);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await browser?.close();
+    server?.close();
+    process.exit(process.exitCode || 0);
+  });

@@ -1,3 +1,5 @@
+import { partName, partTip, garageLanguage } from './garageLanguage.js'
+import { inspectBalance } from './rigPhysics.js'
 import { forge } from './forge.js';
 import { preview } from './scrapArt.js';
 import { parts, presets, blueprint, valid, weight, tuning, key } from './scrap.js';
@@ -30,7 +32,7 @@ export function workshop(parent, g) {
     out = wrap.querySelector('output');
   let design = blueprint(),
     kit = design.kit || design,
-    slot = 1;
+    slot = design.pose ? 0 : 1;
   const history = [];
   presets.forEach(([name], i) => preset.add(new Option(name, i)));
   parts.forEach(([name, w], i) => choice.add(new Option(name + ' · ' + w + ' kg', i)));
@@ -60,11 +62,26 @@ export function workshop(parent, g) {
       render();
     },
   );
+  let es=garageLanguage(wrap,choice)
+  editor.bays()
+  const t=(a,b)=>es?b:a
+  wrap.addEventListener('garage-language',()=>{
+    es=garageLanguage(wrap,choice)
+    editor.bays()
+    render()
+  })
   const paint = () => {
     if (wrap.open && !wrap.hidden)
       preview(g.r, wrap.querySelector('canvas'), kit, slot, design, editor.view, editor.test);
   };
   wrap.ontoggle = paint;
+  wrap.addEventListener('garage-refresh',()=>{
+    history.length=0
+    design=blueprint()
+    slot=0
+    editor.bays()
+    render()
+  })
   function render(message = '') {
     kit = design.kit || design;
     slot = Math.min(slot, kit.length - 1);
@@ -73,25 +90,26 @@ export function workshop(parent, g) {
     [...choice.options].forEach((o) => (o.disabled = !design.pose && +o.value > 10));
     if (!design.pose)
       cells.forEach((c, i) => {
-        c.textContent = i + 1 + ' ' + parts[kit[i]][0];
+        c.textContent = i + 1 + ' ' + partName(kit[i],es);
         c.setAttribute('aria-pressed', String(i === slot));
       });
-    const s = tuning(kit, design);
+    const s = tuning(kit, design), load=design.pose&&inspectBalance(design);
     out.textContent =
       message +
-      'Mass ' +
+      t('Mass ','Masa ') +
       weight(kit) +
-      (design.pose ? ' kg • ' + kit.length + '/24 mounts • Speed ' : '/20 kg • Speed ') +
+      (design.pose ? ' kg • ' + kit.length + t('/48 mounts • Speed ','/48 soportes • Velocidad ') : t('/20 kg • Speed ','/20 kg • Velocidad ')) +
       s.speed.toFixed(1) +
-      ' • Grip ' +
+      t(' • Grip ',' • Agarre ') +
       s.grip +
-      ' • Thrust ' +
+      t(' • Thrust ',' • Empuje ') +
       s.jet.toFixed(1) +
-      ' • Ram ' +
+      t(' • Ram ',' • Impacto ') +
       s.ram.toFixed(1) +
       (design.pose
-        ? ' • Balance ' + Math.round(s.drift * 100) + ' • Stability ' + Math.round(s.stability * 100) + '%'
+        ? ' • Balance ' + Math.round(s.drift * 100) + t(' • Stability ',' • Estabilidad ') + Math.round(s.stability * 100) + '%'
         : '');
+    if(load&&load.weak>=0)out.textContent+=t(' • Landing stress ',' • Tensión al aterrizar ')+Math.round(load.stress*100)+t('% at mount ','% en el soporte ')+(load.weak+1)
     paint();
     choice.value = kit[slot];
     choice.onchange();
@@ -100,8 +118,8 @@ export function workshop(parent, g) {
   function change(next, save = true, index = slot) {
     if (!valid(next)) {
       out.textContent = next.pose
-        ? 'Use up to 24 mounts, 58 cm apart and within the pad.'
-        : 'Over 20 kg. Remove a part or choose a lighter one.';
+        ? t('Use up to 48 mounts, 58 cm apart and within the pad.','Usa hasta 48 soportes, separados 58 cm y dentro del plano.')
+        : t('Over 20 kg. Remove a part or choose a lighter one.','Más de 20 kg. Quita una pieza o elige una más ligera.');
       return;
     }
     if (save) {
@@ -112,9 +130,9 @@ export function workshop(parent, g) {
     slot = index;
     try {
       localStorage.setItem(key, JSON.stringify(design));
-      render('Saved here. ');
+      render(t('Saved here. ','Guardado. '));
     } catch {
-      render('Browser storage unavailable. ');
+      render(t('Browser storage unavailable. ','No se pudo guardar. '));
     }
   }
   load.onclick = () => change(structuredClone(presets[+preset.value][1]));
@@ -133,7 +151,7 @@ export function workshop(parent, g) {
   };
   choice.onchange = () => {
     wrap.querySelector('[data-info]').textContent =
-      (design.pose ? 'Mount ' : 'Socket ') + (slot + 1) + ' • ' + parts[+choice.value][2];
+      (design.pose ? t('Mount ','Soporte ') : t('Socket ','Posición ')) + (slot + 1) + ' • ' + partTip(+choice.value,es);
   };
   render();
   return (mode) => {

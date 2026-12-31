@@ -1,3 +1,4 @@
+import { shortName, playerLabel } from './botKit.js'
 import { fortFor, addRules, partyExtras, releaseStorm, collect } from './disasterRules.js';
 import {
   carve,
@@ -439,7 +440,7 @@ export function partyUse(o, b) {
         }
         f.held = b.id;
         b.held = f.id;
-        o.note('P' + (b.id + 1) + ' got the ' + fixtures[f.k]);
+        o.note(shortName(b) + ' got the ' + fixtures[f.k]);
         return;
       } else {
         const a = g.items[b.held];
@@ -737,7 +738,7 @@ export function partyTick(o, dt) {
         next.vx = 0;
         next.vz = 0;
         g.turn++;
-        o.note('Roll ' + (g.turn + 1) + ' • P' + (g.ball + 1) + ' is the ball');
+        o.note('Roll ' + (g.turn + 1) + ' • ' + playerLabel(q, g.ball) + ' is the ball');
       }
     }
     if (j === 2) {

@@ -1,4 +1,4 @@
-import { affectRival } from './rival.js';
+import { affectRival, ownsBot, courtFoes } from './rival.js';
 import { sideline } from './sideline.js';
 import * as T from 'three';
 import { UI } from './ui.js';
@@ -59,8 +59,8 @@ export function tickCourt(game, c, dt) {
 export function fireCourt(game, g, muz, o, d, player, by, power, left) {
   const local = by === game.net.id,
     versus = game.mode === 'versus';
-  const active = versus ? local : !game.isClient();
-  const targets = versus ? [...game.net.mates.values()].filter((x) => x.hp > 0 && x.id !== by) : game.clowns;
+  const active = versus ? local || ownsBot(game, by) : !game.isClient();
+  const targets = versus ? courtFoes(game, by) : game.clowns;
   if (g.special) return sideline(game, g, o, d, power, { player, by, local, active, targets, left });
   const note = (...args) => {
     if (local) UI.add(...args);
@@ -118,7 +118,7 @@ export function fireCourt(game, g, muz, o, d, player, by, power, left) {
       )
         continue;
       if (c.mate) {
-        affectRival(game, c, g.id, g.dmg * power, d);
+        affectRival(game, c, g.id, g.dmg * power, d, by);
         caught++;
         continue;
       }
@@ -163,7 +163,7 @@ export function fireCourt(game, g, muz, o, d, player, by, power, left) {
     at.y += c.c.scale;
     if (c.dead || !close(at)) continue;
     if (c.mate) {
-      affectRival(game, c, g.id, g.dmg * power, d);
+      affectRival(game, c, g.id, g.dmg * power, d, by);
       continue;
     }
     const combo = c.wrapped > 0;

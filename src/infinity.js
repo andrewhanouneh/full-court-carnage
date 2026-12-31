@@ -1,3 +1,4 @@
+import {shortName} from './botKit.js'
 import { mount, absorb, valid, drive, blueprint, weld } from './scrap.js';
 import { specials } from './infinitySpecials.js';
 import { Orbit } from './orbit.js';
@@ -254,7 +255,7 @@ export class Show extends Orbit {
       b.soul = 0;
       b.role = (b.role + b.revives) % 10;
       b.back = t + 16;
-      this.news('P' + (b.id + 1) + ' is now a ' + ghosts[b.role] + '. Even death has a shift.');
+      this.news(shortName(b) + ' is now a ' + ghosts[b.role] + '. Even death has a shift.');
     }
   }
   hit(x, b, d) {
@@ -517,7 +518,7 @@ export class Show extends Orbit {
       this.save();
     } else {
       this.place();
-      this.news('P' + (b.id + 1) + ' • ' + q.done + '/' + q.goal + ' • ' + sports[q.j]);
+      this.news(shortName(b) + ' • ' + q.done + '/' + q.goal + ' • ' + sports[q.j]);
     }
   }
   use(b) {

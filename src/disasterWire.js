@@ -140,7 +140,7 @@ export class Inbox {
     try {
       const state = JSON.parse(body);
       if (m.seq === -1)
-        return state?.t === 'tour' && state.kind === 'end' && state.finalShow?.edition ? state : null;
+        return state?.t === 'tour' && state.kind === 'end' && (state.finalShow?.edition || state.finalShow?.crew && state.finalShow.job!=null) ? state : null;
       return state?.t === 's' && state.tour?.disasterSeq === m.seq ? state : null;
     } catch {
       return null;

@@ -1,3 +1,4 @@
+import { outfit } from './pilotOutfit.js';
 import { group as G, shape as B } from './tour.js';
 import { ink, white, blue, orange, pink, mint, gold, house, hoop } from './disasterStage.js';
 import { colors } from './disasterData.js';
@@ -206,7 +207,7 @@ function uniform(head, hand, body, k, c) {
 }
 
 // Compact articulated puppets. Physics state controls gait, facial stretch and flying pieces.
-export function puppet(p, { id = 0, kind, tool, legs = 0, hybrid, variant, car: drive, mirror }, color) {
+export function puppet(p, { id = 0, kind, tool, legs = 0, hybrid, variant, car: drive, mirror, bot }, color, still = false) {
   const undead = kind != null,
     c = color || (undead ? swatch[[0, 4, 3, 5, 6, 6, 2, 3, 5, 2, 1, 4, 0, 5, 3][kind]] : colors[id % 8]),
     skin = undead ? (kind === 5 ? white : '#8ac675') : [peach, '#b16b4d', '#e99f63', '#9c5641'][id % 4];
@@ -219,6 +220,7 @@ export function puppet(p, { id = 0, kind, tool, legs = 0, hybrid, variant, car: 
   B(core, ink, 0, -0.38, 0, 1.03, 0.19, 0.74);
   B(head, skin, 0, 0, 0, 1.09, 1.02, 0.98, 1);
   const jaw = eyes(head, 0, 0, 0.413, 1.15);
+  const hat = !undead && Number.isInteger(bot) ? outfit(G, B, head, core, bot) : null;
   if (!undead) {
     B(head, ink, 0, 0.37, -0.025, 1.23, 0.52, 1.12, 1);
     B(head, c, 0, 0.291, 0.44, 1.1, 0.14, 0.72);
@@ -267,6 +269,7 @@ export function puppet(p, { id = 0, kind, tool, legs = 0, hybrid, variant, car: 
       moving = undead ? !(b.stall > t) : speed > 0.45;
     const ride = !undead && (b.ride || b.seat != null),
       shards = b.shards > t;
+    hat?.(t, speed, q?.celebrate && q.success ? 1 : b.fire > t ? .25 : 0, still);
     const gait = moving ? Math.sin(t * (9 + speed * 0.23) + id) : 0.08 * Math.sin(5 * t);
     const attack = undead ? b.attack > t + 0.88 : b.fire > t;
     tag.visible = undead ? b.friend > t : b.shield > t;
@@ -339,7 +342,7 @@ function ghost(p, b) {
   };
 }
 const greenMoon = '#7ab654';
-export function pilot(p, b, q, t) {
+export function pilot(p, b, q, t, still) {
   if (b.disguise > t) return propArt(p, { kind: b.costume, id: b.id });
   if (b.ghost) return ghost(p, b);
   if (b.hero) {
@@ -359,7 +362,7 @@ export function pilot(p, b, q, t) {
     B(chute, white, 0.7 * i, -1.14, 0, 0.07, 2.32, 0.07).rotation.z = -0.31 * i;
     B(chute, i < 0 ? rose : gold, 0.69 * i, 0, 0, 2.07, 0.98, 2.13, 1);
   }
-  const tick = puppet(p, b);
+  const tick = puppet(p, b, undefined, still);
   let freight;
   if (b.held >= 0 && q.type === 'party' && [0, 4].includes(q.index)) {
     freight = G(p, 0, 2.76, 0);
@@ -390,7 +393,6 @@ export function vehicleArt(p, r, id, own = false, small = false) {
     face.visible = q.mood > t;
     jaw(t, (r.spin || 0) % 10);
     model.tick(r, t, own, false);
-    const roll = r.spiral > t ? Math.sin((r.spiral - t) * 7) * 0.75 : r.roll || 0;
-    model.root.rotation.z = roll;
+    model.root.rotation.z += r.spiral > t ? Math.sin((r.spiral - t) * 7) * 0.75 : r.roll || 0;
   };
 }

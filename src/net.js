@@ -1,3 +1,7 @@
+import {PostLink,postLabel} from './postLink.js';
+import {Bench} from './botBench.js';
+import {isBot,settingsFor} from './botKit.js';
+import {guestCheckpoint,secondChance} from './roomReturn.js';
 import {Presence,keepResults} from './disasterPresence.js';
 import {packets,Inbox} from './disasterWire.js';
 import {roomConfig} from './disasterData.js';
@@ -14,13 +18,14 @@ import { GUNS } from './weapons.js';
 import { Clown, TYPES, poseClown, pieGeo } from './clowns.js';
 import { makeBaller } from './cosmetics.js';
 import { HOOPS } from './ball.js';
-import { receiveCourt, rivalReaction } from './courtNet.js';
+import { applyMotion, moveBaller } from './motion.js';
+import { receiveCourt, rivalReaction, courtEffect } from './courtNet.js';
 import { wrapVisual } from './court.js';
 import { POWER } from './arcade.js';
 import { UI, $ } from './ui.js';
 import { clamp, damp, angDiff, raySphere } from './util.js';
 import {trade,shareDesign} from './exchange.js';
-const V3 = THREE.Vector3, VER = 19, PRE = 'fcc-v2-', MAX = 8, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
+const V3 = THREE.Vector3, VER = 20, PRE = 'fcc-v2-', MAX = 8, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
 const r2 = (x) => Math.round(x * 100) / 100, num = (x, lo = -1e4, hi = 1e4) => clamp(Number.isFinite(+x) ? +x : 0, lo, hi), vec = (a) => new V3(num(a?.[0]), num(a?.[1]), num(a?.[2])), arr = (v) => [r2(v.x), r2(v.y), r2(v.z)];
 export const clean = (s, n = 14) => String(s ?? '').replace(/[^\p{L}\p{N} _.'!-]/gu, '').trim().slice(0, n) || 'Player';
 const card = (c) => ({ n: clean(c?.n), t: c?.t ? clean(c.t, 28) : '', l: num(c?.l, 1, 999) | 0, o: c?.o ? clean(c.o, 30) : '', h: c?.h ? clean(c.h, 30) : '', c: /^#[0-9a-f]{6}$/i.test(c?.c) ? c.c : '', b: c?.b ? clean(c.b, 30) : '', s: Number.isInteger(c?.s) ? clamp(c.s, 0, 99) : undefined });
@@ -37,15 +42,16 @@ export class Mate {
   }
   update(dt) {
     this.show(); this.t += dt; const ox = this.pos.x, oz = this.pos.z; this.pos.x = damp(this.pos.x, this.tp.x, 14, dt); this.pos.y = damp(this.pos.y, this.tp.y, 16, dt); this.pos.z = damp(this.pos.z, this.tp.z, 14, dt); if (this.pos.distanceTo(this.tp) > 6) this.pos.copy(this.tp); this.yaw += angDiff(this.yaw, this.ty) * (1 - Math.exp(-16 * dt));
-    const sp = Math.min(9, Math.hypot(this.pos.x - ox, this.pos.z - oz) / Math.max(dt, 1e-3)); this.sp = damp(this.sp || 0, sp, 10, dt); const R = this.rig, p = R.p; R.root.visible=!(this.g.mad?.apoc?.mode===170&&this.g.mad.s.players[this.id]?.disguise); R.root.position.copy(this.pos); R.root.rotation.y = this.yaw + Math.PI; poseClown(R, { t: this.t, speed: this.sp }, dt);
+    const sp = Math.min(9, Math.hypot(this.pos.x - ox, this.pos.z - oz) / Math.max(dt, 1e-3)); this.sp = damp(this.sp || 0, sp, 10, dt); const R = this.rig, p = R.p; R.root.visible=!(this.g.mad?.apoc?.mode===170&&this.g.mad.s.players[this.id]?.disguise); R.root.position.copy(this.pos); R.root.rotation.y = this.yaw + Math.PI; applyMotion(p,R.offset,-1); poseClown(R, { t: this.t, speed: this.sp }, dt);
     if (this.hp <= 0) { p.hips.rotation.x = damp(p.hips.rotation.x, -1.5, 7, dt); p.hips.position.y = damp(p.hips.position.y, 0.25, 9, dt); } else p.hips.rotation.x = damp(p.hips.rotation.x, 0, 9, dt);
     if (this.hp > 0) { const a = -1.45 - this.pitch * 0.9; p.armR.rotation.set(a, 0, this.hold ? -0.15 : 0.12); p.foreR.rotation.set(this.hold ? -0.9 : 0, 0, 0); p.armL.rotation.set(a + 0.05, 0, this.hold ? 0.15 : -0.5); p.foreL.rotation.set(this.hold ? -0.9 : -0.25, 0, 0); p.head.rotation.x = -this.pitch * 0.6; }
+    moveBaller(this, dt);
     const s = this.hold || this.hp <= 0 ? null : GUNS[this.gun]?.id || null; if (s !== this.gunShown) { this.gunShown = s; R.setGun?.(s); }
   }
 }
 
 export class Net {
-  constructor(g) { this.g = g; this.presence=new Presence(this); this.mates = new Map(); this.on = false; this.host = false; this.id = 0; this.acc = 0; this.mode = 'coop'; this.links = new Map(); this.playing = false; }
+  constructor(g) { this.g = g; this.bench=new Bench(this,Mate); this.post=new PostLink(this,PRE); this.presence=new Presence(this); this.mates = new Map(); this.on = false; this.host = false; this.id = 0; this.acc = 0; this.mode = 'coop'; this.links = new Map(); this.playing = false; }
   name() { return clean(this.me().n); }
   me() { return card(this.g.prog?.card?.() || { n: 'Rookie' }); }
   opts() {
@@ -76,58 +82,80 @@ export class Net {
   create(tries = 0) {
     this.close(); const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ', b = crypto.getRandomValues(new Uint8Array(5)); this.code = [...b].map((x) => A[x % 24]).join(''); this.status('Opening a room'); const P = (this.peer = new Peer(PRE + this.code, this.opts()));
     P.on('open', () => { if (this.peer !== P) return; this.on = this.host = true; this.presence.start(); this.id = 0; this.status(''); this.lobby(); });
-    P.on('connection', (c) => this.accept(c)); P.on('disconnected', () => { if (this.peer === P && !P.destroyed) setTimeout(() => !P.destroyed && P.reconnect(), 1500); });
+    P.on('connection', (c) => { if(this.peer===P)this.accept(c);else c.close(); }); P.on('disconnected', () => { if (this.peer === P && !P.destroyed) setTimeout(() => !P.destroyed && P.reconnect(), 1500); });
     P.on('error', (e) => { if (this.peer !== P) return; if (e.type === 'unavailable-id' && tries < 4) return this.create(tries + 1); if (!this.on) { this.close(); this.status(this.why(e), true); this.lobby(); } });
   }
   why(e) { return { 'peer-unavailable': 'No room with that code. Check the letters, or ask the host to open a new one.', network: 'Cannot reach the matchmaking server. Check your connection.', 'server-error': 'The matchmaking server is not answering. Try again in a minute.', 'socket-error': 'Cannot reach the matchmaking server. Check your connection.', 'browser-incompatible': 'This browser does not support online play.' }[e.type] || 'Could not connect. Some work and school networks block direct connections.'; }
   accept(c) {
+    if(c.label===postLabel)return this.post.accept(c);
+    const peer=this.peer;
     c.on('data', (m) => {
-      if (!m || typeof m !== 'object') return; const from = this.links.get(c);
+      if (this.peer!==peer || !this.host || !m || typeof m !== 'object') return; const from = this.links.get(c);
       if (m.t === 'hi' && !from) {
+        if(m.v===VER)this.bench.beforeGuest();
         const no = m.v !== VER ? 'You have a different version of the game. Reload to update.' : this.playing ? 'That game already started. Wait for the next one.' : this.mates.size >= MAX - 1 ? 'That room is full.' : ''; if (no) { c.send({ t: 'no', why: no }); return setTimeout(() => c.close(), 500); }
         let id = 1; while (this.mates.has(id)) id++; const mt = new Mate(this.g, id, m.card); mt.conn = c; this.mates.set(id, mt); this.links.set(c, mt); c.send({ t: 'ok', id }); this.roster();for(const [id,code] of this.designs||[])c.send({t:'offer',id,code}); this.g.audio.sfx('honk'); return;
       } if (from) { from.last = performance.now(); try { this.fromClient(m, from); } catch (e) { console.warn('net', e); } }
     });
     const gone = () => { const m = this.links.get(c); if (!m) return; this.links.delete(c); this.drop(m); }; c.on('close', gone); c.on('error', gone);
   }
-  drop(m) { if (this.mates.get(m.id)!==m) return; this.mates.delete(m.id);this.designs?.delete(m.id); m.hide(); const g = this.g; UI.add(m.name + ' LEFT', 'r'); if (this.host) { if (g.ball.holder === m) { g.ball.holder = null; g.ball.state = 'free'; g.ball.free = 0; } if (g.ball.ret === m) g.ball.ret = null; this.roster(); } }
+  drop(m) { if (this.mates.get(m.id)!==m) return; this.mates.delete(m.id);this.designs?.delete(m.id); m.hide(); const g = this.g; UI.add(m.name + ' LEFT', 'r'); if (this.host) { if (g.ball.holder === m) { g.ball.holder = null; g.ball.state = 'free'; g.ball.free = 0; } if (g.ball.ret === m) g.ball.ret = null; const sub=this.bench.substitute(m); if(sub)UI.add(sub.name+' SUBBED IN','t');this.roster(); } }
   join(code) {
     this.close(); code = String(code).toUpperCase().replace(/[^A-Z]/g, ''); if (code.length !== 5) return this.status('Room codes are 5 letters.', true); this.code = code; this.status('Looking for room ' + code); const P = (this.peer = new Peer(this.opts()));
     const fail = (t) => { if (this.peer !== P || this.on) return; this.close(); this.status(t, true); this.lobby(); }; this.joinT = setTimeout(() => fail('No answer from that room. Some work and school networks block direct connections.'), 15000);
     P.on('open', () => { if(this.peer!==P)return; const c = (this.up = P.connect(PRE + code, { reliable: true, serialization: 'json' })); c.on('open', () => c.send({ t: 'hi', v: VER, card: this.me() })); c.on('data', (m) => { if(this.peer!==P||this.up!==c)return; if (m && typeof m === 'object') try { this.presence.heard();this.fromHost(m); } catch (e) { console.warn('net', e); } }); c.on('close', () => this.lost(P)); c.on('error', () => this.lost(P)); });
     P.on('error', (e) => fail(this.why(e)));
   }
-  lost(P) { if (this.peer !== P || !this.on) return; const g = this.g; this.close(); if(keepResults(g))return; g.toMenu(); this.status('The host left, so that room is closed.', true); this.lobby(); UI.show('lobby'); }
-  close() { this.presence.bye();this.inbox=null;this.designs?.clear();clearTimeout(this.joinT); for (const m of this.mates.values()) m.hide(); this.mates.clear(); this.links.clear(); const p = this.peer; this.peer = null; this.up = null; this.on = this.host = this.playing = false; this.id = 0; this.wasHold = false; try { p?.destroy(); } catch { /* already gone */ } }
+  lost(P) {
+    if (this.peer !== P || !this.on) return;
+    const g = this.g, game = g.mad?.orbit;
+    let resume;
+    if (!this.host && g.state === 'play' && game?.q?.edition) {
+      try { game.save(); resume = guestCheckpoint(game); } catch { /* Still return to the lobby. */ }
+    }
+    this.close();
+    if(keepResults(g))return;
+    g.toMenu();
+    this.status('The host left, so that room is closed.', true);
+    this.lobby();
+    $('lbIn2').value='';
+    secondChance(this, resume);
+    UI.show('lobby');
+  }
+  close() { globalThis.document?.getElementById?.("roomReturn")?.remove(); this.post.close('',true);this.presence.bye();this.bench.reset();this.inbox=null;this.designs?.clear();clearTimeout(this.joinT); for (const m of this.mates.values()) m.hide(); this.mates.clear(); this.links.clear(); const p = this.peer; this.peer = null; this.up = null; this.on = this.host = this.playing = false; this.id = 0; this.wasHold = false; try { p?.destroy(); } catch { /* already gone */ } }
   // ---------- lobby ----------
-  roster() { const L = [{ id: 0, c: this.me() }, ...[...this.mates.values()].map((m) => ({ id: m.id, c: m.card }))]; this.cast({ t:'ros',config:roomConfig(this.g.tourConfig),L,mode: this.mode }); this.lobby(); }
+  roster() { this.bench.settle(); this.post.change();const L = [{ id: 0, c: this.me() }, ...[...this.mates.values()].map((m) => ({ id: m.id, c: m.card, bot: m.bot }))]; this.cast({ t:'ros',mail:this.post.ticket(),bench:this.bench.config,config:roomConfig(this.g.tourConfig),L,mode: this.mode }); this.lobby(); }
   setMode(m) { this.mode = m; this.roster(); }
   lobby() { lobby(this.g);trade(this);
-    $('lbOut').hidden = this.on; $('lbIn').hidden = !this.on; if (!this.on) return; $('lbCode').textContent = this.code; const all = [{ n: this.me().n, l: this.me().l, id: this.id }, ...[...this.mates.values()].map((m) => ({ n: m.name, l: m.card.l, id: m.id }))].sort((a, b) => a.id - b.id);
+    $('lbOut').hidden = this.on; $('lbIn').hidden = !this.on; if (!this.on) return this.bench.panel(); $('lbCode').textContent = this.code; const all = [{ n: this.me().n, l: this.me().l, id: this.id }, ...[...this.mates.values()].map((m) => ({ n: m.name, l: m.card.l, id: m.id }))].sort((a, b) => a.id - b.id);
     $('lbList').replaceChildren(...Array.from({ length: MAX }, (_, i) => { const e = document.createElement('div'), p = all[i]; e.className = 'lbp' + (p ? '' : ' empty'); e.textContent = p ? `${p.n}  level ${p.l}${p.id === 0 ? '  (host)' : ''}${p.id === this.id ? '  (you)' : ''}` : 'Open spot'; return e; }));
     for (const b of $('lbModes').children) { b.setAttribute('aria-pressed', b.dataset.m === this.mode); b.disabled = !this.host; } $('bGo').hidden = !this.host; const need = this.mode === 'versus' && all.length < 2; $('bGo').disabled = need; $('lbWait').textContent = !this.host ? 'Waiting for the host to start' : need ? 'Versus needs at least 2 players' : '';
+    this.bench.panel();
   }
-  start() { if (!this.host || this.playing) return; this.playing = true; const m = { coop: 'match', zombies: 'zombies', versus: 'versus' }[this.mode]; this.g.newMatch(m,null,this.g.tourConfig); }
+  start() { if (!this.host || this.playing || (this.mode==='versus'&&!this.mates.size)||!this.post.permit()) return; this.bench.coach=null;this.bench.ping=null;this.bench.acceptAfter=0;this.bench.round++;this.playing = true; const m = { coop: 'match', zombies: 'zombies', versus: 'versus' }[this.mode]; this.g.newMatch(m,null,this.g.tourConfig); }
   // ---------- sending ----------
   send(m) { try { if (this.up?.open) this.up.send(m); } catch { /* closing */ } }
   cast(m, not) {
     if (!this.on || !this.host) return;
-    const batch = m.t==='tour' && m.kind==='end' && m.finalShow?.edition ? packets(m) : [m];
-    for (const x of this.mates.values()) if (x !== not) for (const packet of batch) this.to(x,packet);
+    if (m.t==='tour' && m.kind==='impact') for (const bot of this.bench.active)
+      if (m.to==null || bot.id===m.to) this.bench.event(bot,m);
+    const batch = m.t==='tour' && m.kind==='end' && m.finalShow?.crew ? packets(m) : [m];
+    for (const x of this.mates.values()) if (x !== not && !isBot(x)) for (const packet of batch) this.to(x,packet);
   }
-  to(x, m) { try { if (x.conn?.open) x.conn.send(m); } catch { /* closing */ } }
+  to(x, m) { if(isBot(x))return this.bench.event(x,m);try { if (x.conn?.open) x.conn.send(m); } catch { /* closing */ } }
   /** From any machine to one player (or everyone when to is undefined). */
   relay(m) { if (!this.host) return this.send({ t: 'rel2', m }); if (m.to === 0) return this.event(m, this.id); const x = this.mates.get(m.to); if (x) this.to(x, m); }
   tick(dt) {
-    if (!this.on) return; const g = this.g; if (!['play', 'ending'].includes(g.state)) return; for (const m of this.mates.values()) m.update(dt);
-    if (this.host) for (const m of [...this.mates.values()]) if (performance.now() - m.last > 20000) { try { m.conn.close(); } catch { /* gone */ } this.links.delete(m.conn); this.drop(m); }
+    if (!this.on) return; const g = this.g; if (!['play', 'ending'].includes(g.state)) return; this.bench.advance(dt); for (const m of this.mates.values()) m.update(dt);
+    if (this.host) for (const m of [...this.mates.values()]) if (!isBot(m) && performance.now() - m.last > 20000) { try { m.conn.close(); } catch { /* gone */ } this.links.delete(m.conn); this.drop(m); }
+    if(this.host && this.bench.local)return;
     this.acc += dt; if (this.acc < HZ) return; this.acc %= HZ; const p = g.player, me = [0, r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r2(p.yaw), r2(p.pitch), Math.round(p.hp), g.gun, g.holding ? 1 : 0, g.pts || 0, g.stats.kills || 0, p.max];
     if (!this.host) { this.send({ t: 'p', a: me }); return; }
     const b = g.ball, s = { t:'s',tour:g.mad?.sync(),P: [me, ...[...this.mates.values()].map((m) => [m.id, r2(m.tp.x), r2(m.tp.y), r2(m.tp.z), r2(m.ty), r2(m.pitch), Math.round(m.hp), m.gun, m.hold ? 1 : 0, m.pts, m.kills, m.max])], c: g.clowns.map((c) => [c.id, TK.indexOf(c.type), c.seed, r2(c.pos.x), r2(c.pos.y), r2(c.pos.z), r2(c.c.root.rotation.y), r2(c.atk), r2(Math.hypot(c.vel.x, c.vel.z)), Math.round(clamp(c.hp / c.max) * 100), (c.stun > 0 ? 1 : 0) | (c.wall > 0 ? 2 : 0) | (c.wrapped > 0 ? 4 : 0), r2(c.c.root.rotation.z),c.variant,c.hero?r2(c.c.scale):null]), b: [...arr(b.pos), BS.indexOf(b.state), b.carrier?.id || 0], sc: g.score, ck: r2(Math.min(g.clock, 9999)), m: g.mod || 0, z: g.z && g.mode === 'zombies' ? [g.z.round, g.z.left,g.z.wait] : 0 };
     const frame = g.mad?.orbit?.wire?.encode(s.tour);
     const shared = new Map();
     for (const m of this.mates.values()) {
-      if ((m.conn.dataChannel?.bufferedAmount || 0) >= 60000) continue;
+      if (isBot(m) || (m.conn.dataChannel?.bufferedAmount || 0) >= 60000) continue;
       if (!frame) { this.to(m,s); continue; }
       const next = frame(m);
       if (!shared.has(next)) shared.set(next,packets({...s,tour:next}));
@@ -141,6 +169,7 @@ export class Net {
   fromClient(m, x) {
     if(m.t==='present')return;
     if(m.t==='depart'){this.links.delete(x.conn);this.drop(x);return;}
+    if(m.t==='rally'){this.bench.call(x.id);return}
     if(m.t==='design'){if(performance.now()>(x.offerAt||0)){x.offerAt=performance.now()+1000;shareDesign(this,m.code,x.id)}return}
     const g = this.g, b = g.ball; if (!g.clowns) return;
     switch (m.t) {
@@ -161,7 +190,7 @@ export class Net {
       case 'puget': g.zTake(num(m.i), x.id); break;
       case 'f': { const fm = { t: 'f', id: x.id, g: num(m.g, 0, GUNS.length - 1) | 0, e: arr(vec(m.e)) }; this.gunFx(x, fm); this.cast(fm, x); break; }
       case 'ps': g.ghostShot(m); this.cast(m, x); break;
-      case 'rel2': if (m.m && typeof m.m === 'object' && ['saved', 'pvp'].includes(m.m.t)) { const to = num(m.m.to, 0, MAX) | 0; const rm = m.m.t === 'saved' ? { t: 'saved', from: x.id, to, n: clean(m.m.n) } : { t: 'pvp', from: x.id, to, d: num(m.m.d, 0, 200), court: !!m.m.court }; this.relay(rm); } break;
+      case 'rel2': if (m.m && typeof m.m === 'object' && ['saved', 'pvp'].includes(m.m.t)) { const to = num(m.m.to, 0, MAX) | 0; const rm = m.m.t === 'saved' ? { t: 'saved', from: x.id, to, n: clean(m.m.n) } : { t: 'pvp', from: x.id, to, d: num(m.m.d, 0, 200), ...courtEffect(m.m) }; this.relay(rm); } break;
     }
   }
   fragged(by, victim) { const g = this.g; if (by === 0) { g.pts += 2; g.track('pvpkill', {}); g.earn(20, 'DROPPED ' + victim.name); UI.hit('kill'); } else { const k = this.mates.get(by); if (k) { k.pts += 2; this.to(k, { t: 'frag', n: victim.name }); } } }
@@ -169,6 +198,7 @@ export class Net {
   event(m) { const g = this.g; if (m.t === 'saved') { UI.banner('LIFE SAVER', `You patched up ${clean(m.n)}`, 'teal', 1.8); g.track('revive', {}); g.zCash?.(300, 'REVIVE'); } if (m.t === 'pvp' && g.mode==='versus') { const before=g.player.hp; const f = this.mates.get(num(m.from)); g.hurt(num(m.d, 0, 200), f ? f.pos : g.player.pos, f ? f.name : 'A RIVAL', null, num(m.from)); if(m.court && g.player.hp<before) rivalReaction(g,m); } }
   // ---------- client receives ----------
   fromHost(m) {
+    if(m.t==='mail')return this.post.read(m.card);
     if(m.t==='present')return;
     if(m.t==='depart'){this.lost(this.peer);return;}
     if(m.t==='edition'){
@@ -178,10 +208,11 @@ export class Net {
     if(m.t==="offer"){shareDesign(this,m.code,m.id,true);return}
     const g = this.g;
     switch (m.t) {
+      case 'order': if(this.on&&!this.host)this.bench.config=settingsFor({...this.bench.config,tactics:m.k});break;
       case 'tour': if(g.state==='play')g.mad?.event(m);break;
       case 'ok': this.on = true; this.host = false; this.presence.start(); this.id = num(m.id, 1, 9); clearTimeout(this.joinT); this.status(''); this.lobby(); break;
       case 'no': { const w = clean(m.why, 90); this.close(); this.status(w, true); this.lobby(); break; }
-      case 'ros': {g.tourConfig=settings(m.config); this.mode = ['coop', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'coop'; const seen = new Set(); for (const r of m.L || []) { const id = num(r.id, 0, 9); if (id === this.id) continue; seen.add(id); if (!this.mates.has(id)) this.mates.set(id, new Mate(g, id, r.c)); } for (const x of [...this.mates.values()]) if (!seen.has(x.id)) this.drop(x); this.lobby(); break; }
+      case 'ros': {g.tourConfig=settings(m.config); this.mode = ['coop', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'coop'; this.bench.receiveRoster(m);this.post.read(m.mail);this.lobby(); break; }
       case 'start': this.playing = true; g.netDiff = clean(m.d, 10); g.newMatch(['match', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'match', clean(m.a, 12),settings(m.config)); break;
       case 'q': g.startQuarter(num(m.q, 0, 99) | 0); break;
       case 'endq': if (g.state === 'play') g.endQuarter(); break;
@@ -221,5 +252,5 @@ export class Net {
     const b = g.ball; if (!g.holding && Array.isArray(s.b)) { (b.tp ||= new V3()).copy(vec(s.b)); if (!(b.localT > 0)) { b.state = BS[num(s.b[3], 0, 5) | 0] || 'free'; b.carrier = s.b[4] ? g.clowns.find((c) => c.id === s.b[4]) || null : null; } }
     if (g.mode !== 'versus' && Array.isArray(s.sc)) g.score = [num(s.sc[0]), num(s.sc[1])]; g.clock = num(s.ck, -1, 9999); const md = s.m || null; if (md !== g.mod) { g.mod = md; g.modFx(md); } if (Array.isArray(s.z) && g.z) { g.z.round = num(s.z[0]); g.z.left = num(s.z[1]);if(g.mad)g.z.wait=num(s.z[2],0,10); }
   }
-  gunFx(x, m) { const g = this.g, gun = GUNS[num(m.g, 0, GUNS.length - 1) | 0], y = x.yaw, o = new V3(x.pos.x - Math.sin(y) * 0.8 + Math.cos(y) * 0.2, x.pos.y + 1.35, x.pos.z - Math.cos(y) * 0.8 - Math.sin(y) * 0.2); g.fx.tracer(o, vec(m.e), gun.color, 0.02); g.fx.flash(o, gun.color, 8); g.sfxAt(gun.sfx, x.pos, 0.55); }
+  gunFx(x, m) { x.recoil=true; const g = this.g, gun = GUNS[num(m.g, 0, GUNS.length - 1) | 0], y = x.yaw, o = new V3(x.pos.x - Math.sin(y) * 0.8 + Math.cos(y) * 0.2, x.pos.y + 1.35, x.pos.z - Math.cos(y) * 0.8 - Math.sin(y) * 0.2); g.fx.tracer(o, vec(m.e), gun.color, 0.02); g.fx.flash(o, gun.color, 8); g.sfxAt(gun.sfx, x.pos, 0.55); }
 }

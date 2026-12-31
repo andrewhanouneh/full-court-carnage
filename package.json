@@ -11,7 +11,7 @@
     "dist:linux": "npm run build && electron-builder --linux --publish never",
     "mobile:sync": "npm run build && cap sync",
     "server": "node server/index.mjs",
-    "site": "node prototypes/big-top-repo/build.mjs && node -e \"const f=require('fs');f.rmSync('dist/site',{recursive:true,force:true});f.cpSync('site','dist/site',{recursive:true});f.mkdirSync('dist/site/play',{recursive:true});f.copyFileSync('dist/web/index.html','dist/site/play/index.html');f.cpSync('dist/web/audio','dist/site/play/audio',{recursive:true});for(const n of ['sw.js','manifest.webmanifest','icon-192.png','icon-512.png'])f.copyFileSync('dist/'+n,'dist/site/play/'+n);f.mkdirSync('dist/site/bigtop',{recursive:true});f.copyFileSync('prototypes/big-top-repo/dist.html','dist/site/bigtop/index.html');if(f.existsSync('site/CNAME'))f.copyFileSync('site/CNAME','dist/site/CNAME')\""
+    "site": "node prototypes/big-top-repo/build.mjs && node -e \"const f=require('fs');f.rmSync('dist/site',{recursive:true,force:true});f.cpSync('site','dist/site',{recursive:true});f.mkdirSync('dist/site/play',{recursive:true});f.copyFileSync('dist/web/index.html','dist/site/play/index.html');f.cpSync('dist/web/audio','dist/site/play/audio',{recursive:true});for(const n of ['sw.js','manifest.webmanifest','icon-192.png','icon-512.png'])f.copyFileSync('dist/'+n,'dist/site/play/'+n);f.mkdirSync('dist/site/bigtop',{recursive:true});f.copyFileSync('prototypes/big-top-repo/dist.html','dist/site/bigtop/index.html');if(f.existsSync('site/CNAME'))f.copyFileSync('site/CNAME','dist/site/CNAME')\" && node docs/field/build.mjs"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.7.2",

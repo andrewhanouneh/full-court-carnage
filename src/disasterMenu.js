@@ -1,3 +1,4 @@
+import { transfers } from './passportMenu.js'
 import { startingKit } from './disasterTips.js';
 import { installGuide, brief, terrain } from './disasterGuide.js';
 import { editorFor } from './disasterEditor.js';
@@ -13,6 +14,7 @@ import {
   bylaws,
   chapters,
 } from './disasterData.js';
+import { stampCount, stunts } from './sideShow.js'
 import { loadCity, exportCity, importCity, cityFile, swapCity } from './disasterSave.js';
 import { payloads } from './disasterRules.js';
 import { key, valid } from './scrap.js';
@@ -63,7 +65,9 @@ export function disasterRoom(panel, selectors, editor, refresh, oldMutations) {
  #festival.edMenu #lpTitle{text-wrap:balance}
  #festival.edMenu #edVersion{display:block;margin:8px 0 0;padding:5px 2px;font:750 14px/1.2 system-ui;color:#a4fbe2;background:none;box-shadow:none;border:0;text-align:left;letter-spacing:0;text-transform:none;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
  #festival.edMenu #edVersion:hover{color:#ffde82}
- #festival.edMenu .edLaunch{display:flex;flex-wrap:nowrap;gap:7px;margin:12px 0}
+ #festival.edMenu .edLaunch{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+ #festival.edMenu #whyBots{color:#ffe391;background:#28213c;border:1px solid #9480b3;text-transform:none;font:800 16px/1.1 system-ui;min-height:51px;border-radius:8px;box-shadow:none;padding:10px 14px}
+ @media(max-width:620px){#festival.edMenu .edLaunch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#festival.edMenu #whyBots{font-size:14px;min-height:44px;padding:8px 5px}#festival.edMenu #lpPlay:only-of-type{grid-column:1/-1}}
  #festival.edMenu summary{font:750 15px/1.35 system-ui;color:#7beecd;letter-spacing:0;padding:5px 0;cursor:pointer}
  #festival.edMenu #scrapLab summary{padding:3px}
  #festival.edMenu details{margin:10px 0}
@@ -73,6 +77,12 @@ export function disasterRoom(panel, selectors, editor, refresh, oldMutations) {
  #festival.edMenu :focus-visible{outline:3px solid #ffcf44;outline-offset:2px}
  #festival.edMenu #edEvents button:hover,#festival.edMenu #edPreset button:hover,#edFiles button:hover{border-color:#ffc849}
  #edFiles,#edPreset{background:#1e2037;border-radius:11px;padding:8px 13px;text-align:left}
+ #edTransfer{margin:14px 0;padding:14px 0;border-block:1px solid #5e6085;color:#fff}
+ #edTransfer strong{font:750 17px/1.2 system-ui}
+ #edTransfer #edInclude:not([hidden]){display:flex;gap:9px;align-items:center;font:600 15px/1.4 system-ui}
+ #edTransfer input[type=checkbox]{width:21px;height:21px;flex:none;accent-color:#a5ef71}
+ #edTransfer [hidden]{display:none!important}
+ #edFiles #edInstall{background:#a4ef8a;color:#18192a}
  #edFiles textarea{width:100%;resize:vertical;min-height:70px;margin:8px 0;box-sizing:border-box}
  #edFiles button{margin:3px}#edFiles button:disabled{opacity:.55}
  #festival.edMenu #edResult{color:#ffd655}
@@ -120,7 +130,7 @@ export function disasterRoom(panel, selectors, editor, refresh, oldMutations) {
  <button type="button" id="edExhibit">Load exhibition rig</button>
  <p>Invite your friends back to this save by hosting the same city file. Each guest gets a separate copy on this device. Swapping keeps the old town in the guest slot.</p>
  <p>For chapter 14 of Infinity War, trade a town with another crew. A code includes buildings, the exhibition rig and the arena. Play the imported layout with Rival arena. Importing sets a rival without replacing your town.</p>
- <textarea id="edTown" maxlength="5500" aria-label="Town code" spellcheck="false" placeholder="Town code"></textarea>
+ <textarea id="edTown" maxlength="8500" aria-label="Town code" spellcheck="false" placeholder="Town code"></textarea>
  <button type="button" id="edExport">Show code</button>
  <button type="button" id="edImport">Set rival city</button><p aria-live="polite" id="edResult"></p>`;
   const preset = document.createElement('details');
@@ -139,6 +149,7 @@ export function disasterRoom(panel, selectors, editor, refresh, oldMutations) {
   launch.classList.add('edLaunch');
   const slot = () => +selectors.slot.value;
   const reload = editorFor(files, slot, selectors.world);
+  const syncTransfers=transfers(files,slot,()=>{reload(true,true);refresh()})
   const profile = readLoadout();
   function store(c) {
     try {
@@ -234,11 +245,12 @@ export function disasterRoom(panel, selectors, editor, refresh, oldMutations) {
       kitInfo(false);
       return;
     }
+    syncTransfers()
     title.textContent = 'The Everything Disaster';
     for (const [button, i, j] of buttons)
       button.setAttribute('aria-pressed', String(c.mode >= i && c.mode <= j));
     const town = loadCity(slot()),
-      r = town.records;
+      r = town.records, spec=disasterFor(c.mode), es=guide(spec);
     const tokens = titans.filter((_, i) => town.titles & (1 << i));
     const loop = town.loops.some((n) => n > 0);
     for (const [i, o] of Array.from(selectors.hero.options).entries())
@@ -268,6 +280,9 @@ export function disasterRoom(panel, selectors, editor, refresh, oldMutations) {
       chapters[r[0]] +
       '\nUndead War • ' +
       chapters[r[1]] +
+      (town.derbies?(es?'\nVictorias postales • ':'\nPostage Due wins • ')+town.derbies:'')+
+      (es?'\nRetos • ':'\nDares • ')+stampCount(town)+'/6'+(town.carnival?' • '+town.carnival+(es?' ganados':' won'):'')+
+      (town.medals?'\n'+stunts.filter((_,i)=>town.medals&(1<<i)).map(a=>a[es?3:0]).join(' · '):'')+
       '\nMuseum • ' +
       (tokens.join(', ') || 'Defeat a boss to claim a trophy.') +
       '\n' +
@@ -284,9 +299,7 @@ export function disasterRoom(panel, selectors, editor, refresh, oldMutations) {
     selectors.forecast.parentElement.hidden = ![262, 263].includes(c.mode);
     selectors.world.options[14].disabled = !town.foreignField;
     if (selectors.world.value === '14' && !town.foreignField) selectors.world.value = '0';
-    const spec = disasterFor(c.mode),
-      world = +selectors.world.value,
-      es = guide(spec);
+    const world = +selectors.world.value;
     kitInfo(true, selectors, es);
     const zombie = spec.kind === 'zombies';
     alternate.hidden = spec.type === 'campaign';
@@ -321,7 +334,7 @@ export function disasterRoom(panel, selectors, editor, refresh, oldMutations) {
             : '';
     const keys = touch
       ? es
-        ? 'Palanca para moverte • GO acción • FIRE disparar • RIDE subir'
+        ? 'Palanca para moverte • IR acción • TIRO disparar • SUBIR al vehículo'
         : 'Stick moves • GO goal • FIRE shoots • RIDE boards'
       : es
         ? 'WASD mover • H disparar • L acción • R subir • Espacio saltar • Q herramientas'

@@ -62,7 +62,7 @@ export const Modes = {
       const last=this.mad.orbit.mode;
       this.toMenu();this.browseSeries(last);return;
     }
-    if (this.net.on) { this.net.playing = false; this.net.lobby(); UI.show('lobby'); } else this.newMatch(this.mode,null,this.tourConfig); },
+    if (this.net.on) { this.net.playing = false; if(this.net.host)this.net.roster();else this.net.lobby(); UI.show('lobby'); } else this.newMatch(this.mode,null,this.tourConfig); },
   hubBack() { UI.show(this.state === 'over' ? 'over' : this.state === 'pause' ? 'pause' : 'menu'); this.prog?.menuChip?.(); },
   openLobby(code) { this.net.status(''); this.net.lobby(); UI.show('lobby'); if (code) { $('lbIn2').value = code; this.net.join(code); } },
   bindModes(on) {
@@ -71,7 +71,18 @@ export const Modes = {
     $('lbModes').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b && this.net.host){this.tourConfig=null;this.net.setMode(b.dataset.m);} }); $('lbIn2').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') $('bJoin').click(); });
     // a hidden tab stops animating; keep an online game alive with a worker clock
     try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' }))); w.onmessage = () => { if (document.hidden && this.net.on && !this.manual) { const n = performance.now(), dt = Math.min(0.05, (n - this.last) / 1000); this.last = n; if (dt > 0) this.step(dt); } }; } catch { /* workers blocked: hidden tabs pause */ }
-    try { const r = new URLSearchParams(location.search).get('room'); if (r) setTimeout(() => this.openLobby(clean(r, 5)), 50); } catch { /* no location */ }
+    try {
+      const search=new URLSearchParams(location.search), room=search.get('room'), squad=search.get('bench');
+      if(room)setTimeout(()=>this.openLobby(clean(room,5)),50);
+      else if(!search.has('series')&&['online','coop','zombies','versus'].includes(squad)){
+        setTimeout(()=>{
+          if(this.state!=='menu'||this.net.on)return;
+          this.openLobby();
+          if(squad!=='online')this.net.bench.practice(null,squad);
+          $(squad==='online'?'bCreate':'botFill')?.focus({preventScroll:true});
+        },50)
+      }
+    } catch { /* no location */ }
   },
 };
 export { rnd, pick, HOOPS };

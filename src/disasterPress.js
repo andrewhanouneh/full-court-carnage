@@ -1,3 +1,5 @@
+import { dareText } from './sideShow.js'
+import { shortName, playerLabel } from './botKit.js'
 import { drawSeal } from './disasterSeal.js';
 import { arenas, disasterFor, haunting, instruments, titans } from './disasterData.js';
 import { prizes } from './disasterPrizes.js';
@@ -68,8 +70,7 @@ export function frontPage(canvas, scene, frame, b, cover, q, headline) {
     ),
   );
   const credit =
-    'P' +
-    (b.id + 1) +
+    shortName(b) +
     '  /  ' +
     (b.ghost ? haunting[b.role] : b.hero ? titans[b.hero - 1] : instruments[b.tool]);
   fill(52, 412, 976, 551);
@@ -91,13 +92,12 @@ export function frontPage(canvas, scene, frame, b, cover, q, headline) {
   fill(613, 1045, 2, 202);
   type('THE OFFICIAL ACCOUNT', 52, 1065, 22, 535, cherry);
   const records = prizes(q),
-    leaders = (q.winners || []).map((id) => 'P' + (id + 1)).join(', ');
+    leaders = (q.winners || []).map((id) => playerLabel(q, id)).join(', ');
   const stats = leaders ? 'Winners  /  ' + leaders : 'No trophies survived the incident.';
   type(stats, 52, 1113, 30, 533, ink, serif);
   const item = q.crew[b.id] || b;
   type(
-    'P' +
-      (b.id + 1) +
+    shortName(b) +
       '    /    ' +
       item.points +
       ' PTS    /    ' +
@@ -129,7 +129,7 @@ export function frontPage(canvas, scene, frame, b, cover, q, headline) {
   ctx.font = '900 30px ' + serif;
   const badge = split(ctx, winner[0], 375);
   badge.forEach((s, i) => type(s, 645, 1110 + 33 * i, 30, 381, ink, serif, 900));
-  type('P' + (winner[1] + 1) + '   /   ' + winner[2], 645, 1230, 23, 378);
+  type(playerLabel(q, winner[1]) + '   /   ' + winner[2], 645, 1230, 23, 378);
   fill(52, 1261, 976, 4);
   type('WHYMANIA', 52, 1306, 28, 196);
   type(disasterFor(q.mode).title, 265, 1306, 25, 760, cherry);
@@ -150,7 +150,12 @@ export function signalFor(q, prev, focus) {
   for (const u of Object.values(q.crew)) {
     const a = prev.crew[u.id];
     if (!a || u.left) continue;
-    const p = 'P' + (u.id + 1);
+    const p = shortName(u);
+    if((u.posted||0)>(a.posted||0))return tag('mail',p+' mails a boxing glove first class',10,u.id)
+    if(q.dare?.won && q.dare.leader===u.id && (!prev.dare?.won||prev.dare.serial!==q.dare.serial))
+      return tag('dare',p+' wins '+dareText(q.dare)[0]+', retires from normal sports',9,u.id)
+    if((u.chain||0)>=(a.chain||0)+1&&u.chain>=2)
+      return tag('chain',p+' knocks down a neighborhood, wins zoning appeal',8,u.id)
     if (u.revives > a.revives)
       return tag('revive', p + ' comes back to life, misses deadline anyway', 9, u.id);
     if (u.ghost && !a.ghost) return tag('haunt', p + ' takes a job in the afterlife', 7, u.id);

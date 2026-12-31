@@ -1,3 +1,4 @@
+import { shortName,playerLabel } from './botKit.js'
 import { world } from './scrap.js';
 import { ground, bounded, team } from './disasterSpace.js';
 
@@ -183,7 +184,7 @@ export function decks(o, dt) {
         const r = u.rig;
         const frame = {
           owner: u.id,
-          id: 32 * u.id,
+          id: 64 * u.id,
           x: u.x,
           z: u.z,
           h: u.h + ground(q, u.x, u.z, t),
@@ -225,7 +226,7 @@ export function decks(o, dt) {
       if (Math.hypot(next.x - b.x, next.z - b.z) > 0.01 || !b.h) b.deck = null;
       Object.assign(b, next);
       if (!old && b.deck)
-        o.note('P' + (b.id + 1) + ' stuck the landing on P' + (b.deck.owner + 1) + ' • Jump to launch');
+        o.note(shortName(b) + ' stuck the landing on ' + playerLabel(q,b.deck.owner) + ' • Jump to launch');
     }
   }
 }

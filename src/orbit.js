@@ -89,11 +89,13 @@ export function resetOrbit(m) {
   if (mode === 211) q.target = 0;
   return q;
 }
+import { Wire } from './disasterWire.js';
 export class Orbit {
   constructor(m,View=OrbitView) {
     this.m = m;
     this.g = m.g;
     this.mode = m.apoc.mode;
+    this.wire = new Wire();
     this.inputs = {};
     this.saveAt = 0;
     this.sendAt = 0;

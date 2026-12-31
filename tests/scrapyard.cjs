@@ -95,6 +95,9 @@ const assert = require('node:assert/strict');
         () => __FCC.mad.s.planet.crew[0].rig.slot === 1 && __FCC.mad.s.planet.crew[0].rig.boost > 0,
       );
       if (process.env.SNAP) await p.screenshot({ path: process.env.SNAP + '/race' + width + '.jpg' });
+      // Software rendering throughput varies on CI. Keep the real keyboard
+      // handlers and advance the same simulated time between observations.
+      await p.evaluate(()=>{__FCC.manual=true})
       const held = new Set();
       for (let i = 0; i < 390; i++) {
         const x = await p.evaluate(() => {
@@ -128,7 +131,7 @@ const assert = require('node:assert/strict');
             held.add(k);
             await p.keyboard.down(k);
           }
-        await p.waitForTimeout(85);
+        await p.evaluate(()=>{for(let n=0;n<3;n++)__FCC.step(1/36)})
       }
       assert(
         await p.evaluate(() => __FCC.state === 'over' && __FCC.mad.won && __FCC.mad.s.planet.done === 4),

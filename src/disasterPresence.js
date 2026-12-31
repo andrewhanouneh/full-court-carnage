@@ -39,6 +39,7 @@ export class Presence {
     if (net.host) {
       // A hidden tab can be suspended. Give its peers a chance to answer on wake.
       for (const x of net.mates.values()) {
+        if (Number.isInteger(x.bot)) continue;
         if (resumed) x.last = now;
         if (now - x.last >= timeout) {
           net.links.delete(x.conn);

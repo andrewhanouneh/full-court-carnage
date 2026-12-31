@@ -38,8 +38,12 @@ const assert = require('node:assert/strict');
         }
       });
       page.setDefaultTimeout(48000);
+      if(process.env.MANUAL) await require('./manual-client.cjs')(page);
       await page.goto(process.env.LIVE || url);
       await page.waitForFunction(() => window.__FCC?.state === 'menu');
+      if(process.env.MANUAL) await page.evaluate(()=>{
+        setInterval(()=>{if(__FCC.state==='play') __FCC.step(.032)},29);
+      });
       return page;
     }
     const host = await client(),

@@ -135,7 +135,80 @@ async function report(browser, phone) {
   assert(await page.locator(modal).evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
   await activate('#reel20 figure button');
   assert.equal(await page.locator('#reel20 a').getAttribute('href'), null);
+  if (process.env.CLIP) {
+    await activate('#makeClip');
+    assert(await page.locator('#reel20 input').isDisabled());
+    await activate('#makeClip');
+    assert(await page.locator('#reel20 input').isEnabled());
+    assert(!await page.isVisible('#saveClip'));
+    await page.evaluate(() => {
+      const real = HTMLCanvasElement.prototype.captureStream;
+      HTMLCanvasElement.prototype.captureStream = function (...args) {
+        window.clipLayer = this;
+        window.savedTracks = real.call(this, ...args);
+        return window.savedTracks;
+      };
+    });
+    await activate('#makeClip');
+    await page.locator('#saveClip').waitFor({state:'visible',timeout:62000});
+    if (snap) await writeFile(snap+'/cut'+(phone?390:1190)+'.webm',
+      Buffer.from((await page.evaluate(async()=>new Promise(resolve=>{
+        const r=new FileReader()
+        r.onload=()=>resolve(r.result)
+        r.readAsDataURL(__FCC.mad.orbit.tv.editor.file)
+      }))).split(',')[1], 'base64'));
+    const video = await page.evaluate(async () => {
+      const clip = __FCC.mad.orbit.tv.editor.file;
+      const movie = document.createElement('video');
+      movie.muted = true;
+      movie.playsInline = true;
+      const source = URL.createObjectURL(clip);
+      try {
+        await new Promise((resolve,reject) => {
+          const timeout = setTimeout(()=>reject(Error('No decoded video')),15000);
+          movie.onloadeddata = () => {clearTimeout(timeout);resolve()};
+          movie.onerror = () => reject(Error('Clip did not decode'));
+          movie.src = source;
+        });
+        const c = document.createElement('canvas');
+        c.width = 96; c.height = 54;
+        const ctx = c.getContext('2d');
+        const measure = (layer)=>{
+        ctx.drawImage(layer,0,0,96,54);
+        const d = ctx.getImageData(3,7,90,40).data;
+        const palette = new Set();
+        for(let i=0;i<d.length;i+=16)palette.add(d[i]*256+d[i+1]);
+        return palette.size;
+        };
+        // loadeddata may fire before a video frame reaches the compositor.
+        // Inspect the stage and the first real presented frames instead.
+        const snapshots=[measure(clipLayer)];
+        await new Promise((resolve,reject)=>{
+          const timeout=setTimeout(()=>reject(Error('No moving video '+snapshots)),16000);
+          movie.onended=()=>{ clearTimeout(timeout); resolve() };
+          const sample=(_now,meta)=>{
+            snapshots.push(measure(movie));
+            if(snapshots.length<7)movie.requestVideoFrameCallback(sample);
+            else{clearTimeout(timeout);movie.pause();resolve()}
+          };
+          movie.requestVideoFrameCallback(sample);
+          movie.play().catch(reject);
+        });
+        return [movie.videoWidth,movie.videoHeight,window.savedTracks.getAudioTracks().length,window.savedTracks.active,clip.size,snapshots,clip.type];
+      } finally {URL.revokeObjectURL(source)}
+    });
+    assert.deepEqual(video.slice(0,4),[960,540,0,false]);
+    assert(video[4]>5000 && video[5].length>=4 && video[5].every(n=>n>30), 'Empty or blank clip '+video);
+    const downloaded=page.waitForEvent('download');
+    await activate('#saveClip');
+    const download=await downloaded;
+    assert.match(download.suggestedFilename(),/^Why-TV-290\.(webm|mp4)$/);
+    assert.equal(await download.failure(),null);
+    console.log('Silent video and local download verified',video.join(' '));
+    await activate('#makeClip');
+  }
   await activate('#reel20 div:first-child > button:last-of-type');
+  if(process.env.CLIP) assert(await page.evaluate(()=>!savedTracks.active&&!__FCC.mad.orbit.tv.editor));
   await page.waitForFunction(() => !document.querySelector('#reel20') && !__FCC.mad.orbit.tv.renderer);
   assert.deepEqual(errors, []);
   console.log('Replay, newsroom and clean exit', phone ? '390' : '1190', list.length, out);

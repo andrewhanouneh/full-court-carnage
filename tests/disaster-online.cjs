@@ -79,6 +79,7 @@ async function run() {
       await page.addInitScript(() => {
         window.checkStages = true;
       });
+    if(accelerated) await require('./manual-client.cjs')(page);
     await page.goto(url);
     await page.waitForFunction(() => window.__FCC?.state === 'menu');
     await page.evaluate(

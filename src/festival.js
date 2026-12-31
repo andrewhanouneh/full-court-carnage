@@ -1,3 +1,4 @@
+import { spanish } from './disasterGuide.js';
 import {weapons} from './unnecessaryData.js';
 import { booth } from './snapshot.js'
 import { leagueMenu,settingsLeague } from './leagueMenu.js'
@@ -149,10 +150,30 @@ export function setup(g) {
   const launch=r=>{open(false);tab(true);tab.select(r)};g.browseSeries=launch;
   $('worldOpen').onclick=()=>launch(17)
   $('edOpen').onclick=()=>launch(254)
-  const key=new URLSearchParams(location.search).get('series')
-  if(key&&/^\d+$/.test(key)&&modes[+key]){
-    const ready=()=>{if(g.state==='menu'){launch(+key);const design=new URLSearchParams(location.search).get('design');if(+key===62&&design){$('blueprintCode').value=design.slice(0,50);$('readCode').click()}}else if(g.state!=='play')setTimeout(ready,150)}
-    setTimeout(ready,200)
+  const query = new URLSearchParams(location.search);
+  const key = query.get('series');
+  if (key && /^\d+$/.test(key) && modes[+key] && !query.get('room')) {
+    const ready = () => {
+      if (g.net.on || g.state === 'play') return;
+      if (g.state !== 'menu') return setTimeout(ready, 150);
+      launch(+key);
+      const design = query.get('design');
+      if (+key === 62 && design) {
+        $('blueprintCode').value = design.slice(0, 50);
+        $('readCode').click();
+      }
+      // A guide link can prefill a local practice lobby. Never open or start
+      // an online room on behalf of a visitor, or write a stored loadout.
+      if (+key >= 254 && query.get('bench') === 'practice') {
+        const team = query.get('team'), level = query.get('level');
+        tab.practice({
+          fill: /^[2-8]$/.test(team) ? +team : 4,
+          level: /^[0-2]$/.test(level) ? +level : 1,
+          tactics: query.get('order'),
+        });
+      }
+    };
+    setTimeout(ready, 200);
   }
   $('mdRoom').onclick = () => open(true);
   $('mdClear').onclick = () => {
@@ -198,7 +219,8 @@ export function lobby(g) {
     }
     if (l.mode >= 254) {
       const slot = Number.isInteger(l.slot) && l.slot >= 0 ? l.slot + 1 : 1;
-      $('mdRoomLabel').textContent = m[0] + ' • ' + (m[1] === 'zombies' ? 'Zombies' : 'Multiplayer') + ' • Host city ' + slot;
+      const es=spanish();
+      $('mdRoomLabel').textContent = m[0] + ' • ' + (m[1] === 'zombies' ? (es?'Zombis':'Zombies') : (es?'Multijugador':'Multiplayer')) + (es?' • Ciudad del anfitrión ':' • Host city ') + slot;
       return;
     }
     const p = pick(places, l.place, '');

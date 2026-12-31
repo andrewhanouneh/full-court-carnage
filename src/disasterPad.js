@@ -53,7 +53,7 @@ export function fieldPad(hud, action) {
     if (Tray.contains(a)) a.click();
     return;
   }
-  const buttons = hud.buttons;
+  const buttons = hud.buttons.filter(b=>!b.hidden);
   const columns = buttons.findIndex((e, i) => i > 0 && e.offsetTop > buttons[0].offsetTop);
   const index = buttons.indexOf(a);
   const step = action === 'left' || action === 'up' ? -1 : 1;

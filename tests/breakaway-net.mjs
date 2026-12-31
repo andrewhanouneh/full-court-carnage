@@ -44,7 +44,7 @@ for (const mode of ['coop', 'versus', 'zombies']) {
         z: mode === 'zombies' ? { round: 1, left: 9, wait: 2 } : null,
       });
       Object.assign(g.player, { max: 100, pitch: 0, yaw: 0 });
-      g.net = Object.assign(Object.create(Net.prototype), {
+      g.net = Object.assign(new Net(g), {
         g,
         id: m.id,
         host: m.host,

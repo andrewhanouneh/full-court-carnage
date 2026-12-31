@@ -1,6 +1,7 @@
+import { shortName } from './botKit.js'
 import { mount, valid, drive, world, parts, free, wear, weld, tuning } from './scrap.js';
 import {
-  cleanDesign,
+  energized, mountLimit, cleanDesign,
   appendMount,
   branchPlan,
   branch,
@@ -198,7 +199,7 @@ export function launch(o, b) {
     r.health[j] = 0;
     r.kit[j] = 0;
   }
-  o.news('P' + (b.id + 1) + ' deployed a ' + plan.kit.length + '-part escort');
+  o.news(shortName(b) + ' deployed a ' + plan.kit.length + '-part escort');
 }
 export function escorts(o, dt) {
   const { t, q } = o;
@@ -305,7 +306,7 @@ export function editRig(o, b, a, k) {
     if (q.type !== 'lab' && b.coins < 2) return o.note('You need $2 for parts');
     if (e.page === 3) d.kit[i] = e.part;
     else {
-      if (d.kit.length >= 24) return o.note('24 mounts • replace a part');
+      if (d.kit.length >= mountLimit) return o.note('48 mounts • replace a part');
       let found = false;
       for (let z = 240; z >= -240 && !found; z -= 80)
         for (let x = -240; x <= 240; x += 80) {
@@ -349,7 +350,7 @@ const livingDrivers = (q) => team(q).filter((a) => a.ride && !a.ghost).length;
 function grapple(o, b, k, dt) {
   const { q, t } = o,
     r = b.rig;
-  const powered = r.kit.some((v, i) => v === 19 && r.mask & (1 << i));
+  const powered = r.kit.some((v, i) => v === 19 && energized(r.mask,i));
   if (!powered) {
     r.anchor = null;
     r.roll = 0;

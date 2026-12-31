@@ -1,4 +1,4 @@
-import { articulate, powerMask } from './rigLinks.js';
+import { articulate, powerMask, allMounts, energized } from './rigLinks.js';
 import { mechanism } from './machineArt.js';
 import { group, shape as box } from './tour.js';
 import { sockets, paints } from './scrap.js';
@@ -135,7 +135,9 @@ export function cart(parent, kit, color, layout) {
   return {
     root,
     tick(r, t, local, still) {
-      root.rotation.y = r.heading;
+      const [bank,nose,compression]=r.tilt||[0,0,0]
+      root.rotation.set(nose,r.heading,bank,'YXZ')
+      root.position.y=-compression
       for (const hub of wheels) hub.rotation.x = r.spin;
       const rows = pose ? articulate({ pose, kit, links: layout.links, mask: r.mask }, t) : null;
       parts.forEach((a, i) => {
@@ -153,7 +155,7 @@ export function cart(parent, kit, color, layout) {
           beam.quaternion.setFromUnitVectors(up, dir.normalize());
           plate.position.copy(a.position);
           plate.position.y -= 0.15;
-          if (r.mask & (1 << i)) {
+          if (energized(r.mask, i)) {
             if (kit[i] === 27 && !still) a.rotation.z = t * 9;
             if (kit[i] === 34) a.rotation.z = (p.x < 0 ? 1 : -1) * 0.65;
             if (kit[i] === 36 && !still) a.children.at(-1).rotation.x = 0.25 * Math.sin(8 * t);
@@ -198,7 +200,7 @@ export function preview(renderer, canvas, kit, slot, layout, view = 0, test = 0)
     active: test === 1,
     links: layout?.links,
   };
-  state.mask = test === 2 ? 0xffffff : powerMask(state, 0.35, false, 0, false);
+  state.mask = test === 2 ? allMounts : powerMask(state, 0.35, false, 0, false);
   model.tick(state, 0.35, true, true);
   if (layout?.pose) {
     const bounds = new T.Box3().setFromObject(model.root);

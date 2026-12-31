@@ -1,3 +1,4 @@
+import {shortName} from './botKit.js'
 import { cart, component, arch } from './scrapArt.js';
 import { parts } from './scrap.js';
 import { ads, equipment, objectiveArt } from './infinitySpecials.js';
@@ -486,7 +487,7 @@ export class InfinityView {
       b.rig && q.race
         ? Object.values(q.crew)
             .sort((a, b) => b.gates - a.gates)
-            .map((u) => 'P' + (u.id + 1) + ' · ' + u.gates)
+            .map((u) => shortName(u) + ' · ' + u.gates)
             .join(' / ')
         : q.j === 5
           ? 'Hold H to fight'

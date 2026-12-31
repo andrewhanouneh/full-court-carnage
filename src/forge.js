@@ -1,5 +1,7 @@
-import { removeMount, linkRows, cleanDesign, switches } from './rigLinks.js';
-import { parts, valid, free, paints } from './scrap.js';
+import { fitRigEditor } from './garageTools.js';
+import { mountLimit, removeMount, linkRows, cleanDesign, switches } from './rigLinks.js';
+import { partName } from './garageLanguage.js';
+import { valid, free, paints } from './scrap.js';
 
 export function forge(wrap, get, change, redraw) {
   const area = document.createElement('section');
@@ -11,7 +13,15 @@ export function forge(wrap, get, change, redraw) {
  #scrapLab [data-pad] i{position:absolute;background:#53479b73;border:2px solid #a599ff;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:8px}
  #scrapLab section label{display:flex;align-items:center;gap:6px;font:600 13px system-ui;flex:1 1 155px}
  #scrapLab section input{width:50%;min-width:0;flex:1;accent-color:#57efd4;margin:0}
- #scrapLab section article{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+ #scrapLab section article{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}
+ #scrapLab [data-sliders] label{min-height:39px}
+ #scrapLab [data-sliders] input{min-height:36px;cursor:pointer}
+ #scrapLab [data-edit]>p{font-size:15px;line-height:1.43}
+ #scrapLab [data-mount]{font-size:14px;padding:7px 9px}
+ #scrapLab section [data-duplicate] button{min-height:48px}
+ #scrapLab section [data-branch-tools] button{min-height:48px}
+ #scrapLab [data-pad] button{min-width:23px;min-height:23px}
+ #scrapLab [data-pad] [aria-pressed=true]{outline:2px solid #ffedbc;outline-offset:1px}
  #scrapLab section article button{flex:1}
  #scrapLab [data-mode]{background:#70ffdf;color:#15142e;width:100%;margin-top:8px}
  #scrapLab section [hidden]{display:none!important}
@@ -29,7 +39,7 @@ export function forge(wrap, get, change, redraw) {
  </section>
  <details><summary>Fleet &amp; share codes</summary>
  <article><select aria-label="Garage bay"></select><button data-save>Park here</button><button data-load>Drive this</button></article>
- <article><button data-recover>Recover last race layout</button></article><article><input aria-label="Build code" placeholder="Build code" maxlength="2800"><button data-export>Show code</button><button data-import>Import</button></article></details>`;
+ <article><button data-recover>Recover last race layout</button></article><article><input aria-label="Build code" placeholder="Build code" maxlength="4096"><button data-export>Show code</button><button data-import>Import</button></article></details>`;
   wrap.querySelector('[data-board]').before(area);
   const el = (s) => area.querySelector(s),
     pad = el('[data-pad]'),
@@ -40,6 +50,8 @@ export function forge(wrap, get, change, redraw) {
     trigger = el('[aria-label="Trigger"]'),
     code = el('[maxlength]'),
     out = wrap.querySelector('output');
+  const es = () => wrap.lang==='es';
+  const t=(a,b)=>es()?b:a;
   const warn = (s) => (out.textContent = s);
   const action = (name, fn) => {
     const b = el('[data-' + name + ']');
@@ -47,6 +59,7 @@ export function forge(wrap, get, change, redraw) {
     b.onclick = fn;
   };
   const copy = () => structuredClone(get().design);
+  const tools = fitRigEditor(area, pad, get, redraw, change, warn);
   let view = 0,
     test = 0;
   switches.forEach((label, i) => trigger.add(new Option(label, i)));
@@ -101,7 +114,7 @@ export function forge(wrap, get, change, redraw) {
   });
   action('add', () => {
     const d = copy();
-    if (d.kit.length >= 24) return warn('Full frame. Replace or remove a part.');
+    if (d.kit.length >= mountLimit) return warn(t('Full frame. Replace or remove a part.','Chasis lleno. Reemplaza o quita una pieza.'));
     d.kit.push(get().part);
     if (d.links) d.links.push([-1, 0]);
     for (const h of [95, 175, 255, 335])
@@ -131,8 +144,8 @@ export function forge(wrap, get, change, redraw) {
     const input = label.querySelector('input');
     input.oninput = () => (label.lastChild.textContent = input.value);
     input.onchange = () => {
-      const d = copy();
-      (i < 2 ? d.pose[get().slot] : d.frame)[j] = +input.value;
+      const d = i === 0 ? tools.adjust(get().slot, j, +input.value) : copy();
+      if (i) (i < 2 ? d.pose[get().slot] : d.frame)[j] = +input.value;
       change(d);
       sync();
     };
@@ -149,12 +162,12 @@ export function forge(wrap, get, change, redraw) {
     const prev = bay.selectedIndex;
     bay.replaceChildren();
     for (let i = 1; i <= 6; i++) {
-      let title = 'Empty';
+      let title = t('Empty','Vacía');
       try {
         const d = JSON.parse(localStorage.getItem('why-fleet-' + i));
-        if (valid(d)) title = (d.kit || d).filter(Boolean).length + ' parts';
+        if (valid(d)) title = (d.kit || d).filter(Boolean).length + t(' parts',' piezas');
       } catch {}
-      bay.add(new Option('Bay ' + i + ' · ' + title, i));
+      bay.add(new Option(t('Bay ','Plaza ') + i + ' · ' + title, i));
     }
     bay.selectedIndex = Math.max(0, prev);
   }
@@ -163,9 +176,9 @@ export function forge(wrap, get, change, redraw) {
     try {
       localStorage.setItem(bayKey(), JSON.stringify(get().design));
       bays();
-      warn('Parked in bay ' + bay.value + '.');
+      warn(t('Parked in bay ','Guardado en la plaza ') + bay.value + '.');
     } catch {
-      warn('Storage unavailable. Use a share code.');
+      warn(t('Storage unavailable. Use a share code.','No se pudo guardar. Usa un código.'));
     }
   });
   action('load', () => {
@@ -173,14 +186,14 @@ export function forge(wrap, get, change, redraw) {
       const d = JSON.parse(localStorage.getItem(bayKey()));
       if (valid(d)) return change(d, true, 0);
     } catch {}
-    warn('No saved cart in this bay.');
+    warn(t('No saved cart in this bay.','No hay vehículo en esta plaza.'));
   });
   action('recover', () => {
     try {
       const d = JSON.parse(localStorage.getItem('why-wreck'));
       if (valid(d)) return change(d, true, 0);
     } catch {}
-    warn('Drive a Derby first to recover your mounted parts.');
+    warn(t('Drive a Derby first to recover your mounted parts.','Corre en el Derby para recuperar las piezas.'));
   });
   action('export', () => {
     code.value = 'WM1-' + btoa(JSON.stringify(get().design));
@@ -189,21 +202,21 @@ export function forge(wrap, get, change, redraw) {
   });
   action('import', () => {
     try {
-      if (code.value.startsWith('WM1-')) {
+      if (code.value.length<=4096&&code.value.startsWith('WM1-')) {
         const d = JSON.parse(atob(code.value.slice(4)));
         if (valid(d)) return change(cleanDesign(d), true, 0);
       }
     } catch {}
-    warn('Invalid build code. Your cart is unchanged.');
+    warn(t('Invalid build code. Your cart is unchanged.','Código no válido. Tu vehículo sigue igual.'));
   });
   function sync() {
     const { design: d, slot } = get(),
       active = !!d.pose;
-    el('[data-mode]').textContent = active ? 'Return to bare classic cart' : 'Go freeform · 24 parts';
+    el('[data-mode]').textContent = active ? t('Return to bare classic cart','Volver al chasis clásico vacío') : t('Go freeform · 48 parts','Modo libre · 48 piezas');
     el('[data-edit]').hidden = !active;
     if (!active) return;
-    support.replaceChildren(new Option('Chassis', -1));
-    for (let n = 0; n < slot; n++) if (d.kit[n]) support.add(new Option(n + 1 + ' ' + parts[d.kit[n]][0], n));
+    support.replaceChildren(new Option(t('Chassis','Chasis'), -1));
+    for (let n = 0; n < slot; n++) if (d.kit[n]) support.add(new Option(n + 1 + ' ' + partName(d.kit[n],es()), n));
     const [p, c] = d.links?.[slot] || [-1, 0];
     support.value = d.kit[p] ? p : -1;
     trigger.value = c;
@@ -212,9 +225,8 @@ export function forge(wrap, get, change, redraw) {
     paint.value = d.frame[2];
     const [x, z] = d.pose[slot];
     el('[data-caption]').textContent =
-      slot + 1 + ' · ' + parts[d.kit[slot]][0] + ' · X ' + x + ' / Z ' + z + ' cm';
-    pad.firstChild.style.width = d.frame[0] / 4 + '%';
-    pad.firstChild.style.height = d.frame[1] / 4 + '%';
+      slot + 1 + ' · ' + partName(d.kit[slot],es()) + ' · X ' + x + ' / Z ' + z + ' cm';
+    const {load, rows} = tools.diagram(d, slot);
     fields.forEach(([, min, max, j], i) => {
       const l = sliders.children[i],
         val = (i < 2 ? d.pose[slot] : d.frame)[j];
@@ -237,8 +249,7 @@ export function forge(wrap, get, change, redraw) {
           if (!move) return;
           e.preventDefault();
           e.stopPropagation();
-          const next = copy();
-          move.forEach((n, j) => (next.pose[i][j] += n * (e.shiftKey ? 1 : 10)));
+          const next = tools.keyboard(i, ...move, e.shiftKey);
           change(next, true, i);
         };
         let drag;
@@ -249,18 +260,13 @@ export function forge(wrap, get, change, redraw) {
         };
         b.onpointermove = (e) => {
           if (!drag) return;
-          const s = 800 / pad.clientWidth;
-          const x = Math.max(-360, Math.min(360, Math.round(drag[2] + s * (e.clientX - drag[0])))),
-            z = Math.max(-360, Math.min(360, Math.round(drag[3] - s * (e.clientY - drag[1]))));
-          place(b, x, z);
-          drag.point = [x, z];
+          drag.next = tools.drag(i, e.clientX - drag[0], e.clientY - drag[1]);
+          drag.next.pose.forEach((pos, j) => tools.project(pad.children[j+1], pos));
         };
         b.onpointerup = () => {
-          const xy = drag?.point;
+          const next = drag?.next;
           drag = null;
-          if (!xy) return;
-          const next = copy();
-          next.pose[i].splice(0, 2, ...xy);
+          if (!next) return;
           if (!valid(next)) sync();
           change(next, true, i);
         };
@@ -269,20 +275,17 @@ export function forge(wrap, get, change, redraw) {
           sync();
         };
       }
-      place(b, x, z);
-      b.title = parts[d.kit[i]][0];
+      tools.project(b, d.pose[i]);
+      b.style.boxShadow = i === slot ? '' : i === load.weak ? '0 0 0 2px #ff9261' : rows.includes(i) ? '0 0 0 2px #84ffce' : '';
+      b.title = partName(d.kit[i],es());
       b.style.setProperty('--yaw', a + 'deg');
       b.style.zIndex = slot === i ? 400 : h;
-      b.setAttribute('aria-label', parts[d.kit[i]][0] + ' ' + (i + 1) + ' at ' + x + ', ' + z);
+      b.setAttribute('aria-label', partName(d.kit[i],es()) + ' ' + (i + 1) + ' · X ' + x + ' · Z ' + z + ' · Y ' + h);
       b.setAttribute('aria-pressed', String(i === slot));
     });
   }
-  function place(b, x, z) {
-    b.style.left = 50 + x / 8 + '%';
-    b.style.top = 50 - z / 8 + '%';
-  }
   return {
-    sync,
+    bays, sync,
     get test() {
       return test;
     },

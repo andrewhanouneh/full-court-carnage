@@ -1,4 +1,6 @@
-import { modules, machinePlans, goodLinks, powerMask, articulate, branch, cleanDesign } from './rigLinks.js';
+import { offcut, shiftLoad } from './rigPhysics.js'
+import { shortName } from './botKit.js'
+import { energized, mountLimit, modules, machinePlans, goodLinks, powerMask, articulate, branch, cleanDesign } from './rigLinks.js';
 // Packed clockwise from the front left. Physical sockets are also the damage locations.
 export const sockets = [
   [-1, 1],
@@ -107,7 +109,7 @@ export function validDesign(d) {
   const { kit, pose, frame } = d;
   if (!goodLinks(d)) return false;
   if (
-    !within(kit.length, 1, 24) ||
+    !within(kit.length, 1, mountLimit) ||
     kit.length !== pose.length ||
     frame.length !== 3 ||
     !within(frame[0], 70, 210) ||
@@ -244,6 +246,7 @@ function bodyContact(b, p, radius) {
     radius - 1.25
   );
 }
+const qSpace=o=>o.q.scrap.length<30
 export function wear(o, b, i, damage) {
   const r = b.rig;
   if (!r.kit[i]) return;
@@ -254,12 +257,13 @@ export function wear(o, b, i, damage) {
       r.spiral = o.t + 3.7;
       r.skew = Math.sign(r.pose?.[i]?.[0] || 1);
     }
+    const loose = qSpace(o) ? offcut(o,b,i,k) : null
     r.kit[i] = 0;
     if (r.links) for (const child of branch(r, i).slice(1)) if (r.kit[child]) wear(o, b, child, 100);
     r.broken++;
     const q = o.q;
-    if (q.scrap.length < 30) q.scrap.push({ x: b.x, z: b.z, id: ++q.serial, k, at: o.t + 1 });
-    o.note('P' + (b.id + 1) + ' lost a ' + parts[k][0] + '!');
+    if (q.scrap.length < 30) q.scrap.push(loose||{ x: b.x, z: b.z, id: ++q.serial, k, at: o.t + 1 });
+    o.note(shortName(b) + ' lost a ' + parts[k][0] + '!');
   }
 }
 export function absorb(o, b, d) {
@@ -285,7 +289,7 @@ export function weld(o, b) {
     if (b.coins < 5) return o.note('Repairs cost $5.');
     b.coins -= 5;
     r.health[i] = 100;
-    return o.note('P' + (b.id + 1) + ' • ' + parts[r.kit[i]][0] + ' repaired');
+    return o.note(shortName(b) + ' • ' + parts[r.kit[i]][0] + ' repaired');
   }
   const kit = r.kit.slice();
   kit[i] = r.cargo;
@@ -294,7 +298,7 @@ export function weld(o, b) {
   r.cargo = r.kit[i];
   r.kit = kit;
   r.health[i] = 100;
-  o.note('P' + (b.id + 1) + ' welded ' + parts[kit[i]][0] + ' to socket ' + (i + 1));
+  o.note(shortName(b) + ' welded ' + parts[kit[i]][0] + ' to socket ' + (i + 1));
 }
 export function drive(o, b, a, k, dt, speed) {
   const { q, t } = o,
@@ -324,7 +328,8 @@ export function drive(o, b, a, k, dt, speed) {
   if (mod.wings && b.v < 0) b.v = Math.max(b.v, mod.wings === 2 ? -2 : -5);
   const thrust = r.boost > t ? 1 + Math.max(-0.8, Math.min(1.1, 0.16 * mod.jet)) : 1;
   const max = ((speed * mod.speed) / 16) * thrust;
-  const ease = Math.min(1, dt * mod.grip * mod.stability * (q.law === 1 ? 0.58 : 1) * (b.h ? 0.6 : 1));
+  const grip=shiftLoad(o,b,dt,jointFrames.get(r))
+  const ease = Math.min(1, dt * grip * mod.grip * mod.stability * (q.law === 1 ? 0.58 : 1) * (b.h ? 0.6 : 1));
   b.vx += (max * (a.x || 0) - b.vx) * ease;
   b.vz += (-max * (a.y || 0) - b.vz) * ease;
   if (r.pose) {
@@ -334,7 +339,7 @@ export function drive(o, b, a, k, dt, speed) {
     [b.vx, b.vz] = [b.vx * c + b.vz * s, b.vz * c - b.vx * s];
   }
   const v = Math.hypot(b.vx, b.vz);
-  if (v > 0.6) r.heading = Math.atan2(b.vx, b.vz);
+  if (v > 0.6) r.heading = Math.atan2(b.vx, b.vz)+(r.yawKick||0);
   r.spin = (r.spin + dt * v * 2.4) % (Math.PI * 2);
   const air = b.h > 0;
   o.physics(b, dt);
@@ -383,10 +388,9 @@ export function drive(o, b, a, k, dt, speed) {
         const plow = tips.find((a) => dist(a, z) < 1.35)?.i ?? r.kit.indexOf(2);
         if (plow >= 0) wear(o, b, plow, 15);
       }
-    for (const u of Object.values(q.crew))
+    if(!q.edition)for (const u of Object.values(q.crew))
       if (
         u !== b &&
-        (!q.edition || u.ride) &&
         !u.ghost &&
         u.rig &&
         Math.abs(b.h - u.h) < 1.5 &&
@@ -420,8 +424,16 @@ export function drive(o, b, a, k, dt, speed) {
 const jointFrames = new WeakMap();
 export function world(b, i) {
   const row = jointFrames.get(b.rig)?.[i];
-  const [x, z, h, a] = row ? [row.x, row.z, row.h, row.a] : b.rig.pose[i],
-    yaw = b.rig.heading;
+  let [x,z,h,a]=row?[row.x,row.z,row.h,row.a]:b.rig.pose[i]
+  const yaw=b.rig.heading
+  if(b.rig.tilt){
+    const [roll,pitch,c]=b.rig.tilt
+    const u=Math.cos(roll),v=Math.sin(roll),w=Math.cos(pitch),j=Math.sin(pitch)
+    const y=x*v+h*u
+    x=x*u-h*v
+    h=y*w-z*j-100*c
+    z=y*j+z*w
+  }
   return {
     x: b.x + (x * Math.cos(yaw) + z * Math.sin(yaw)) / 100,
     z: b.z + (z * Math.cos(yaw) - x * Math.sin(yaw)) / 100,
@@ -536,7 +548,7 @@ export function machinery(o, b, dt) {
       )
     : [];
   for (let i = 0; i < r.kit.length; i++) {
-    if (!(r.mask & (1 << i))) continue;
+    if (!energized(r.mask,i)) continue;
     const k = r.kit[i];
     if (k === 16) lift += 38;
     if (k === 22) lift += 14;

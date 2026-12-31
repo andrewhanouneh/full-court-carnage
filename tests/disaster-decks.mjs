@@ -3,7 +3,7 @@ import { walkDeck, decks } from '../src/disasterDeck.js';
 import { Simulation } from '../src/disasterSim.js';
 import { machinePlans } from '../src/rigLinks.js';
 import { body } from '../src/disasterSpace.js';
-import { wear } from '../src/scrap.js';
+import { wear, world } from '../src/scrap.js';
 
 const near = (v, k) => assert.ok(Math.abs(v - k) < 1e-6, v + ' should equal ' + k);
 const roof = (id = 0, yaw = 0) => ({
@@ -99,14 +99,20 @@ for (const mode of [293, 294]) {
   assert.equal(b.deck?.owner, 0);
   assert.equal(c.deck, undefined, 'non-gravity player');
   assert.equal(b.deck.id, 1);
-  near(b.h, a.h + 1.29);
-  const dx = b.x - a.x;
+  // The carrier now leans and settles on its springs. Check the moving
+  // deck in its own frame, including the 27cm platform.
+  assert(Math.abs(b.h-a.h-1.29)<.02)
+  near(b.h,world(a,0).h+.27)
+  const localX=b.deck.lx, localZ=b.deck.lz
   for (let i = 0; i < 10; i++) {
     s.input(0, { x: 0.9, y: 0 });
     s.step(0.025);
   }
   assert.ok(a.x > 0.15);
-  near(b.x - a.x, dx);
+  const at=world(a,0)
+  near(b.x-at.x,Math.cos(at.angle)*localX+Math.sin(at.angle)*localZ)
+  near(b.z-at.z,Math.cos(at.angle)*localZ-Math.sin(at.angle)*localX)
+  near(b.h,at.h+.27)
   s.input(1, { buttons: 8 });
   s.step(0.025);
   assert.ok(!b.deck && b.v >= 8.5 && b.vx > 0);
