@@ -1,0 +1,2397 @@
+{
+  "schemaVersion": 1,
+  "gameTitle": "Full Court Carnage",
+  "studio": "Whymania Productions",
+  "generatedAt": "2026-12-30T02:12:10.876Z",
+  "court": {
+    "width": 16,
+    "length": 30,
+    "walkableX": 11,
+    "walkableZ": 18,
+    "rimY": 3.05,
+    "rimRadius": 0.32,
+    "playerHoopZ": -13.2,
+    "clownHoopZ": 13.2,
+    "gravity": 9.81,
+    "quarterSeconds": 90,
+    "quarters": 4,
+    "headshotMultiplier": 2.1
+  },
+  "demoRules": {
+    "arenas": [
+      "bigtop",
+      "canyon"
+    ],
+    "modes": [
+      "school",
+      "match",
+      "zombies",
+      "weekly"
+    ],
+    "eggs": [
+      "zayde"
+    ],
+    "maxPlayers": 4,
+    "weeklySpotlightPool": [
+      17,
+      65,
+      79,
+      80,
+      81,
+      97,
+      134,
+      157,
+      213,
+      254,
+      255,
+      291
+    ]
+  },
+  "weapons": [
+    {
+      "id": "pistol",
+      "name": "THE SIXTH MAN • PISTOL",
+      "sfx": "pistol",
+      "dmg": 31,
+      "rate": 6.5,
+      "mag": 14,
+      "spread": 0.008,
+      "reload": 1.05,
+      "kick": 0.028,
+      "auto": false,
+      "own": true,
+      "court": false,
+      "special": false,
+      "pellets": 1,
+      "pierce": false,
+      "proj": false,
+      "price": 0,
+      "color": "#ffd98a",
+      "hint": ""
+    },
+    {
+      "id": "smg",
+      "name": "FAST BREAK",
+      "sfx": "smg",
+      "dmg": 15,
+      "rate": 14,
+      "mag": 36,
+      "spread": 0.024,
+      "reload": 1.5,
+      "kick": 0.012,
+      "auto": true,
+      "own": true,
+      "court": false,
+      "special": false,
+      "pellets": 1,
+      "pierce": false,
+      "proj": false,
+      "price": 0,
+      "color": "#7dfcff",
+      "hint": ""
+    },
+    {
+      "id": "shotgun",
+      "name": "DOUBLE DRIBBLE",
+      "sfx": "shotgun",
+      "dmg": 13,
+      "rate": 2.6,
+      "mag": 2,
+      "spread": 0.062,
+      "reload": 1.25,
+      "kick": 0.09,
+      "auto": false,
+      "own": false,
+      "court": false,
+      "special": false,
+      "pellets": 11,
+      "pierce": false,
+      "proj": false,
+      "price": 120,
+      "color": "#ffb04a",
+      "hint": ""
+    },
+    {
+      "id": "rail",
+      "name": "FULL COURT PRESS",
+      "sfx": "rail",
+      "dmg": 170,
+      "rate": 1.15,
+      "mag": 5,
+      "spread": 0.0008,
+      "reload": 1.9,
+      "kick": 0.07,
+      "auto": false,
+      "own": false,
+      "court": false,
+      "special": false,
+      "pellets": 1,
+      "pierce": true,
+      "proj": false,
+      "price": 220,
+      "color": "#c07bff",
+      "hint": ""
+    },
+    {
+      "id": "launcher",
+      "name": "JUST DESSERTS",
+      "sfx": "launcher",
+      "dmg": 135,
+      "rate": 1.7,
+      "mag": 5,
+      "spread": 0.004,
+      "reload": 2,
+      "kick": 0.06,
+      "auto": false,
+      "own": false,
+      "court": false,
+      "special": false,
+      "pellets": 1,
+      "pierce": false,
+      "proj": true,
+      "price": 320,
+      "color": "#ff8fc8",
+      "hint": ""
+    },
+    {
+      "id": "blower",
+      "name": "FOUL WIND",
+      "sfx": "swish",
+      "dmg": 1.3,
+      "rate": 7,
+      "mag": 42,
+      "spread": 0.1,
+      "reload": 1.7,
+      "kick": 0.006,
+      "auto": true,
+      "own": false,
+      "court": false,
+      "special": false,
+      "pellets": 7,
+      "pierce": false,
+      "proj": false,
+      "price": 160,
+      "color": "#d8f2c0",
+      "hint": ""
+    },
+    {
+      "id": "stapler",
+      "name": "THE PAPERWORK",
+      "sfx": "smg",
+      "dmg": 14,
+      "rate": 4.6,
+      "mag": 24,
+      "spread": 0.016,
+      "reload": 1.6,
+      "kick": 0.022,
+      "auto": true,
+      "own": false,
+      "court": false,
+      "special": false,
+      "pellets": 3,
+      "pierce": false,
+      "proj": false,
+      "price": 260,
+      "color": "#9fb4d8",
+      "hint": ""
+    },
+    {
+      "id": "bazooka",
+      "name": "BANKRUPTCY",
+      "sfx": "launcher",
+      "dmg": 104,
+      "rate": 1.4,
+      "mag": 4,
+      "spread": 0,
+      "reload": 1.65,
+      "kick": 0.048,
+      "auto": false,
+      "own": false,
+      "court": true,
+      "special": false,
+      "pellets": 1,
+      "pierce": false,
+      "proj": false,
+      "price": 0,
+      "color": "#ff9326",
+      "hint": "Bank shots grow bigger"
+    },
+    {
+      "id": "netbow",
+      "name": "NOTHING BUT NET",
+      "sfx": "swish",
+      "dmg": 12,
+      "rate": 1.8,
+      "mag": 6,
+      "spread": 0,
+      "reload": 1.3,
+      "kick": 0.015,
+      "auto": false,
+      "own": false,
+      "court": true,
+      "special": false,
+      "pellets": 1,
+      "pierce": false,
+      "proj": false,
+      "price": 0,
+      "color": "#63faff",
+      "hint": "Bag a crowd, then switch to board"
+    },
+    {
+      "id": "board",
+      "name": "BOARD OF EDUCATION",
+      "sfx": "swish",
+      "dmg": 68,
+      "rate": 2.1,
+      "mag": 1,
+      "spread": 0,
+      "reload": 0,
+      "kick": 0.01,
+      "auto": false,
+      "own": false,
+      "court": true,
+      "special": false,
+      "pellets": 1,
+      "pierce": false,
+      "proj": false,
+      "price": 0,
+      "color": "#ff4264",
+      "hint": "Swat clowns and incoming pies"
+    },
+    {
+      "id": "bus",
+      "name": "TRAVELING VIOLATION",
+      "sfx": "honk",
+      "dmg": 0,
+      "rate": 2.8,
+      "mag": 1,
+      "spread": 0,
+      "reload": 5,
+      "kick": 0.012,
+      "auto": false,
+      "own": false,
+      "court": true,
+      "special": true,
+      "pellets": 1,
+      "pierce": false,
+      "proj": false,
+      "price": 0,
+      "color": "#ffbc17",
+      "hint": "Unpack a bus down the lane"
+    },
+    {
+      "id": "ankles",
+      "name": "GRANDMA'S ANKLES",
+      "sfx": "bounce",
+      "dmg": 0,
+      "rate": 2.8,
+      "mag": 1,
+      "spread": 0,
+      "reload": 3,
+      "kick": 0.012,
+      "auto": false,
+      "own": false,
+      "court": true,
+      "special": true,
+      "pellets": 1,
+      "pierce": false,
+      "proj": false,
+      "price": 0,
+      "color": "#fdb7ee",
+      "hint": "Cross over to floor nearby clowns"
+    },
+    {
+      "id": "chicken",
+      "name": "TECHNICAL FOWL",
+      "sfx": "squeak",
+      "dmg": 0,
+      "rate": 2.8,
+      "mag": 1,
+      "spread": 0,
+      "reload": 7,
+      "kick": 0.012,
+      "auto": false,
+      "own": false,
+      "court": true,
+      "special": true,
+      "pellets": 1,
+      "pierce": false,
+      "proj": false,
+      "price": 0,
+      "color": "#fff29a",
+      "hint": "Eject a crowd six metres ahead"
+    },
+    {
+      "id": "clock",
+      "name": "SHOT CLOCK",
+      "sfx": "bounce",
+      "dmg": 0,
+      "rate": 2.8,
+      "mag": 1,
+      "spread": 0,
+      "reload": 4,
+      "kick": 0.012,
+      "auto": false,
+      "own": false,
+      "court": true,
+      "special": true,
+      "pellets": 1,
+      "pierce": false,
+      "proj": false,
+      "price": 0,
+      "color": "#ff4848",
+      "hint": "Toss a three-second bomb"
+    },
+    {
+      "id": "inflatable",
+      "name": "THE SIXTH MAN",
+      "sfx": "boing",
+      "dmg": 0,
+      "rate": 2.8,
+      "mag": 1,
+      "spread": 0,
+      "reload": 8,
+      "kick": 0.012,
+      "auto": false,
+      "own": false,
+      "court": true,
+      "special": true,
+      "pellets": 1,
+      "pierce": false,
+      "proj": false,
+      "price": 0,
+      "color": "#50ffe9",
+      "hint": "Call an eight-second screen"
+    }
+  ],
+  "clowns": [
+    {
+      "id": "grunt",
+      "name": "Mallet Clown",
+      "hp": 62,
+      "speed": 3.3,
+      "dmg": 13,
+      "range": 1.7,
+      "tok": 8,
+      "h": 1.9,
+      "isBoss": false
+    },
+    {
+      "id": "wheelie",
+      "name": "Unicycle Clown",
+      "hp": 44,
+      "speed": 6.4,
+      "dmg": 15,
+      "range": 1.6,
+      "tok": 10,
+      "h": 2.3,
+      "isBoss": false
+    },
+    {
+      "id": "juggler",
+      "name": "Bomb Juggler",
+      "hp": 56,
+      "speed": 2.7,
+      "dmg": 14,
+      "range": 13,
+      "tok": 12,
+      "h": 1.9,
+      "isBoss": false
+    },
+    {
+      "id": "stilts",
+      "name": "Stilt Clown",
+      "hp": 105,
+      "speed": 2.9,
+      "dmg": 18,
+      "range": 2.3,
+      "tok": 16,
+      "h": 3.1,
+      "isBoss": false
+    },
+    {
+      "id": "mime",
+      "name": "Mime With A Wall",
+      "hp": 80,
+      "speed": 2.4,
+      "dmg": 16,
+      "range": 1.8,
+      "tok": 18,
+      "h": 1.9,
+      "isBoss": false
+    },
+    {
+      "id": "floaty",
+      "name": "Balloon Clown",
+      "hp": 36,
+      "speed": 2.6,
+      "dmg": 12,
+      "range": 11,
+      "tok": 14,
+      "h": 1.9,
+      "isBoss": false
+    },
+    {
+      "id": "brute",
+      "name": "Strongclown",
+      "hp": 330,
+      "speed": 2.5,
+      "dmg": 30,
+      "range": 2.6,
+      "tok": 40,
+      "h": 2.9,
+      "isBoss": false
+    },
+    {
+      "id": "walker",
+      "name": "Shambler",
+      "hp": 78,
+      "speed": 1.75,
+      "dmg": 20,
+      "range": 1.55,
+      "tok": 4,
+      "h": 1.9,
+      "isBoss": false
+    },
+    {
+      "id": "runner",
+      "name": "Sprinter",
+      "hp": 62,
+      "speed": 5.4,
+      "dmg": 16,
+      "range": 1.5,
+      "tok": 5,
+      "h": 1.9,
+      "isBoss": false
+    },
+    {
+      "id": "crawler",
+      "name": "Crawler",
+      "hp": 48,
+      "speed": 2.5,
+      "dmg": 14,
+      "range": 1.5,
+      "tok": 5,
+      "h": 0.9,
+      "isBoss": false
+    },
+    {
+      "id": "bloater",
+      "name": "Bloater",
+      "hp": 420,
+      "speed": 1.5,
+      "dmg": 34,
+      "range": 2.4,
+      "tok": 18,
+      "h": 2.7,
+      "isBoss": false
+    },
+    {
+      "id": "boss",
+      "name": "GRANDMASTER GIGGLES",
+      "hp": 3200,
+      "speed": 2.9,
+      "dmg": 34,
+      "range": 4.6,
+      "tok": 400,
+      "h": 5.4,
+      "isBoss": true
+    },
+    {
+      "id": "barrel",
+      "name": "Barrel Clown",
+      "hp": 70,
+      "speed": 2.8,
+      "dmg": 20,
+      "range": 8,
+      "tok": 18,
+      "h": 1.7,
+      "isBoss": false
+    },
+    {
+      "id": "coat",
+      "name": "One Normal Adult",
+      "hp": 95,
+      "speed": 2.5,
+      "dmg": 17,
+      "range": 2,
+      "tok": 12,
+      "h": 2.5,
+      "isBoss": false
+    },
+    {
+      "id": "half",
+      "name": "Half Of An Adult",
+      "hp": 24,
+      "speed": 4.8,
+      "dmg": 8,
+      "range": 1.3,
+      "tok": 6,
+      "h": 1.2,
+      "isBoss": false
+    }
+  ],
+  "arenas": [
+    {
+      "id": "bigtop",
+      "name": "The Big Flop",
+      "gravity": 1,
+      "music": "bigtop",
+      "blurb": "A sold-out circus tent. The crowd paid to see somebody get hurt, and they are not picky.",
+      "kind": "classic"
+    },
+    {
+      "id": "canyon",
+      "name": "Rim Rattler Mesa",
+      "gravity": 1,
+      "music": "canyon",
+      "blurb": "Sunset on the edge of the Grand Canyon. Out of bounds is one mile down.",
+      "kind": "classic"
+    },
+    {
+      "id": "pier",
+      "name": "Regret Pier",
+      "gravity": 1,
+      "music": "pier",
+      "blurb": "Neon, funnel cake and something with tentacles. All tickets are final.",
+      "kind": "classic"
+    },
+    {
+      "id": "moon",
+      "name": "Crater Court",
+      "gravity": 0.38,
+      "music": "moon",
+      "blurb": "One sixth gravity, zero referees. Someone left the lawnmower running.",
+      "kind": "classic"
+    },
+    {
+      "id": "market",
+      "name": "Discount Doom",
+      "gravity": 1,
+      "music": "pier",
+      "blurb": "A 24-hour supermarket at 3am. Everything must go, starting with you.",
+      "kind": "classic"
+    },
+    {
+      "id": "mad0",
+      "name": "Airball Airlines",
+      "gravity": 1,
+      "music": "moon",
+      "blurb": "Turbulence • Keep away from the cargo door",
+      "accent": "#77d5ff",
+      "bg": "#234365",
+      "kind": "tour"
+    },
+    {
+      "id": "mad1",
+      "name": "The Toilet Bowl",
+      "gravity": 1,
+      "music": "pier",
+      "blurb": "Flush • Jump out of the whirlpool",
+      "accent": "#36ffcf",
+      "bg": "#177b9a",
+      "kind": "tour"
+    },
+    {
+      "id": "mad2",
+      "name": "Grandma’s House",
+      "gravity": 1,
+      "music": "bigtop",
+      "blurb": "Slipper sweep • Duck out of the middle lane",
+      "accent": "#ffc29b",
+      "bg": "#914254",
+      "kind": "tour"
+    },
+    {
+      "id": "mad3",
+      "name": "Jurassic Jam",
+      "gravity": 1,
+      "music": "canyon",
+      "blurb": "Stampede • Watch the raptor crossing",
+      "accent": "#b1ef69",
+      "bg": "#205533",
+      "kind": "tour"
+    },
+    {
+      "id": "mad4",
+      "name": "The Cheese Factory",
+      "gravity": 1,
+      "music": "market",
+      "blurb": "Conveyors • Dodge the rolling cheese",
+      "accent": "#ffcd22",
+      "bg": "#bf4b24",
+      "kind": "tour"
+    },
+    {
+      "id": "mad5",
+      "name": "Highway to Hoops",
+      "gravity": 1,
+      "music": "moon",
+      "blurb": "Keep moving • Clear the truck lane",
+      "accent": "#fbd352",
+      "bg": "#314466",
+      "kind": "tour"
+    },
+    {
+      "id": "mad6",
+      "name": "Bermuda Triangle",
+      "gravity": 1,
+      "music": "pier",
+      "blurb": "Riptide • Avoid the shark and portal",
+      "accent": "#49ffe5",
+      "bg": "#173b8e",
+      "kind": "tour"
+    },
+    {
+      "id": "mad7",
+      "name": "Mount Dunkmore",
+      "gravity": 1,
+      "music": "bigtop",
+      "blurb": "Eruption • Stay on the cool court",
+      "accent": "#ff722d",
+      "bg": "#6b1321",
+      "kind": "tour"
+    },
+    {
+      "id": "mad8",
+      "name": "The Food Court",
+      "gravity": 1,
+      "music": "canyon",
+      "blurb": "Runaway carts • Watch the crosswalk",
+      "accent": "#fbaacf",
+      "bg": "#583270",
+      "kind": "tour"
+    },
+    {
+      "id": "mad9",
+      "name": "Zero Gravity Gym",
+      "gravity": 0.48,
+      "music": "market",
+      "blurb": "Gravity reversals • Steer in midair",
+      "accent": "#64f5ff",
+      "bg": "#17235f",
+      "kind": "tour"
+    },
+    {
+      "id": "mad10",
+      "name": "The Giant Bathroom",
+      "gravity": 1,
+      "music": "moon",
+      "blurb": "Soap slide • Dodge the duck convoy",
+      "accent": "#ffe251",
+      "bg": "#249eaf",
+      "kind": "tour"
+    },
+    {
+      "id": "mad11",
+      "name": "Hell’s Halftime Show",
+      "gravity": 1,
+      "music": "pier",
+      "blurb": "Fire jets • Move off the warning circles",
+      "accent": "#ff3636",
+      "bg": "#650c37",
+      "kind": "tour"
+    }
+  ],
+  "campaigns": [
+    {
+      "id": "net",
+      "name": "Nothing But Net",
+      "steps": 9
+    },
+    {
+      "id": "clown",
+      "name": "Clown Control",
+      "steps": 10
+    },
+    {
+      "id": "dead",
+      "name": "Overtime of the Dead",
+      "steps": 10
+    },
+    {
+      "id": "rim",
+      "name": "Above The Rim",
+      "steps": 9
+    },
+    {
+      "id": "arsenal",
+      "name": "Arsenal Of Nonsense",
+      "steps": 10
+    },
+    {
+      "id": "friends",
+      "name": "Friends Like These",
+      "steps": 9
+    },
+    {
+      "id": "weird",
+      "name": "Absolutely Not Normal",
+      "steps": 10
+    },
+    {
+      "id": "boss",
+      "name": "Grandmaster's Downfall",
+      "steps": 9
+    }
+  ],
+  "platinumTrophy": {
+    "id": "platinum_legend",
+    "name": "Full Court Legend",
+    "requirement": "Unlock all 65 trophies."
+  },
+  "trophies": [
+    {
+      "id": "nose1",
+      "name": "Nose Collector",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "kills",
+      "goal": 25,
+      "note": "They are detachable."
+    },
+    {
+      "id": "nose2",
+      "name": "Red Nose Dealer",
+      "tier": "Brass",
+      "psGrade": "Silver",
+      "xboxG": 15,
+      "stat": "kills",
+      "goal": 250,
+      "note": "Wholesale only."
+    },
+    {
+      "id": "nose3",
+      "name": "Honk No More",
+      "tier": "Gold",
+      "psGrade": "Gold",
+      "xboxG": 15,
+      "stat": "kills",
+      "goal": 2000,
+      "note": "The silence is lovely."
+    },
+    {
+      "id": "nose4",
+      "name": "Last Laugh",
+      "tier": "Absurd",
+      "psGrade": "Gold",
+      "xboxG": 25,
+      "stat": "kills",
+      "goal": 10000,
+      "note": "It was yours."
+    },
+    {
+      "id": "head1",
+      "name": "Eye Contact",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "head",
+      "goal": 10,
+      "note": "Brief."
+    },
+    {
+      "id": "head2",
+      "name": "Hat Remover",
+      "tier": "Brass",
+      "psGrade": "Silver",
+      "xboxG": 15,
+      "stat": "head",
+      "goal": 150,
+      "note": "Heads not included."
+    },
+    {
+      "id": "head3",
+      "name": "Phrenologist",
+      "tier": "Gold",
+      "psGrade": "Gold",
+      "xboxG": 15,
+      "stat": "head",
+      "goal": 1000,
+      "note": "You know every bump."
+    },
+    {
+      "id": "types",
+      "name": "Bird Watcher",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "kinds",
+      "goal": 6,
+      "note": "But clowns."
+    },
+    {
+      "id": "tidy",
+      "name": "Spring Clean",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "bKills",
+      "goal": 50,
+      "note": "All in one go."
+    },
+    {
+      "id": "tidy2",
+      "name": "Deep Clean",
+      "tier": "Gold",
+      "psGrade": "Silver",
+      "xboxG": 20,
+      "stat": "bKills",
+      "goal": 120,
+      "note": "Even behind the bleachers."
+    },
+    {
+      "id": "nerve",
+      "name": "Steady Hands",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "bHead",
+      "goal": 15,
+      "note": "Coffee was involved."
+    },
+    {
+      "id": "net1",
+      "name": "String Music",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "makes",
+      "goal": 10,
+      "note": "First chair."
+    },
+    {
+      "id": "net2",
+      "name": "Bucket List",
+      "tier": "Brass",
+      "psGrade": "Silver",
+      "xboxG": 15,
+      "stat": "makes",
+      "goal": 200,
+      "note": "All ticked."
+    },
+    {
+      "id": "net3",
+      "name": "Net Profit",
+      "tier": "Gold",
+      "psGrade": "Gold",
+      "xboxG": 15,
+      "stat": "makes",
+      "goal": 1500,
+      "note": "File accordingly."
+    },
+    {
+      "id": "three1",
+      "name": "Arc Enemy",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "threes",
+      "goal": 10,
+      "note": "The arc started it."
+    },
+    {
+      "id": "three2",
+      "name": "Third Degree",
+      "tier": "Brass",
+      "psGrade": "Silver",
+      "xboxG": 15,
+      "stat": "threes",
+      "goal": 150,
+      "note": "You have questions. It goes in."
+    },
+    {
+      "id": "three3",
+      "name": "Three Wise Balls",
+      "tier": "Gold",
+      "psGrade": "Gold",
+      "xboxG": 20,
+      "stat": "threes",
+      "goal": 700,
+      "note": "Bearing buckets."
+    },
+    {
+      "id": "perf1",
+      "name": "Good Timing",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "perfect",
+      "goal": 5,
+      "note": "For once."
+    },
+    {
+      "id": "perf2",
+      "name": "Swiss Wrist",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "perfect",
+      "goal": 100,
+      "note": "Accurate to the second."
+    },
+    {
+      "id": "perf3",
+      "name": "Metronome",
+      "tier": "Gold",
+      "psGrade": "Gold",
+      "xboxG": 20,
+      "stat": "perfect",
+      "goal": 600,
+      "note": "Tick. Swish. Tick."
+    },
+    {
+      "id": "perfg",
+      "name": "Ten Out Of Ten",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "bPerfect",
+      "goal": 10,
+      "note": "The other judge is asleep."
+    },
+    {
+      "id": "dunk1",
+      "name": "Gravity Optional",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "dunks",
+      "goal": 5,
+      "note": "Terms apply on landing."
+    },
+    {
+      "id": "dunk2",
+      "name": "Rim Service",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "dunks",
+      "goal": 75,
+      "note": "With breakfast."
+    },
+    {
+      "id": "dunk3",
+      "name": "Demolition Permit",
+      "tier": "Gold",
+      "psGrade": "Gold",
+      "xboxG": 20,
+      "stat": "dunks",
+      "goal": 500,
+      "note": "Laminated."
+    },
+    {
+      "id": "post1",
+      "name": "Wrong Place",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "dunkedOn",
+      "goal": 3,
+      "note": "Wrong time. Wrong shoes."
+    },
+    {
+      "id": "post2",
+      "name": "Human Ladder",
+      "tier": "Gold",
+      "psGrade": "Silver",
+      "xboxG": 20,
+      "stat": "dunkedOn",
+      "goal": 60,
+      "note": "Clown ladder."
+    },
+    {
+      "id": "deep1",
+      "name": "Long Story",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "deep",
+      "goal": 10,
+      "note": "Goes in at the end."
+    },
+    {
+      "id": "deep2",
+      "name": "Satellite Office",
+      "tier": "Gold",
+      "psGrade": "Silver",
+      "xboxG": 20,
+      "stat": "deep",
+      "goal": 100,
+      "note": "Working remotely."
+    },
+    {
+      "id": "trick1",
+      "name": "On Purpose",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "trick",
+      "goal": 3,
+      "note": "That is the official line."
+    },
+    {
+      "id": "trick2",
+      "name": "Geometry Crime",
+      "tier": "Gold",
+      "psGrade": "Silver",
+      "xboxG": 20,
+      "stat": "trick",
+      "goal": 75,
+      "note": "Angles have been hurt."
+    },
+    {
+      "id": "win1",
+      "name": "Winner, Technically",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "wins",
+      "goal": 1,
+      "note": "It counts."
+    },
+    {
+      "id": "win2",
+      "name": "Bigger Shelf",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "wins",
+      "goal": 10,
+      "note": "Then a bigger wall."
+    },
+    {
+      "id": "win3",
+      "name": "Boring Champion",
+      "tier": "Gold",
+      "psGrade": "Silver",
+      "xboxG": 20,
+      "stat": "wins",
+      "goal": 50,
+      "note": "Yawn. Another one."
+    },
+    {
+      "id": "pts",
+      "name": "Box Score Bully",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "bPoints",
+      "goal": 60,
+      "note": "Leave some for the others."
+    },
+    {
+      "id": "full",
+      "name": "Clocked In",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "quarters",
+      "goal": 10,
+      "note": "And stayed."
+    },
+    {
+      "id": "boss1",
+      "name": "Giggle Fit",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "giggles",
+      "goal": 1,
+      "note": "He is not laughing now."
+    },
+    {
+      "id": "boss2",
+      "name": "Repeat Offender",
+      "tier": "Gold",
+      "psGrade": "Silver",
+      "xboxG": 20,
+      "stat": "giggles",
+      "goal": 10,
+      "note": "He asked for your autograph."
+    },
+    {
+      "id": "guns",
+      "name": "Full Cupboard",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "guns",
+      "goal": 5,
+      "note": "It no longer closes."
+    },
+    {
+      "id": "pie",
+      "name": "Just Desserts",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "g_launcher",
+      "goal": 50,
+      "note": "No fork required."
+    },
+    {
+      "id": "bench",
+      "name": "Off The Bench",
+      "tier": "Brass",
+      "psGrade": "Silver",
+      "xboxG": 15,
+      "stat": "g_pistol",
+      "goal": 200,
+      "note": "The starter pistol starts."
+    },
+    {
+      "id": "rail",
+      "name": "Shish Kebab",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "g_rail",
+      "goal": 75,
+      "note": "Hold the onions."
+    },
+    {
+      "id": "dead1",
+      "name": "Light Sleeper",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "undead",
+      "goal": 25,
+      "note": "Them, not you."
+    },
+    {
+      "id": "dead2",
+      "name": "Gravedigger, Reversed",
+      "tier": "Gold",
+      "psGrade": "Gold",
+      "xboxG": 15,
+      "stat": "undead",
+      "goal": 1200,
+      "note": "Back in. All of you."
+    },
+    {
+      "id": "rnd1",
+      "name": "Past Bedtime",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "bestRound",
+      "goal": 5,
+      "note": "One more round."
+    },
+    {
+      "id": "rnd2",
+      "name": "Night Owl",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "bestRound",
+      "goal": 10,
+      "note": "Hoot."
+    },
+    {
+      "id": "rnd3",
+      "name": "What Is Sleep",
+      "tier": "Absurd",
+      "psGrade": "Gold",
+      "xboxG": 25,
+      "stat": "bestRound",
+      "goal": 20,
+      "note": "Please drink water."
+    },
+    {
+      "id": "zboss",
+      "name": "Dead Again",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "undeadBoss",
+      "goal": 3,
+      "note": "Third time lucky."
+    },
+    {
+      "id": "perk",
+      "name": "Sampler Platter",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "perkKinds",
+      "goal": 3,
+      "note": "Pickle first."
+    },
+    {
+      "id": "egg1",
+      "name": "Did Anyone Else See That",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "eggs",
+      "goal": 1,
+      "note": "No. Just you."
+    },
+    {
+      "id": "egg2",
+      "name": "Expert Witness",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "eggs",
+      "goal": 6,
+      "note": "The court is adjourned."
+    },
+    {
+      "id": "egg3",
+      "name": "Seen It All",
+      "tier": "Absurd",
+      "psGrade": "Gold",
+      "xboxG": 25,
+      "stat": "eggs",
+      "goal": 12,
+      "note": "Every last absurdity."
+    },
+    {
+      "id": "sec",
+      "name": "Snoop",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "secrets",
+      "goal": 1,
+      "note": "It was behind the thing."
+    },
+    {
+      "id": "strk",
+      "name": "Help Is A Goose",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "streaks",
+      "goal": 5,
+      "note": "And the goose is help."
+    },
+    {
+      "id": "strk2",
+      "name": "Air Goose One",
+      "tier": "Gold",
+      "psGrade": "Silver",
+      "xboxG": 20,
+      "stat": "streaks",
+      "goal": 100,
+      "note": "Diplomatic plumage."
+    },
+    {
+      "id": "tok",
+      "name": "Piggy Bank",
+      "tier": "Brass",
+      "psGrade": "Silver",
+      "xboxG": 15,
+      "stat": "tokens",
+      "goal": 5000,
+      "note": "The pig is fine."
+    },
+    {
+      "id": "onl",
+      "name": "Good Sport",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "online",
+      "goal": 1,
+      "note": "You said \"good game\". Probably."
+    },
+    {
+      "id": "pvp",
+      "name": "No Longer Friends",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "pvp",
+      "goal": 25,
+      "note": "Dinner will be awkward."
+    },
+    {
+      "id": "rev",
+      "name": "Best Pal",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "revives",
+      "goal": 15,
+      "note": "You carry snacks and people."
+    },
+    {
+      "id": "shop",
+      "name": "Retail Therapy",
+      "tier": "Tin",
+      "psGrade": "Bronze",
+      "xboxG": 10,
+      "stat": "bought",
+      "goal": 5,
+      "note": "You did not need the hat."
+    },
+    {
+      "id": "shop2",
+      "name": "Wardrobe Department",
+      "tier": "Gold",
+      "psGrade": "Silver",
+      "xboxG": 20,
+      "stat": "bought",
+      "goal": 40,
+      "note": "You needed the hat."
+    },
+    {
+      "id": "chal",
+      "name": "To Do List",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "chal",
+      "goal": 15,
+      "note": "Done list."
+    },
+    {
+      "id": "chal2",
+      "name": "Overachiever",
+      "tier": "Gold",
+      "psGrade": "Silver",
+      "xboxG": 20,
+      "stat": "chal",
+      "goal": 100,
+      "note": "Your teacher cried."
+    },
+    {
+      "id": "lvl",
+      "name": "Quarter Century",
+      "tier": "Brass",
+      "psGrade": "Bronze",
+      "xboxG": 15,
+      "stat": "level",
+      "goal": 25,
+      "note": "And only one bad knee."
+    },
+    {
+      "id": "lvl2",
+      "name": "Triple Digits",
+      "tier": "Absurd",
+      "psGrade": "Gold",
+      "xboxG": 25,
+      "stat": "level",
+      "goal": 100,
+      "note": "Now do it again."
+    },
+    {
+      "id": "pres",
+      "name": "Back To School",
+      "tier": "Absurd",
+      "psGrade": "Gold",
+      "xboxG": 25,
+      "stat": "prestige",
+      "goal": 1,
+      "note": "Same desk."
+    }
+  ],
+  "xboxTotalG": 1000,
+  "cosmetics": [
+    {
+      "id": "ball_house",
+      "slot": "ball",
+      "name": "House Ball",
+      "price": 0
+    },
+    {
+      "id": "ball_melon",
+      "slot": "ball",
+      "name": "Watermelon",
+      "price": 250
+    },
+    {
+      "id": "ball_disco",
+      "slot": "ball",
+      "name": "Disco Inferno",
+      "price": 600
+    },
+    {
+      "id": "ball_eye",
+      "slot": "ball",
+      "name": "The Watcher",
+      "price": 450
+    },
+    {
+      "id": "ball_cheese",
+      "slot": "ball",
+      "name": "Aged Gouda",
+      "price": 300
+    },
+    {
+      "id": "ball_moon",
+      "slot": "ball",
+      "name": "Pocket Moon",
+      "price": 500
+    },
+    {
+      "id": "ball_donut",
+      "slot": "ball",
+      "name": "Glazed Regret",
+      "price": 350
+    },
+    {
+      "id": "ball_galaxy",
+      "slot": "ball",
+      "name": "Small Universe",
+      "price": 900
+    },
+    {
+      "id": "ball_checker",
+      "slot": "ball",
+      "name": "Checkered Past",
+      "price": 400
+    },
+    {
+      "id": "ball_lava",
+      "slot": "ball",
+      "name": "Hot Potato",
+      "price": 750
+    },
+    {
+      "id": "ball_cow",
+      "slot": "ball",
+      "name": "Moo Ball",
+      "price": 300
+    },
+    {
+      "id": "ball_gold",
+      "slot": "ball",
+      "name": "Solid Gold-ish",
+      "price": 1500
+    },
+    {
+      "id": "ball_net",
+      "slot": "ball",
+      "name": "Honour Roll",
+      "price": null
+    },
+    {
+      "id": "ball_brain",
+      "slot": "ball",
+      "name": "Loose Brain",
+      "price": null
+    },
+    {
+      "id": "ball_bee",
+      "slot": "ball",
+      "name": "Buzzer Beater",
+      "price": null
+    },
+    {
+      "id": "gun_stock",
+      "slot": "gun",
+      "name": "Factory Smudge",
+      "price": 0
+    },
+    {
+      "id": "gun_ketchup",
+      "slot": "gun",
+      "name": "Condiment",
+      "price": 300
+    },
+    {
+      "id": "gun_mint",
+      "slot": "gun",
+      "name": "Dentist Approved",
+      "price": 300
+    },
+    {
+      "id": "gun_bubble",
+      "slot": "gun",
+      "name": "Bubblegum",
+      "price": 400
+    },
+    {
+      "id": "gun_camo",
+      "slot": "gun",
+      "name": "Clown Camo",
+      "price": 500
+    },
+    {
+      "id": "gun_chrome",
+      "slot": "gun",
+      "name": "Hall Of Mirrors",
+      "price": 800
+    },
+    {
+      "id": "gun_toxic",
+      "slot": "gun",
+      "name": "Mystery Slurry",
+      "price": 600
+    },
+    {
+      "id": "gun_void",
+      "slot": "gun",
+      "name": "Lights Out",
+      "price": 700
+    },
+    {
+      "id": "gun_denim",
+      "slot": "gun",
+      "name": "Double Denim",
+      "price": 450
+    },
+    {
+      "id": "gun_sunset",
+      "slot": "gun",
+      "name": "Sunset Clause",
+      "price": 650
+    },
+    {
+      "id": "gun_gold",
+      "slot": "gun",
+      "name": "Trophy Case",
+      "price": 1800
+    },
+    {
+      "id": "gun_warp",
+      "slot": "gun",
+      "name": "Confiscated",
+      "price": null
+    },
+    {
+      "id": "gun_arsenal",
+      "slot": "gun",
+      "name": "Master Of Nonsense",
+      "price": null
+    },
+    {
+      "id": "gun_rust",
+      "slot": "gun",
+      "name": "Barn Find",
+      "price": null
+    },
+    {
+      "id": "glove_plain",
+      "slot": "glove",
+      "name": "Loaners",
+      "price": 0
+    },
+    {
+      "id": "glove_oven",
+      "slot": "glove",
+      "name": "Oven Mitts",
+      "price": 200
+    },
+    {
+      "id": "glove_surgeon",
+      "slot": "glove",
+      "name": "Unlicensed Surgeon",
+      "price": 250
+    },
+    {
+      "id": "glove_rubber",
+      "slot": "glove",
+      "name": "Dish Duty",
+      "price": 200
+    },
+    {
+      "id": "glove_mime",
+      "slot": "glove",
+      "name": "Mime Wardrobe",
+      "price": 350
+    },
+    {
+      "id": "glove_frog",
+      "slot": "glove",
+      "name": "Frog Hands",
+      "price": 400
+    },
+    {
+      "id": "glove_velvet",
+      "slot": "glove",
+      "name": "Velvet Threat",
+      "price": 500
+    },
+    {
+      "id": "glove_bone",
+      "slot": "glove",
+      "name": "Hand Bones",
+      "price": 600
+    },
+    {
+      "id": "glove_flame",
+      "slot": "glove",
+      "name": "Warm Welcome",
+      "price": 550
+    },
+    {
+      "id": "glove_silver",
+      "slot": "glove",
+      "name": "Butler Issue",
+      "price": 900
+    },
+    {
+      "id": "glove_rim",
+      "slot": "glove",
+      "name": "Rim Grabbers",
+      "price": null
+    },
+    {
+      "id": "glove_rot",
+      "slot": "glove",
+      "name": "Second-hand Hands",
+      "price": null
+    },
+    {
+      "id": "tracer_stock",
+      "slot": "tracer",
+      "name": "Standard Issue",
+      "price": 0
+    },
+    {
+      "id": "tracer_mint",
+      "slot": "tracer",
+      "name": "Fresh Breath",
+      "price": 200
+    },
+    {
+      "id": "tracer_rose",
+      "slot": "tracer",
+      "name": "Love Letters",
+      "price": 250
+    },
+    {
+      "id": "tracer_lime",
+      "slot": "tracer",
+      "name": "Citrus Warning",
+      "price": 250
+    },
+    {
+      "id": "tracer_ice",
+      "slot": "tracer",
+      "name": "Cold Shoulder",
+      "price": 300
+    },
+    {
+      "id": "tracer_violet",
+      "slot": "tracer",
+      "name": "Bruise Preview",
+      "price": 300
+    },
+    {
+      "id": "tracer_gold",
+      "slot": "tracer",
+      "name": "Expensive Miss",
+      "price": 600
+    },
+    {
+      "id": "tracer_party",
+      "slot": "tracer",
+      "name": "Colour Commentary",
+      "price": 900
+    },
+    {
+      "id": "tracer_police",
+      "slot": "tracer",
+      "name": "Fun Police",
+      "price": 750
+    },
+    {
+      "id": "tracer_ember",
+      "slot": "tracer",
+      "name": "Boss Heat",
+      "price": null
+    },
+    {
+      "id": "tracer_ghost",
+      "slot": "tracer",
+      "name": "Pale Imitation",
+      "price": null
+    },
+    {
+      "id": "kill_none",
+      "slot": "kill",
+      "name": "Classic Exit",
+      "price": 0
+    },
+    {
+      "id": "kill_feather",
+      "slot": "kill",
+      "name": "Pillow Fight",
+      "price": 300
+    },
+    {
+      "id": "kill_coin",
+      "slot": "kill",
+      "name": "Loose Change",
+      "price": 450
+    },
+    {
+      "id": "kill_bubble",
+      "slot": "kill",
+      "name": "Bath Time",
+      "price": 350
+    },
+    {
+      "id": "kill_spark",
+      "slot": "kill",
+      "name": "Faulty Wiring",
+      "price": 400
+    },
+    {
+      "id": "kill_petal",
+      "slot": "kill",
+      "name": "Tasteful Service",
+      "price": 500
+    },
+    {
+      "id": "kill_inferno",
+      "slot": "kill",
+      "name": "Birthday Candle",
+      "price": 700
+    },
+    {
+      "id": "kill_void",
+      "slot": "kill",
+      "name": "Closed For Good",
+      "price": 850
+    },
+    {
+      "id": "kill_popcorn",
+      "slot": "kill",
+      "name": "Intermission",
+      "price": 400
+    },
+    {
+      "id": "kill_confetti",
+      "slot": "kill",
+      "name": "Employee Of The Month",
+      "price": null
+    },
+    {
+      "id": "kill_money",
+      "slot": "kill",
+      "name": "Tax Refund",
+      "price": null
+    },
+    {
+      "id": "outfit_rookie",
+      "slot": "outfit",
+      "name": "Rookie Kit",
+      "price": 0
+    },
+    {
+      "id": "outfit_home",
+      "slot": "outfit",
+      "name": "Home Sweet Home",
+      "price": 300
+    },
+    {
+      "id": "outfit_night",
+      "slot": "outfit",
+      "name": "Night Shift",
+      "price": 350
+    },
+    {
+      "id": "outfit_ref",
+      "slot": "outfit",
+      "name": "Fired Referee",
+      "price": 500
+    },
+    {
+      "id": "outfit_tux",
+      "slot": "outfit",
+      "name": "Formal Foul",
+      "price": 900
+    },
+    {
+      "id": "outfit_bee",
+      "slot": "outfit",
+      "name": "Mascot Emergency",
+      "price": 650
+    },
+    {
+      "id": "outfit_chef",
+      "slot": "outfit",
+      "name": "Kitchen Nightmare",
+      "price": 550
+    },
+    {
+      "id": "outfit_robe",
+      "slot": "outfit",
+      "name": "Bathrobe Champion",
+      "price": 700
+    },
+    {
+      "id": "outfit_bones",
+      "slot": "outfit",
+      "name": "X-Ray Special",
+      "price": 800
+    },
+    {
+      "id": "outfit_hero",
+      "slot": "outfit",
+      "name": "Discount Hero",
+      "price": 1000
+    },
+    {
+      "id": "outfit_hawaii",
+      "slot": "outfit",
+      "name": "Mandatory Vacation",
+      "price": 450
+    },
+    {
+      "id": "outfit_moon",
+      "slot": "outfit",
+      "name": "Lost Luggage",
+      "price": 1200
+    },
+    {
+      "id": "outfit_ring",
+      "slot": "outfit",
+      "name": "Ringmaster",
+      "price": null
+    },
+    {
+      "id": "outfit_undead",
+      "slot": "outfit",
+      "name": "Slightly Bitten",
+      "price": null
+    },
+    {
+      "id": "outfit_team",
+      "slot": "outfit",
+      "name": "Group Project",
+      "price": null
+    },
+    {
+      "id": "outfit_season",
+      "slot": "outfit",
+      "name": "Opening Night",
+      "price": null
+    },
+    {
+      "id": "hat_none",
+      "slot": "hat",
+      "name": "Just Hair",
+      "price": 0
+    },
+    {
+      "id": "hat_band",
+      "slot": "hat",
+      "name": "Headband",
+      "price": 150
+    },
+    {
+      "id": "hat_cap",
+      "slot": "hat",
+      "name": "Backwards Cap",
+      "price": 250
+    },
+    {
+      "id": "hat_cone",
+      "slot": "hat",
+      "name": "Traffic Cone",
+      "price": 350
+    },
+    {
+      "id": "hat_chef",
+      "slot": "hat",
+      "name": "Tall Chef",
+      "price": 400
+    },
+    {
+      "id": "hat_prop",
+      "slot": "hat",
+      "name": "Propeller Beanie",
+      "price": 450
+    },
+    {
+      "id": "hat_viking",
+      "slot": "hat",
+      "name": "Office Viking",
+      "price": 600
+    },
+    {
+      "id": "hat_top",
+      "slot": "hat",
+      "name": "Top Hat",
+      "price": 500
+    },
+    {
+      "id": "hat_duck",
+      "slot": "hat",
+      "name": "Emotional Support Duck",
+      "price": 700
+    },
+    {
+      "id": "hat_cowboy",
+      "slot": "hat",
+      "name": "Eight Gallon Hat",
+      "price": 500
+    },
+    {
+      "id": "hat_toast",
+      "slot": "hat",
+      "name": "Toaster",
+      "price": 650
+    },
+    {
+      "id": "hat_shark",
+      "slot": "hat",
+      "name": "Fin",
+      "price": 550
+    },
+    {
+      "id": "hat_halo",
+      "slot": "hat",
+      "name": "Benefit Of The Doubt",
+      "price": 1000
+    },
+    {
+      "id": "hat_crown",
+      "slot": "hat",
+      "name": "King Of The Rim",
+      "price": null
+    },
+    {
+      "id": "hat_brain",
+      "slot": "hat",
+      "name": "Open Mind",
+      "price": null
+    },
+    {
+      "id": "hat_antenna",
+      "slot": "hat",
+      "name": "Bad Reception",
+      "price": null
+    },
+    {
+      "id": "title_walkon",
+      "slot": "title",
+      "name": "Walk-on",
+      "price": 0
+    },
+    {
+      "id": "title_sixth",
+      "slot": "title",
+      "name": "Sixth Person",
+      "price": 100
+    },
+    {
+      "id": "title_clownbane",
+      "slot": "title",
+      "name": "Honk Silencer",
+      "price": 200
+    },
+    {
+      "id": "title_buckets",
+      "slot": "title",
+      "name": "Bucket Inspector",
+      "price": 200
+    },
+    {
+      "id": "title_duckdad",
+      "slot": "title",
+      "name": "Legal Guardian Of Ducks",
+      "price": 350
+    },
+    {
+      "id": "title_tax",
+      "slot": "title",
+      "name": "Tax Deductible",
+      "price": 300
+    },
+    {
+      "id": "title_nana",
+      "slot": "title",
+      "name": "Told Nana About It",
+      "price": 250
+    },
+    {
+      "id": "title_unpaid",
+      "slot": "title",
+      "name": "Unpaid Intern",
+      "price": 150
+    },
+    {
+      "id": "title_hazard",
+      "slot": "title",
+      "name": "Insurance Hazard",
+      "price": 400
+    },
+    {
+      "id": "title_moonlaw",
+      "slot": "title",
+      "name": "Banned On The Moon",
+      "price": 500
+    },
+    {
+      "id": "title_sniper",
+      "slot": "title",
+      "name": "Net Worth",
+      "price": null
+    },
+    {
+      "id": "title_hunter",
+      "slot": "title",
+      "name": "Clown Control Officer",
+      "price": null
+    },
+    {
+      "id": "title_survivor",
+      "slot": "title",
+      "name": "Not Dead Yet",
+      "price": null
+    },
+    {
+      "id": "title_mvp",
+      "slot": "title",
+      "name": "Most Valuable Pal",
+      "price": null
+    },
+    {
+      "id": "title_weird",
+      "slot": "title",
+      "name": "Absolutely Not Normal",
+      "price": null
+    },
+    {
+      "id": "title_giggles",
+      "slot": "title",
+      "name": "Giggle Remover",
+      "price": null
+    },
+    {
+      "id": "title_rim",
+      "slot": "title",
+      "name": "Rim Reaper",
+      "price": null
+    },
+    {
+      "id": "title_arsenal",
+      "slot": "title",
+      "name": "Licensed For Pies",
+      "price": null
+    },
+    {
+      "id": "title_opening",
+      "slot": "title",
+      "name": "Was There",
+      "price": null
+    },
+    {
+      "id": "title_again",
+      "slot": "title",
+      "name": "Doing It Again",
+      "price": null
+    },
+    {
+      "id": "banner_plain",
+      "slot": "banner",
+      "name": "Plain Curtain",
+      "price": 0
+    },
+    {
+      "id": "banner_tent",
+      "slot": "banner",
+      "name": "Big Top",
+      "price": 200
+    },
+    {
+      "id": "banner_court",
+      "slot": "banner",
+      "name": "Hardwood",
+      "price": 250
+    },
+    {
+      "id": "banner_tile",
+      "slot": "banner",
+      "name": "Bathroom Floor",
+      "price": 250
+    },
+    {
+      "id": "banner_dots",
+      "slot": "banner",
+      "name": "Ruffle",
+      "price": 300
+    },
+    {
+      "id": "banner_night",
+      "slot": "banner",
+      "name": "Regret Pier",
+      "price": 400
+    },
+    {
+      "id": "banner_wave",
+      "slot": "banner",
+      "name": "Kraken Weather",
+      "price": 400
+    },
+    {
+      "id": "banner_caution",
+      "slot": "banner",
+      "name": "Wet Floor",
+      "price": 350
+    },
+    {
+      "id": "banner_canyon",
+      "slot": "banner",
+      "name": "Layer Cake Canyon",
+      "price": 450
+    },
+    {
+      "id": "banner_dead",
+      "slot": "banner",
+      "name": "Graveyard Shift",
+      "price": null
+    },
+    {
+      "id": "banner_boss",
+      "slot": "banner",
+      "name": "Giggles Was Here",
+      "price": null
+    },
+    {
+      "id": "banner_open",
+      "slot": "banner",
+      "name": "Opening Night",
+      "price": null
+    },
+    {
+      "id": "outfit_commissioner",
+      "slot": "outfit",
+      "name": "The Commissioner",
+      "price": null
+    },
+    {
+      "id": "hat_granny",
+      "slot": "hat",
+      "name": "Sunday Best",
+      "price": null
+    },
+    {
+      "id": "tracer_sirens",
+      "slot": "tracer",
+      "name": "Confetti Trail",
+      "price": null
+    },
+    {
+      "id": "gun_tour",
+      "slot": "gun",
+      "name": "Gold Season",
+      "price": null
+    },
+    {
+      "id": "outfit_vip_ring",
+      "slot": "outfit",
+      "name": "Velvet Ringmaster",
+      "price": null
+    },
+    {
+      "id": "outfit_vip_founder",
+      "slot": "outfit",
+      "name": "Studio Founder",
+      "price": null
+    },
+    {
+      "id": "hat_vip_top",
+      "slot": "hat",
+      "name": "Spotlight Top Hat",
+      "price": null
+    },
+    {
+      "id": "hat_vip_crown",
+      "slot": "hat",
+      "name": "Why Crown",
+      "price": null
+    },
+    {
+      "id": "ball_vip_velvet",
+      "slot": "ball",
+      "name": "Curtain Call",
+      "price": null
+    },
+    {
+      "id": "banner_vip_curtain",
+      "slot": "banner",
+      "name": "Opening Curtain",
+      "price": null
+    },
+    {
+      "id": "banner_vip_founder",
+      "slot": "banner",
+      "name": "Whymania Founders",
+      "price": null
+    },
+    {
+      "id": "gun_vip_chrome",
+      "slot": "gun",
+      "name": "Whymania Chrome",
+      "price": null
+    },
+    {
+      "id": "glove_vip_gold",
+      "slot": "glove",
+      "name": "Showtime Gloves",
+      "price": null
+    },
+    {
+      "id": "tracer_vip_prism",
+      "slot": "tracer",
+      "name": "Big Top Prism",
+      "price": null
+    },
+    {
+      "id": "kill_vip_fireworks",
+      "slot": "kill",
+      "name": "Grand Finale",
+      "price": null
+    },
+    {
+      "id": "title_vip_founder",
+      "slot": "title",
+      "name": "Day One Supporter",
+      "price": null
+    }
+  ],
+  "supporterPacks": [
+    {
+      "id": "pack_ringmaster",
+      "title": "Ringmaster Supporter Pack",
+      "price": "$4.99",
+      "priceCents": 499,
+      "steamDlcId": null,
+      "storeSku": "com.fullcourtcarnage.game.pack_ringmaster",
+      "summary": "Velvet ringmaster outfit, spotlight top hat, Curtain Call ball, and Opening Curtain banner.",
+      "items": [
+        "outfit_vip_ring",
+        "hat_vip_top",
+        "ball_vip_velvet",
+        "banner_vip_curtain"
+      ]
+    },
+    {
+      "id": "pack_whyworld",
+      "title": "WhyWorld Founder Bundle",
+      "price": "$9.99",
+      "priceCents": 999,
+      "steamDlcId": null,
+      "storeSku": "com.fullcourtcarnage.game.pack_whyworld",
+      "summary": "Whymania Chrome gun finish, Showtime Gloves, Big Top Prism tracers, and Grand Finale exit effect.",
+      "items": [
+        "gun_vip_chrome",
+        "glove_vip_gold",
+        "tracer_vip_prism",
+        "kill_vip_fireworks"
+      ]
+    },
+    {
+      "id": "pack_founders",
+      "title": "All-Access Founders Pack",
+      "price": "$12.99",
+      "priceCents": 1299,
+      "steamDlcId": null,
+      "storeSku": "com.fullcourtcarnage.game.pack_founders",
+      "summary": "Both supporter packs above plus Studio Founder outfit, Why Crown, Day One Supporter title, and Founders banner.",
+      "items": [
+        "outfit_vip_ring",
+        "hat_vip_top",
+        "ball_vip_velvet",
+        "banner_vip_curtain",
+        "gun_vip_chrome",
+        "glove_vip_gold",
+        "tracer_vip_prism",
+        "kill_vip_fireworks",
+        "outfit_vip_founder",
+        "hat_vip_crown",
+        "title_vip_founder",
+        "banner_vip_founder"
+      ]
+    }
+  ],
+  "eggs": [
+    {
+      "id": "zayde",
+      "title": "Centre Court Belongs to Morty",
+      "threshold": 150,
+      "blurb": "One 84 year old point guard. Ten killer clowns. One song.",
+      "duration": 38.2
+    },
+    {
+      "id": "santa",
+      "title": "The Off-Season",
+      "threshold": 350,
+      "blurb": "Santa. The Grand Canyon. No shirt. Nine hoops.",
+      "duration": 35.5
+    },
+    {
+      "id": "toasters",
+      "title": "Till Crumbs Do Us Part",
+      "threshold": 600,
+      "blurb": "A goose marries two toasters. The microwave has opinions.",
+      "duration": 20.5
+    },
+    {
+      "id": "penguins",
+      "title": "Los Pinguinos Submarinos",
+      "threshold": 900,
+      "blurb": "A mariachi band surfaces. Nobody asked for quiet.",
+      "duration": 22.5
+    },
+    {
+      "id": "bigfoot",
+      "title": "Occupation: Blurry",
+      "threshold": 1300,
+      "blurb": "Bigfoot does his taxes. His accountant is a pigeon.",
+      "duration": 20.5
+    },
+    {
+      "id": "rex",
+      "title": "Swan Lake, Seven Tonnes",
+      "threshold": 1800,
+      "blurb": "A T-Rex in a tutu. A chandelier with concerns.",
+      "duration": 21.5
+    },
+    {
+      "id": "cow",
+      "title": "The Graduate",
+      "threshold": 2400,
+      "blurb": "The aliens are giving one back.",
+      "duration": 22.5
+    },
+    {
+      "id": "grandmas",
+      "title": "The Sunnyvale Grand Prix",
+      "threshold": 3100,
+      "blurb": "Four grandmas. Four robot vacuums. One late entry.",
+      "duration": 21.5
+    },
+    {
+      "id": "llamas",
+      "title": "Motion to Llama",
+      "threshold": 4000,
+      "blurb": "The board has met. The board has voted.",
+      "duration": 21
+    },
+    {
+      "id": "moon",
+      "title": "The Upstairs Neighbour",
+      "threshold": 5000,
+      "blurb": "The Moon would like everyone to keep it down.",
+      "duration": 22
+    },
+    {
+      "id": "vikings",
+      "title": "Valhalla Wash",
+      "threshold": 6500,
+      "blurb": "A longship. A car wash. The Ragnarok package.",
+      "duration": 21.5
+    },
+    {
+      "id": "opera",
+      "title": "Franco Furter Sings",
+      "threshold": 8000,
+      "blurb": "A hot dog, an aria, a room full of ducks, and everybody you have met.",
+      "duration": 24
+    }
+  ]
+}

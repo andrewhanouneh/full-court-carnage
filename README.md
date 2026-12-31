@@ -90,7 +90,9 @@ Players connect straight to each other (WebRTC), which means people in the same 
 
 ### Career
 
-Campaigns, badges, daily and weekly challenges, and a free season track. All of them pay XP and Honks, which buy balls, gun finishes, outfits, hats, tracers and more in the shop. Everything in the shop is for looks only. Nothing costs real money.
+Campaigns, badges, daily and weekly challenges, and a free season track. All of them pay XP and Honks, which buy balls, gun finishes, outfits, hats, tracers and more in the shop. Everything in the shop is for looks only.
+
+The game is free, with every court, mode and weapon included. Optional named packs are planned from US$4.99 to US$12.99. They are looks only, with no random boxes and no paid currency. Buying is not switched on yet.
 
 ### Settings worth knowing
 

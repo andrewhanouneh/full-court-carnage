@@ -1,0 +1,67 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/GameManager.gd" id="1_gm"]
+[ext_resource type="PackedScene" path="res://scenes/BigTopArena.tscn" id="2_arena"]
+[ext_resource type="Script" path="res://scripts/PlayerController.gd" id="3_player"]
+[ext_resource type="Script" path="res://scripts/WeaponSystem.gd" id="4_weapons"]
+[ext_resource type="Script" path="res://scripts/Basketball.gd" id="5_ball"]
+[ext_resource type="Script" path="res://scripts/Hud.gd" id="6_hud"]
+[ext_resource type="Script" path="res://scripts/HapticsBridge.gd" id="7_haptics"]
+
+[sub_resource type="Environment" id="Environment_circus"]
+background_mode = 1
+background_color = Color(0.078, 0.039, 0.149, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.95, 0.88, 0.78, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 3
+tonemap_exposure = 1.0
+glow_enabled = true
+glow_intensity = 0.65
+glow_bloom = 0.15
+
+[sub_resource type="CapsuleShape3D" id="Capsule_player"]
+radius = 0.4
+height = 1.8
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_gm")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_circus")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 10, 22, 12)
+light_color = Color(1, 0.94, 0.84, 1)
+light_energy = 2.0
+shadow_enabled = true
+
+[node name="BigTopArena" parent="." instance=ExtResource("2_arena")]
+
+[node name="HapticsBridge" type="Node" parent="."]
+script = ExtResource("7_haptics")
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 6)
+script = ExtResource("3_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("Capsule_player")
+
+[node name="Camera3D" type="Camera3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+fov = 82.0
+current = true
+
+[node name="WeaponSystem" type="Node3D" parent="Player/Camera3D"]
+script = ExtResource("4_weapons")
+
+[node name="Basketball" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.0, 0)
+script = ExtResource("5_ball")
+
+[node name="ClownsRoot" type="Node3D" parent="."]
+
+[node name="Hud" type="CanvasLayer" parent="."]
+script = ExtResource("6_hud")

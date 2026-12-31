@@ -139,8 +139,32 @@ export class Hub {
   you(c) {
     const s = this.p.s; c.innerHTML = `<div class="you"><div><label for="pgName">Name other players see</label><div class="rw"><input id="pgName" maxlength="14" autocomplete="off" spellcheck="false" value="${esc(s.name)}"><button class="alt" id="pgRnd">Pick one for me</button></div></div><div><label>Skin</label><div class="rw sw">${SKINS.map((k, i) => `<button data-skin="${i}" style="--s:${k}" aria-label="Skin tone ${i + 1}" aria-pressed="${s.skin === i}"></button>`).join('')}</div></div><div><label>Jersey colour</label><div class="rw sw">${COLORS.map((k) => `<button data-col="${k}" style="--s:${k || '#3a2a5a'}" aria-label="${k ? 'Colour ' + k : 'Colour that comes with the outfit'}" aria-pressed="${s.c === k}">${k ? '' : 'Auto'}</button>`).join('')}</div></div></div>`;
   }
-  async packs(c) { c.innerHTML = '<p class="dim">Asking the store.</p>'; const L = await Billing.products(); if (!c.isConnected) return; c.innerHTML = `<div class="you"><p class="dim">Paid packs are looks only. Everything that changes how you play is free.</p><div class="its">${L.map((x) => `<button class="it" data-pack="${esc(x.id)}"><b>${esc(x.title)}</b><small>${esc(x.price)}</small></button>`).join('') || '<p>Nothing for sale right now.</p>'}</div><div class="rw"><button class="alt" id="pgRest">Restore purchases</button></div></div>`; }
-  async pay(id) { const r = await Billing.purchase(id); if (r.ok) for (const x of r.items || []) if (BY_ID[x]) this.p.paid.add(x); this.p.apply(); this.look(); }
+  async packs(c) {
+    c.innerHTML = '<p class="dim">Checking the store.</p>';
+    const L = await Billing.products();
+    if (!c.isConnected) return;
+    const cards = L.map((x) => {
+      const items = (x.items || []).filter((id) => BY_ID[id]);
+      const ownedAll = items.length > 0 && items.every((id) => this.p.owns(id));
+      const itemLinks = items.map((id) => `<button type="button" class="alt" style="min-height:36px;padding:4px 10px;font-size:15px" data-preview="${esc(id)}">${esc(BY_ID[id].name)}</button>`).join('');
+      const buyLabel = ownedAll ? 'Owned' : x.checkoutReady ? `Get for ${esc(x.price)}` : `${esc(x.price)} (Preview)`;
+      return `<div class="it" style="padding:12px;gap:8px;cursor:default"><b>${esc(x.title)}</b><small>${esc(x.price)} • ${items.length} looks</small><p class="dim" style="font-size:15px">${esc(x.summary || '')}</p><div class="rw" style="display:flex;flex-wrap:wrap;gap:6px">${itemLinks}</div><button type="button" class="big" style="font-size:18px;padding:10px 14px" data-pack="${esc(x.id)}"${ownedAll ? ' disabled' : ''}>${buyLabel}</button></div>`;
+    }).join('') || '<p>Nothing for sale right now.</p>';
+    const codes = Billing.provider?.codes?.() || [], mine = codes.length ? `<p class="dim">Your codes, for your other devices: <b style="user-select:text">${codes.map(esc).join(', ')}</b></p>` : '';
+    c.innerHTML = `<div class="you"><p class="dim">The whole game is free. Packs are how you can support it. Named cosmetic packs only. Zero mystery boxes. Zero Honks for money. Nothing changes how the game plays. Click any item name to preview it in 3D.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px">${cards}</div><div style="margin-top:6px"><label for="pgCode">Supporter restore code</label><div class="rw"><input id="pgCode" maxlength="64" autocomplete="off" spellcheck="false" placeholder="WHY-XXXX-XXXX"><button type="button" class="alt" id="pgClaim">Apply code</button><button type="button" class="alt" id="pgRest">Restore purchases</button></div>${mine}<p class="dim" id="pgPackMsg" role="status" style="margin-top:6px"></p></div></div>`;
+  }
+  async pay(id) {
+    const r = await Billing.purchase(id);
+    if (r.ok) for (const x of r.items || []) if (BY_ID[x]) this.p.paid.add(x);
+    this.p.apply();
+    this.look();
+    const msg = this.in.querySelector('#pgPackMsg');
+    if (msg) msg.textContent = r.message || (r.ok ? 'Pack unlocked.' : 'Checkout opens at launch.');
+    if (r.ok && this.tab === 'Shop' && this.slot === 'packs') {
+      const c = this.in.querySelector('.cont');
+      if (c) this.packs(c);
+    }
+  }
   loop() { let last = performance.now(); const f = (n) => { if (!this.el.classList.contains('on') || !this.stage) return this.close(); this.raf = requestAnimationFrame(f); const dt = Math.min(0.1, (n - last) / 1000); last = n; try { this.stage.frame(Math.max(0, dt)); } catch (e) { console.warn('preview', e); this.close(); } }; this.raf = requestAnimationFrame(f); }
 
   click(v) {
@@ -153,7 +177,24 @@ export class Hub {
     if (d.it) { this.sel = d.it; if (this.tab === 'Locker') { p.equip(d.it); sfx('swap'); } else sfx('click'); return this.look(); }
     if (d.skin) { p.s.skin = +d.skin; p.dirty = true; p.flush(); } else if (d.col !== undefined) { p.s.c = d.col; p.dirty = true; p.flush(); }
     if (d.skin || d.col !== undefined) { for (const x of b.parentElement.children) x.setAttribute('aria-pressed', x === b); return this.look(); } if (b.id === 'pgRnd') { const A = ['Captain', 'Doctor', 'Big', 'Tiny', 'Sir', 'Uncle', 'Turbo', 'Soggy'], B = ['Pickle', 'Goose', 'Bucket', 'Noodle', 'Waffle', 'Moose', 'Kazoo', 'Sock'], r = (a) => a[Math.floor(Math.random() * a.length)]; this.in.querySelector('#pgName').value = p.setName(`${r(A)} ${r(B)}`); return this.look(); }
-    if (d.pack) return this.pay(d.pack); if (b.id === 'pgRest') return p.restorePaid().then(() => this.look()); if (b.id === 'pgPres') { p.prestige(); this.campaigns(); return this.me(); }
+    if (d.preview && BY_ID[d.preview]) { this.sel = d.preview; sfx('click'); return this.look(); }
+    if (d.pack) return this.pay(d.pack);
+    if (b.id === 'pgClaim') {
+      const input = this.in.querySelector('#pgCode');
+      const code = input?.value?.trim() || '';
+      const msg = this.in.querySelector('#pgPackMsg');
+      if (msg) msg.textContent = 'Checking code...';
+      return p.restorePaid(code).then((r) => {
+        if (msg) msg.textContent = r?.message || (r?.ok ? 'Supporter pack restored.' : 'Restore code not found.');
+        if (r?.ok) { sfx('buy'); const c = this.in.querySelector('.cont'); if (c && this.slot === 'packs') this.packs(c); }
+        this.look();
+      });
+    }
+    if (b.id === 'pgRest') return p.restorePaid().then((r) => {
+      const msg = this.in.querySelector('#pgPackMsg');
+      if (msg) msg.textContent = r?.message || (p.paid.size ? `Restored ${p.paid.size} cosmetic items.` : 'No saved supporter purchases found.');
+      this.look();
+    }); if (b.id === 'pgPres') { p.prestige(); this.campaigns(); return this.me(); }
     if (b.id === 'pgAct') { const i = BY_ID[this.sel]; if (!i) return; if (p.s.eq[i.slot] === i.id) return sfx('click'); if (!p.owns(i.id)) { if (p.buy(i.id) !== 'ok') { sfx('denied'); return this.look(); } this.say = 'Yours, and already on.'; sfx('buy'); } else sfx('swap'); p.equip(i.id); this.look(); }
   }
 }

@@ -60,6 +60,7 @@ export const Modes = {
   modFx(id) { const m = MODS.find((x) => x.id === id); if (!m) return; UI.banner(m.name, m.sub, 'teal', 2.6); this.audio.sfx('horn'); if (id === 'ducks') this.rain('duck'); },
   // ---------- screens ----------
   again() {
+    if (this.mode === 'school') return this.newMatch('match');
     if(this.mad?.orbit?.hostLeft){
       const last=this.mad.orbit.mode;
       this.toMenu();this.browseSeries(last);return;

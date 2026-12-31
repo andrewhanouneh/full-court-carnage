@@ -8,6 +8,7 @@ import { cabinet } from './cabinet.js';
 import { $, UI } from './ui.js';
 import { games, venues, gear, bosses, powers } from './tour.js';
 import { Madness } from './madness.js';
+import { getEdition, isSeriesAllowed, showUpgradeModal } from './edition.js';
 
 export function settings(cfg) {
   if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return null;
@@ -145,17 +146,18 @@ export function setup(g) {
     tab(!!g.tourConfig?.league);dialog.showModal();
   }
   $('mdRate').value = 2;
-  $('mdOpen').onclick = () => open(false);
-  $('leagueOpen').onclick=()=>{open(false);tab(true)};
-  const launch=r=>{open(false);tab(true);tab.select(r)};g.browseSeries=launch;
-  $('worldOpen').onclick=()=>launch(17)
-  $('edOpen').onclick=()=>launch(254)
+  $('mdOpen').onclick = () => (getEdition().isDemo ? showUpgradeModal('Absolute Madness') : open(false));
+  $('leagueOpen').onclick = () => { if (getEdition().isDemo) return showUpgradeModal('Apocalypse League'); open(false); tab(true); };
+  const launch = (r) => { if (getEdition().isDemo && !isSeriesAllowed(r)) return showUpgradeModal('This WhyWorld Event'); open(false); tab(true); tab.select(r); }; g.browseSeries = launch;
+  $('worldOpen').onclick = () => launch(getEdition().isDemo ? getEdition().spotlight[0] : 17);
+  $('edOpen').onclick = () => (getEdition().isDemo ? showUpgradeModal('Infinity War') : launch(254));
   const query = new URLSearchParams(location.search);
   const key = query.get('series');
   if (key && /^\d+$/.test(key) && modes[+key] && !query.get('room')) {
     const ready = () => {
       if (g.net.on || g.state === 'play') return;
       if (g.state !== 'menu') return setTimeout(ready, 150);
+      if (getEdition().isDemo && !isSeriesAllowed(+key)) return showUpgradeModal('This WhyWorld Event');
       launch(+key);
       const design = query.get('design');
       if (+key === 62 && design) {

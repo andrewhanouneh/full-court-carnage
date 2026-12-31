@@ -26,7 +26,8 @@ import { POWER } from './arcade.js';
 import { UI, $ } from './ui.js';
 import { clamp, damp, angDiff, raySphere } from './util.js';
 import {trade,shareDesign} from './exchange.js';
-const V3 = THREE.Vector3, VER = 20, PRE = 'fcc-v2-', MAX = 8, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
+import { getEdition } from './edition.js';
+const V3 = THREE.Vector3, VER = 21, PRE = 'fcc-v2-', MAX = 8, maxPlayers = () => getEdition().maxPlayers, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
 const r2 = (x) => Math.round(x * 100) / 100, num = (x, lo = -1e4, hi = 1e4) => clamp(Number.isFinite(+x) ? +x : 0, lo, hi), vec = (a) => new V3(num(a?.[0]), num(a?.[1]), num(a?.[2])), arr = (v) => [r2(v.x), r2(v.y), r2(v.z)];
 export const clean = (s, n = 14) => String(s ?? '').replace(/[^\p{L}\p{N} _.'!-]/gu, '').trim().slice(0, n) || 'Player';
 const card = (c) => ({ n: clean(c?.n), t: c?.t ? clean(c.t, 28) : '', l: num(c?.l, 1, 999) | 0, o: c?.o ? clean(c.o, 30) : '', h: c?.h ? clean(c.h, 30) : '', c: /^#[0-9a-f]{6}$/i.test(c?.c) ? c.c : '', b: c?.b ? clean(c.b, 30) : '', s: Number.isInteger(c?.s) ? clamp(c.s, 0, 99) : undefined });
@@ -94,7 +95,7 @@ export class Net {
       if (this.peer!==peer || !this.host || !m || typeof m !== 'object') return; const from = this.links.get(c);
       if (m.t === 'hi' && !from) {
         if(m.v===VER)this.bench.beforeGuest();
-        const no = m.v !== VER ? 'You have a different version of the game. Reload to update.' : this.playing ? 'That game already started. Wait for the next one.' : this.mates.size >= MAX - 1 ? 'That room is full.' : ''; if (no) { c.send({ t: 'no', why: no }); return setTimeout(() => c.close(), 500); }
+        const no = m.v !== VER ? 'You have a different version of the game. Reload to update.' : this.playing ? 'That game already started. Wait for the next one.' : this.mates.size >= maxPlayers() - 1 ? 'That room is full.' : ''; if (no) { c.send({ t: 'no', why: no }); return setTimeout(() => c.close(), 500); }
         let id = 1; while (this.mates.has(id)) id++; const mt = new Mate(this.g, id, m.card); mt.conn = c; this.mates.set(id, mt); this.links.set(c, mt); c.send({ t: 'ok', id }); this.roster();for(const [id,code] of this.designs||[])c.send({t:'offer',id,code}); this.g.audio.sfx('honk'); return;
       } if (from) { from.last = performance.now(); try { this.fromClient(m, from); } catch (e) { console.warn('net', e); } }
     });
@@ -128,8 +129,9 @@ export class Net {
   roster() { this.bench.settle(); this.post.change();const L = [{ id: 0, c: this.me() }, ...[...this.mates.values()].map((m) => ({ id: m.id, c: m.card, bot: m.bot }))]; this.cast({ t:'ros',mail:this.post.ticket(),bench:this.bench.config,config:roomConfig(this.g.tourConfig),L,mode: this.mode }); this.lobby(); }
   setMode(m) { this.mode = m; this.roster(); }
   lobby() { lobby(this.g);trade(this);
+    const cap = maxPlayers();
     $('lbOut').hidden = this.on; $('lbIn').hidden = !this.on; if (!this.on) return this.bench.panel(); $('lbCode').textContent = this.code; const all = [{ n: this.me().n, l: this.me().l, id: this.id }, ...[...this.mates.values()].map((m) => ({ n: m.name, l: m.card.l, id: m.id }))].sort((a, b) => a.id - b.id);
-    $('lbList').replaceChildren(...Array.from({ length: MAX }, (_, i) => { const e = document.createElement('div'), p = all[i]; e.className = 'lbp' + (p ? '' : ' empty'); e.textContent = p ? `${p.n}  level ${p.l}${p.id === 0 ? '  (host)' : ''}${p.id === this.id ? '  (you)' : ''}` : 'Open spot'; return e; }));
+    $('lbList').replaceChildren(...Array.from({ length: cap }, (_, i) => { const e = document.createElement('div'), p = all[i]; e.className = 'lbp' + (p ? '' : ' empty'); e.textContent = p ? `${p.n}  level ${p.l}${p.id === 0 ? '  (host)' : ''}${p.id === this.id ? '  (you)' : ''}` : 'Open spot'; return e; }));
     for (const b of $('lbModes').children) { b.setAttribute('aria-pressed', b.dataset.m === this.mode); b.disabled = !this.host; } $('bGo').hidden = !this.host; const need = this.mode === 'versus' && all.length < 2; $('bGo').disabled = need; $('lbWait').textContent = !this.host ? 'Waiting for the host to start' : need ? 'Versus needs at least 2 players' : '';
     this.bench.panel();
   }

@@ -1,3 +1,4 @@
+import { portraitFor } from './story.js';
 const $ = (id) => document.getElementById(id);
 export { $ };
 export const UI = {
@@ -11,7 +12,20 @@ export const UI = {
   lives(n) { set('lives', n === null ? '' : 'Timeouts left: ' + n); },
   heat(h, fire) { const e = $('heat'); e.style.setProperty('--h', h / 5); e.classList.toggle('fire', fire); set('heatTxt', fire ? 'ON FIRE' : h ? `HEAT x${(1 + h * 0.2).toFixed(1)}` : 'HEAT'); },
   streak(txt, ready) { set('streakTxt', txt); $('streak').classList.toggle('ready', !!ready); },
-  say(line) { const [who, ...r] = line.split(': '); $('capWho').textContent = who; $('capTxt').textContent = r.join(': '); $('cap').classList.add('on'); this.cap = 4.6; },
+  say(line) {
+    const [who, ...r] = String(line || '').split(': ');
+    const cleanWho = who || 'Chip';
+    $('capWho').textContent = cleanWho;
+    $('capTxt').textContent = r.join(': ');
+    const face = $('capFace');
+    if (face) face.innerHTML = portraitFor(cleanWho);
+    const cap = $('cap');
+    if (cap) {
+      cap.dataset.who = cleanWho;
+      cap.classList.add('on');
+    }
+    this.cap = 4.6;
+  },
   add(txt, cls = '') { const d = document.createElement('div'); d.className = 'fd ' + cls; d.textContent = txt; $('feed').prepend(d); this.feed.push({ d, t: 2.6 }); while ($('feed').children.length > 6) $('feed').lastChild.remove(); },
   banner(t, s = '', cls = '', dur = 2.2) { const b = $('banner'); b.className = cls; $('bT').textContent = t; $('bS').textContent = s; void b.offsetWidth; b.classList.add('on'); this.bt = dur; },
   hit(kind) { const e = $('hitm'); e.className = kind; void e.offsetWidth; e.classList.add('go'); },
@@ -23,7 +37,79 @@ export const UI = {
     while ($('splats').childElementCount > 40) $('splats').firstChild.remove();
   },
   splat() { const d = document.createElement('div'); d.className = 'pie'; d.style.left = 15 + Math.random() * 60 + '%'; d.style.top = 5 + Math.random() * 55 + '%'; d.style.setProperty('--r', Math.random() * 360 + 'deg'); d.style.setProperty('--s', 0.8 + Math.random() * 0.7); $('splats').append(d); setTimeout(() => d.remove(), 3600); },
-  meter(on, v = 0, c = 0.8, w = 0.05) { const m = $('meter'); m.classList.toggle('on', on); if (on) { $('mFill').style.height = Math.min(100, (v / 1.15) * 100) + '%'; const g = $('mGreen'); g.style.bottom = ((c - w) / 1.15) * 100 + '%'; g.style.height = ((2 * w) / 1.15) * 100 + '%'; } },
+  meter(on, v = 0, c = 0.8, w = 0.05) {
+    const m = $('meter');
+    m.classList.toggle('on', on);
+    if (!on) { m.classList.remove('sweet'); return; }
+    const pct = Math.min(100, Math.max(0, (v / 1.15) * 100));
+    const gStart = Math.max(0, ((c - w) / 1.15) * 100);
+    const gLen = Math.min(100 - gStart, ((2 * w) / 1.15) * 100);
+    $('mFill').style.height = pct + '%';
+    const g = $('mGreen');
+    g.style.bottom = gStart + '%';
+    g.style.height = gLen + '%';
+    const af = $('mArcFill'), ag = $('mArcGreen');
+    if (af && ag) {
+      af.setAttribute('stroke-dasharray', `${pct.toFixed(1)} 100`);
+      af.setAttribute('stroke-dashoffset', `${-(100 - pct).toFixed(1)}`);
+      ag.setAttribute('stroke-dasharray', `${gLen.toFixed(1)} 100`);
+      ag.setAttribute('stroke-dashoffset', `${-(100 - gStart - gLen).toFixed(1)}`);
+    }
+    m.classList.toggle('sweet', Math.abs(v - c) <= w);
+  },
+  clutch(on) {
+    const el = $('clutchBadge');
+    if (el) el.hidden = !on;
+  },
+  style(st, promoted = false) {
+    const box = $('styleBox');
+    if (!box) return;
+    const on = !!st && (st.score > 0 || st.idx > 0);
+    box.hidden = !on;
+    if (!on) return;
+    box.style.setProperty('--st-c', st.color || '#ffd23f');
+    box.classList.toggle('showtime', !!st.showtime);
+    set('stLetter', st.rank);
+    set('stName', st.name);
+    const bar = $('stBar');
+    if (bar) bar.style.width = `${Math.round(Math.max(0, Math.min(1, st.progress)) * 100)}%`;
+    const logEl = $('stLog');
+    if (logEl) {
+      const h = (st.log || []).map((it) => `<span class="${it.fresh ? 'fresh' : ''}">${it.label}</span>`).join('');
+      if (this._stLog !== h) logEl.innerHTML = this._stLog = h;
+    }
+    if (promoted) {
+      box.classList.remove('slam');
+      void box.offsetWidth;
+      box.classList.add('slam');
+    }
+  },
+  wheel(open, owned = [], cur = 0, hoverIdx = -1, ammo = [], guns = []) {
+    const el = $('wheel');
+    if (!el) return;
+    el.hidden = !open;
+    if (!open) return;
+    const avail = [];
+    for (let i = 0; i < guns.length; i++) if (owned[i]) avail.push(i);
+    if (!avail.length) return;
+    const pickIdx = avail.includes(hoverIdx) ? hoverIdx : cur;
+    const R = 136;
+    const std = avail.filter((i) => !guns[i].court);
+    const spec = avail.filter((i) => guns[i].court);
+    const place = (list, startDeg, endDeg, isSpec) => list.map((idx, n) => {
+      const frac = list.length === 1 ? 0.5 : n / (list.length - 1);
+      const deg = startDeg + (endDeg - startDeg) * frac;
+      const rad = (deg * Math.PI) / 180;
+      const x = Math.cos(rad) * R;
+      const y = Math.sin(rad) * R;
+      const g = guns[idx];
+      const short = (g.name || '').split('•')[0].trim().split(' ').slice(0, 2).join(' ');
+      const am = g.id === 'board' ? 'INF' : `${ammo[idx] ?? g.mag}`;
+      return `<button type="button" class="wItem${isSpec ? ' spec' : ''}${idx === pickIdx ? ' on' : ''}${idx === cur ? ' cur' : ''}" data-wi="${idx}" style="left:calc(50% + ${x.toFixed(1)}px);top:calc(50% + ${y.toFixed(1)}px)"><span>${short}</span><small>${am}</small></button>`;
+    }).join('');
+    const html = `<div class="wBg"></div>${place(std, 125, 235, false)}${place(spec, -65, 65, true)}<div class="wMid"><b>${guns[pickIdx]?.name || ''}</b><span>${guns[pickIdx]?.hint || (guns[pickIdx]?.court ? 'Court Special' : 'Primary')}</span></div><div class="wHint">Release Tab to equip</div>`;
+    if (this._wh !== html) el.innerHTML = this._wh = html;
+  },
   prompt(t) { set('prompt', t || ''); },
   boss(name, v) { const b = $('boss'); b.classList.toggle('on', !!name); if (name) { set('bossName', name); $('bossFill').style.width = Math.max(0, v * 100) + '%'; } },
   cross(spread, ball, ads) { const c = $('cross'); c.style.setProperty('--g', 6 + spread * 420 + 'px'); c.classList.toggle('ball', ball); c.classList.toggle('ads', ads); },

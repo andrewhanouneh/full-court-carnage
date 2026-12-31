@@ -6,6 +6,8 @@ import { HOOPS } from './ball.js';
 import { UI, $ } from './ui.js';
 import { realize } from './real.js';
 import { P, merge, C, T, S, clamp, damp, rnd, pick, canvasTex } from './util.js';
+import { getEdition, isModeAllowed } from './edition.js';
+import { SCHOOL_COACH } from './story.js';
 const V3 = THREE.Vector3, BLOOD = ['#7d0508', '#a3090d', '#5c0306', '#b8141a'].map((x) => new THREE.Color(x)), CUSTARD = ['#ffd84a', '#ffe88a', '#f2b92a'].map((x) => new THREE.Color(x));
 
 export const POWER = {
@@ -54,7 +56,7 @@ export const ARC = {
       if (s[2] && !g.clowns.length) { const c = g.spawn('grunt', new V3(rnd(-3, 3), 0, -2)); c.dummy = true; } if (g.input.hit('whistle')) return this.next(g); if (s[2] && s[4] !== 1) { if (g.holding) g.dropBall(); g.ball.noPick = 1; } if (s[4] === 1 && g.ball.state === 'free' && !g.holding && g.ball.free > 3) g.ballBack(); if (s[4] === 2 && !g.pus.length) g.zDrop('double', clamp(g.player.pos.x + 3, -8, 8), clamp(g.player.pos.z - 3, -12, 12), ++g.puId); this.on(g, 'tick', { dt });
     },
     on(g, n, d) { const s = this.steps[g.lesson]; if (s && s[1](g, n, d)) this.next(g); },
-    next(g) { g.lesson++; g.lessonN = 0; g.audio.sfx('unlock'); UI.add('NICE', 't'); if (g.lesson >= this.steps.length) { g.save.schooled = true; if (!g.save.schoolPaid) { g.save.schoolPaid = true; g.earn(100, 'DIPLOMA'); } g.goal(''); UI.banner('GRADUATED', 'Top of a class of one', 'teal', 3); g.endIn = 1.8; } },
+    next(g) { const done = g.lesson; g.lesson++; g.lessonN = 0; g.audio.sfx('unlock'); UI.add('NICE', 't'); const coach = SCHOOL_COACH[done]; if (coach) { UI.say(coach); g.audio.sfx('pa_bubbe', { gain: 0.4 }); } if (g.lesson >= this.steps.length) { g.save.schooled = true; if (!g.save.schoolPaid) { g.save.schoolPaid = true; g.earn(100, 'DIPLOMA'); } g.goal(''); UI.banner('GRADUATED', 'Top of a class of one', 'teal', 3); g.endIn = 1.8; } },
     hud: (g) => [Math.min(g.lesson + 1, 12), 12], value: (g) => g.lesson, title: () => 'You graduated', line: () => 'The diploma is a balloon animal. Go play a match.' },
   hotspot: { name: 'Hot Spots', desc: '90 seconds. Shoot from the glowing circle. Each one in a row pays more.', arena: 'canyon', time: 90, labels: ['YOU', 'BEST'], lives: 99,
     begin(g) { g.combo = 0; g.spot = g.prop(new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 5, 40, 1, true), new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }))); this.move(g); },
@@ -111,19 +113,19 @@ export const Arcade = {
     this.pads = []; if (this.arc?.floor) return; for (const [x, z] of this.arc?.pads || [[-6.6, -8.6], [6.6, -8.6], [-6.6, 4], [6.6, 4]]) { const m = new THREE.Group(), d = new THREE.Mesh(this.padC ||= new THREE.CircleGeometry(0.88, 40), this.padD), r = new THREE.Mesh(this.padG, this.padM); d.rotation.x = -Math.PI / 2; d.position.y = 0.21; r.castShadow = true; m.add(d, r); m.position.set(x, 0, z); m.rotation.y = z < 0 ? 0 : Math.PI; this.prop(m); this.pads.push({ x, z, d, k: 0, cd: 0 }); }
   },
   updatePads(dt) {
-    const p = this.player; for (const q of this.pads || []) { q.cd -= dt; q.k = damp(q.k, 0, 7, dt); q.d.position.y = 0.21 - Math.sin(q.k * 9) * q.k * 0.2; if (q.cd <= 0 && p.hp > 0 && !this.dunk && p.pos.y < 0.5 && p.vel.y <= 0 && Math.hypot(p.pos.x - q.x, p.pos.z - q.z) < 0.95) { q.cd = 0.4; q.k = 1; p.vel.y = 12.6; p.ground = false; p.jumps = 1; p.slam = false; p.slide = 0; this.audio.sfx('boing'); this.fx.ring(new V3(q.x, 0.3, q.z), 2.4, '#2ee6d6', 0.4); this.track('pad'); } }
+    const p = this.player; for (const q of this.pads || []) { q.cd -= dt; q.k = damp(q.k, 0, 7, dt); q.d.position.y = 0.21 - Math.sin(q.k * 9) * q.k * 0.2; if (q.cd <= 0 && p.hp > 0 && !this.dunk && p.pos.y < 0.5 && p.vel.y <= 0 && Math.hypot(p.pos.x - q.x, p.pos.z - q.z) < 0.95) { q.cd = 0.4; q.k = 1; p.vel.y = 12.6; p.ground = false; p.jumps = 1; p.slam = false; p.slide = 0; if (this.perks?.has('trampoline_pro')) { this.ammo[this.gun] = GUNS[this.gun].mag; this.rl = 0; p.hot = Math.max(p.hot || 0, 5); UI.add('SPRING LOADED', 't'); } this.audio.sfx('boing'); this.fx.ring(new V3(q.x, 0.3, q.z), 2.4, '#2ee6d6', 0.4); this.track('pad'); } }
   },
   jump() { const p = this.player, moon = this.pw.boots > 0, max = moon ? 5 : this.up.jump ? 3 : 2; if (p.ground || (p.air < 0.12 && !p.jumps)) p.jumps = 1; else if (p.jumps < max) p.jumps = Math.max(1, p.jumps) + 1; else return false; p.vel.y = moon ? 10.4 : 8.3; p.ground = false; p.air = 1; p.slide = 0; p.slam = false; this.audio.sfx(p.jumps > 1 ? 'boing' : 'jump', p.jumps > 1 ? { rate: 1 + p.jumps * 0.1, gain: 0.6 } : {}); if (p.jumps > 1) this.fx.ring(p.pos, 1.7, '#2ee6d6', 0.3); this.track('jump', { n: p.jumps }); return true; },
   /** Falling onto a clown's head bounces you off it. */
   stomp() {
-    const p = this.player; if (p.vel.y > -1.5 || p.ground) return; for (const c of this.clowns) { if (c.rise > 0) continue; const h = c.d.h * (this.mod === 'tiny' ? 0.55 : 1), y = p.pos.y - c.pos.y; if (y < h * 0.55 || y > h + 0.35 || Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z) > c.r + 0.5) continue; const flop = p.slam; p.vel.y = 9; p.jumps = 1; p.slam = false; c.stun = Math.max(c.stun, 1); this.audio.sfx('honk', { rate: 0.8 }); this.audio.sfx('boing'); this.shake(0.25); this.fx.ring(c.pos, 2.2, '#ffd23f', 0.35); UI.add('HEAD BONK', 'g'); this.track('stomp'); this.damage(c, (c.type === 'boss' ? 130 : 110) * (flop ? 1.6 : 1), { at: p.pos.clone(), head: true, label: 'HEAD BONK' }); return; }
+    const p = this.player; if (p.vel.y > -1.5 || p.ground) return; for (const c of this.clowns) { if (c.rise > 0) continue; const h = c.d.h * (this.mod === 'tiny' ? 0.55 : 1), y = p.pos.y - c.pos.y; if (y < h * 0.55 || y > h + 0.35 || Math.hypot(p.pos.x - c.pos.x, p.pos.z - c.pos.z) > c.r + 0.5) continue; const flop = p.slam; p.vel.y = 9; p.jumps = 1; p.slam = false; c.stun = Math.max(c.stun, 1); this.audio.sfx('honk', { rate: 0.8 }); this.audio.sfx('boing'); this.shake(0.25); this.fx.ring(c.pos, 2.2, '#ffd23f', 0.35); UI.add('HEAD BONK', 'g'); this.addStyle?.('STOMP', 75, 'HEAD BONK'); this.track('stomp'); this.damage(c, (c.type === 'boss' ? 130 : 110) * (flop ? 1.6 : 1), { at: p.pos.clone(), head: true, label: 'HEAD BONK' }); return; }
   },
   slamLand() { const p = this.player;
     if(this.mad){
       if(this.mad.host)this.mad.wild.explode(p.pos,3.5,115)
       else this.net.send({t:'bonus',op:'groundbreak',map:this.mad.map})
     }
-     p.slam = false; p.dip = 0.3; let n = 0; this.fx.ring(p.pos, 5.5, '#ff7a1a', 0.5); this.shake(0.6); this.audio.sfx('dunk', { rate: 0.8 }); this.fx.burst(p.pos.clone().setY(0.2), 40, { speed: 6, up: 2, life: 0.8 }); for (const c of [...this.clowns]) { const d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z); if (d < 4.2 && c.pos.y < 1.5) { n++; c.yv = c.type === 'floaty' ? 0 : 5; c.stun = Math.max(c.stun, 1.1); this.damage(c, 95 * (1 - d / 8), { at: p.pos.clone(), label: 'BELLY FLOP' }); } } this.track('slam', { hits: n }); },
+     p.slam = false; p.dip = 0.3; let n = 0; this.fx.ring(p.pos, 5.5, '#ff7a1a', 0.5); this.shake(0.6); this.audio.sfx('dunk', { rate: 0.8 }); this.fx.burst(p.pos.clone().setY(0.2), 40, { speed: 6, up: 2, life: 0.8 }); for (const c of [...this.clowns]) { const d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z); if (d < 4.2 && c.pos.y < 1.5) { n++; c.yv = c.type === 'floaty' ? 0 : 5; c.stun = Math.max(c.stun, 1.1); this.damage(c, 95 * (1 - d / 8), { at: p.pos.clone(), label: 'BELLY FLOP' }); } } if (n) this.addStyle?.('SLAM', 65 * n, 'BELLY FLOP'); this.track('slam', { hits: n }); },
 
   // ---------- power-ups ----------
   puClear() { for (const u of this.pus || []) this.scene.remove(u.m); this.pus = []; this.pw = {}; this.shield = 0; this.puT = rnd(9, 13); this.puId ||= 0; $('pows').textContent = ''; this._pw = ''; },
@@ -179,8 +181,9 @@ export const Arcade = {
     return { v, best, title: A.title ? A.title(this, v, best) : best ? 'New best' : 'Not bad', line: A.line ? A.line(this, v) : `${A.name}: ${v} ${A.unit}${best ? '.' : `. Your best is ${old}.`}`, unit: A.unit };
   },
   openModes() {
+    const demo = getEdition().isDemo;
     const best = (id) => { const v = this.save.arc?.[id]; return v ? `Best: ${v} ${ARC[id].unit}` : 'Not played yet'; }, L = [['match', 'Main Match', 'Four quarters, four courts, one boss. Starts easy. Does not stay easy.', this.save.best ? `Best: ${this.save.best} points` : 'Start here'], ['zombies', 'Zombies', 'They got back up. Survive as many rounds as you can.', this.save.zbest ? `Best: round ${this.save.zbest}` : 'Not played yet'], ...Object.keys(ARC).map((k) => [k, ARC[k].name, ARC[k].desc, k === 'school' ? (this.save.schooled ? 'Graduated' : '+100 tokens') : best(k)])]; L.unshift(L.splice(2, 1)[0]); L.unshift(this.wkCard());
-    $('mdGrid').innerHTML = L.map(([k, n, d, b]) => `<button class="card" data-mode="${k}"><b>${n}</b><span>${d}</span><em>${b}</em></button>`).join(''); UI.show('modes');
+    $('mdGrid').innerHTML = L.map(([k, n, d, b]) => { const locked = demo && !isModeAllowed(k); return `<button class="card${locked ? ' lock' : ''}" data-mode="${k}"${locked ? ' data-locked="1"' : ''}><b>${n}</b><span>${d}</span><em>${locked ? 'Full Edition' : b}</em></button>`; }).join(''); UI.show('modes');
   },
 
   // ---------- gore ----------

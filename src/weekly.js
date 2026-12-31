@@ -1,6 +1,7 @@
 // The weekly challenge (same for everyone, no server) and the clip saver (last seconds of play as a video file).
 import { ARC, POWER } from './arcade.js';
 import { UI, $ } from './ui.js';
+import { submitWeeklyScore } from './billing/api.js';
 
 const WEEK = 6048e5, MON = 345600000; // weeks start Monday 00:00 UTC
 export const weekNo = (t = Date.now()) => Math.floor((t - MON) / WEEK);
@@ -45,6 +46,7 @@ export const Weekly = {
   wkOver(A) {
     const k = this.wk; if (!k || !A || typeof A !== 'object') return A;
     const s = this.wkSave(), old = s.best, v = typeof A.v === 'number' && Number.isFinite(A.v) && A.v >= 0 ? A.v : 0; if (k.w !== s.w) return A; const best = v > old; if (best) s.best = v; const n = Math.min(PAY.length, k.goals.filter((g) => v >= g).length); let pay = 0; while (s.paid < n) pay += PAY[s.paid++]; if (pay) this.earn(pay, 'WEEKLY MEDAL'); const nx = k.goals.find((g) => g > s.best);
+    if (v > 0) submitWeeklyScore({ week: k.w, mode: k.id, name: this.prog?.s?.name || 'Rookie', score: v }).catch(() => {});
     return { ...A, v, best, title: n ? MEDAL[n - 1] : best ? 'On the board' : 'Not this time', line: `${k.name}, this week's challenge: ${v} ${k.unit}. ${nx ? `${nx} gets you the next medal.` : 'There is no medal above gold. We checked.'}${pay ? ` +${pay} tokens.` : ''}` };
   },
 

@@ -1,5 +1,5 @@
 // Network first, cached copy when offline. Lazy audio packs cache on first play.
-const C = 'fcc-2';
+const C = 'fcc-3';
 self.addEventListener('install', (e) => {
   self.skipWaiting();
   e.waitUntil(caches.open(C).then((c) => c.addAll(['./index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'])));

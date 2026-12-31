@@ -1,6 +1,7 @@
 import { calls, callNames, isBot, botCard, settingsFor, profiles, seats } from './botKit.js';
 import { benchPanel } from './botLobby.js';
 import { CourtCoach } from './botCourt.js';
+import { getEdition } from './edition.js';
 
 // Only true connections belong in net.links. A bench player owns an ordinary
 // Mate, so game code can target, revive, carry or knock them out just like a guest.
@@ -107,7 +108,7 @@ export class Bench {
   settle() {
     const n = this.net;
     if (!n.host || n.playing) return;
-    const plan = seats([...n.mates.values()], this.config, this.seed);
+    const plan = seats([...n.mates.values()], this.config, this.seed, getEdition().maxPlayers);
     this.trim(plan.remove);
     for (const x of plan.add) this.add(x.id, x.bot);
   }

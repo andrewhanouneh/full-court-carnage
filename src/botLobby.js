@@ -2,6 +2,7 @@ import { draftPicker } from './botDraft.js';
 import { postLobby } from './postLobby.js';
 import { calls, callNames, isBot, profiles, roleFor, skills, teamCount } from './botKit.js';
 import { spanish, guideLanguage } from './disasterGuide.js';
+import { getEdition } from './edition.js';
 const at = (id) => document.getElementById(id);
 const sheet = `
 #lobby .panel{width:min(100%,780px);padding:clamp(15px,3vw,32px);overflow-y:auto;max-height:93dvh}
@@ -169,7 +170,8 @@ export function benchPanel(bench) {
     node.value = String(v);
   }
   function update() {
-    const cfg = bench.config;
+    const cfg = bench.config,
+      cap = getEdition().maxPlayers;
     at('bPractice').textContent = t('Play with bots', 'Jugar con bots');
     at('botLocal').textContent = t(
       'Practice on this device. To mix friends and bots, open a room.',
@@ -182,8 +184,8 @@ export function benchPanel(bench) {
     draft.refresh();
     at('lobby').lang = es ? 'es' : 'en';
     at('lbOut').querySelector(':scope > p').textContent = t(
-      'Up to 8 players. One person opens a room and shares the code.',
-      'Hasta 8 jugadores. Una persona abre la sala y comparte el código.',
+      'Up to ' + cap + ' players' + (cap < 8 ? ' in the free demo' : '') + '. One person opens a room and shares the code.',
+      'Hasta ' + cap + ' jugadores' + (cap < 8 ? ' en la demo gratis' : '') + '. Una persona abre la sala y comparte el código.',
     );
     at('bCreate').textContent = t('Open a room', 'Abrir una sala');
     at('lbIn2').previousElementSibling.textContent = t('Room code', 'Código de sala');
@@ -209,9 +211,9 @@ export function benchPanel(bench) {
       t('Fill with bots', 'Añadir bots'),
       [
         [0, t('No bots', 'Sin bots')],
-        ...[2, 3, 4, 5, 6, 7, 8].map((i) => [i, t('To ' + i + ' players', 'Hasta ' + i)]),
+        ...[2, 3, 4, 5, 6, 7, 8].filter((i) => i <= cap).map((i) => [i, t('To ' + i + ' players', 'Hasta ' + i)]),
       ],
-      cfg.fill,
+      Math.min(cfg.fill, cap),
     );
     select('botLevel', t('Skill', 'Nivel'), levels, cfg.level);
     select('botTactics', t('Team orders', 'Órdenes'), tactics, cfg.tactics);
