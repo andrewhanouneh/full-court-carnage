@@ -29,6 +29,9 @@ export function civilization(data) {
     mayor: int(data?.mayor, 30),
     titles: int(data?.titles, 511),
     wins: int(data?.wins, 999999),
+    medals: int(data?.medals, 63),
+    carnival: int(data?.carnival, 999999),
+    derbies: int(data?.derbies, 999999),
     votes: int(data?.votes, 9999),
     records: chapters(data?.records),
     loops: chapters(data?.loops),
@@ -79,7 +82,7 @@ export function exportCity(c) {
   return 'TOWN1-' + btoa(JSON.stringify([pack.sites, pack.trophyRig, pack.field]));
 }
 export function importCity(slot, code) {
-  if (typeof code !== 'string' || code.length > 5500 || !code.startsWith('TOWN1-')) return false;
+  if (typeof code !== 'string' || code.length > 8500 || !code.startsWith('TOWN1-')) return false;
   try {
     const [sites, vehicle, field] = JSON.parse(atob(code.slice(6))),
       c = loadCity(slot);

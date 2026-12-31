@@ -4,7 +4,7 @@ One codebase, one build of the game, wrapped per platform. Every push to `main` 
 
 | Platform | How it ships | Status | What only the owner can do |
 | --- | --- | --- | --- |
-| Web | `dist/` on any host, installable as an app | Ready | Pick a host |
+| Web | GitHub Pages serves `dist/site` at [whymania.com](https://whymania.com/) | Manual `site.yml` deployment | Authorize a release |
 | Windows, macOS, Linux | Electron (`npm run dist:win`, `dist:mac`, `dist:linux`) | Builds | Code signing certificates, a Steam, Epic or itch.io account |
 | Android | Capacitor project in `android/` | Builds | Google Play developer account and an upload signing key |
 | iPhone, iPad | Capacitor project in `ios/` | Project ready, needs a Mac or CI to compile | Apple Developer account, signing |
@@ -34,7 +34,7 @@ Doing the engine port once also covers a native Xbox build and Nintendo Switch.
 - Change the app id `com.fullcourtcarnage.game` now if you want a different one. It is permanent after the first store upload. It is set in `package.json`, `capacitor.config.json`, `android/` and `ios/`.
 - Get a trademark search on the name.
 - Age rating: complete the IARC questionnaire. Expect a teen rating for cartoon violence and scary clowns.
-- Privacy: the game collects nothing and makes no network requests. Progress is saved on the device only.
+- Saves and replays stay on the device unless the player exports them. Online play connects to matchmaking and exchanges game data with peers. Review [Online play](ONLINE.md) before publishing network or privacy disclosures.
 - Back up the Android signing key.
 - Test on a real low-end phone. Graphics scale down automatically, or choose Low in settings.
 
@@ -56,4 +56,49 @@ The game has no random boxes and no paid advantages. Keep it that way: paid rand
 
 ## Online play
 
-See [ONLINE.md](ONLINE.md). Run your own matchmaking server before a real launch.
+See [ONLINE.md](ONLINE.md) for the hosted matchmaker and local testing. A Pages release updates the game and website. It leaves the matchmaking service unchanged.
+
+## Multiplayer and Zombies checks
+
+Build the playable website with `npm run build` followed by `npm run site`. The game, guide and landing page ship together in `dist/site`. The standalone HTML is built separately from the same source. Peers need the same release, so reload each browser before joining a room.
+
+For browser checks use a disposable Linux container with no device or profile mounts, the game's normal test dependencies and a matching Playwright image and `playwright-core` (tested with 1.55.1). The commands below run inside that container. Leave `LIVE` unset for local verification. The tests create loopback signaling servers and use actual browser data channels.
+
+```sh
+export FCC_ISOLATED_TEST=1
+export NODE_OPTIONS=--require=./tests/isolated-browser.cjs
+node tests/livewire-lobby.cjs
+node tests/livewire-handles.cjs
+node tests/livewire-court.cjs
+node tests/livewire-presence.cjs
+node tests/livewire-scrimmage.cjs
+node tests/livewire-shift.cjs
+PLAYERS=2 FIT=1 ONLY=254,255 node tests/livewire-online.cjs
+PLAYERS=2 ONLY=$(seq -s, 0 253) node tests/livewire-online.cjs
+PLAYERS=2 FRIENDS=1 ONLY=239,240 node tests/livewire-online.cjs
+PLAYERS=2 ROPES=1 ONLY=225,226 node tests/livewire-online.cjs
+PLAYERS=4 STUNTS=1 ONLY=$(seq -s, 254 316) node tests/livewire-online.cjs
+PLAYERS=4 RESCUE=host ONLY=255 node tests/livewire-online.cjs
+PLAYERS=2 RESCUE=offline ONLY=254 node tests/livewire-online.cjs
+node tests/livewire-post.cjs
+DROP=1 PLAYERS=2 node tests/livewire-post.cjs
+MANUAL=1 PLAYERS=4 node tests/why-online.cjs dist/site/play/index.html
+MANUAL=1 node tests/exchange.cjs dist/site/play/index.html
+node tests/why-site.cjs
+node tests/livewire-field.cjs
+node tests/livewire-show.cjs
+node tests/livewire-garage.cjs
+FORGE=1 node tests/scrapyard.cjs dist/site/play/index.html
+STALL=1 CLIP=1 node tests/disaster-reel.cjs dist/site/play/index.html
+TOUR=1 node tests/disaster.cjs dist/site/play/index.html
+node tests/disaster-drive.cjs
+PLAYERS=8 node tests/disaster-online.cjs dist/site/play/index.html
+```
+
+The broad event sweeps advance the game clock and stage outcomes to inspect rules, replication and results. The shift test leaves the clock and gameplay untouched, has two clients watch six bots earn the opening checkpoint, gives only the guest a vote and checks the saved chapter and substitute. The linked-room test stages parcel pickups and checks both scoreboards. Keep an ordinary playthrough alongside the sweeps.
+
+The rope check steps two clients at 32 ms. The host stands still, the guest presses Jump just before each crossing and six bots attack. It checks both armor gates, the bilingual prompts and the same number of scored jumps on both clients.
+
+The scrimmage opens two clients, fills six seats on Regular and observes the first 11 seconds of play using Auto graphics. Neither client drives or shoots. Use `MODES=coop`, `MODES=versus` or `MODES=zombies` to isolate a route. Check the host’s actions and the guest’s view. Software rendering can take several minutes per court. The presence test covers a Versus start without guest packets, then suspends a guest’s movement for 22 seconds in each of the three modes. It resumes motion, disconnects and verifies the substitute.
+
+Run `node tests/crew-geometry.mjs` and `node tests/disaster-presence.mjs` for mesh indexing, graphics recovery, network congestion and stale-seat deadlines.

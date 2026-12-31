@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Whymania | The Everything Disaster • Field guide</title>
+<meta name="description" content="Draft your crew and jump into 63 Whymania events. Find Zombies routes, boss tells, vehicle controls and illustrated map tips in English and Spanish.">
+<meta name="theme-color" content="#2d0715">
+<link rel="canonical" href="https://whymania.com/field/">
+<link rel="icon" type="image/svg+xml" href="@url@brand/whymania-icon.svg">
+<link rel="apple-touch-icon" href="@url@brand/whymania-icon-180.png">
+<meta property="og:title" content="Whymania | Pick your crew">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://whymania.com/field/">
+<meta property="og:description" content="One lawn mower, $50 and fifteen chapters before you have to fight the city you built.">
+<meta property="og:image" content="https://whymania.com/img/field/atlas/mode-254.jpg">
+<style>@style@</style>
+</head>
+<body>
+<a href="#events" class="skip" data-es="Ir a las partidas">Skip to the games</a>
+<header><div class="wrap navrow">
+<a href="@url@" class="brand" aria-label="Whymania" target="_blank" rel="noopener">@icon@@wordmark@</a>
+<nav aria-label="Guide">
+<a href="#events" data-es="Juegos">Games</a><a href="#controls" data-es="Controles">Controls</a><a href="#gear" data-es="Equipo">Gear</a><a href="#worlds" data-es="Mapas">Maps</a>
+</nav><button type="button" id="toggle" aria-label="Leer la guía en español">Español</button></div></header>
+<main>
+<section class="cover">
+<div class="wrap mast">
+<div class="headline">
+<div class="sub"><b data-es="Guía de campo">Field guide</b> <span data-es="1 a 8 jugadores">1–8 players</span></div>
+<h1>The Everything<br><em>Disaster</em></h1>
+<p data-es="Tienes $50, una podadora y quince capítulos hasta que te toque luchar contra la ciudad que construiste.">You get $50, a lawn mower and fifteen chapters before you have to fight the city you built.</p>
+<div class="actions">
+<a class="button prime" href="@url@play/index.html?series=254" target="_blank" rel="noopener" data-es="Jugar Infinity War">Play Infinity War</a>
+<a class="button alt" href="@url@play/index.html?series=255" target="_blank" rel="noopener" data-es="Con zombis">Play with Zombies</a>
+</div>
+</div>
+<figure class="duck"><img width="1480" height="917" src="@hero@" alt="Sir Quacksalot"><figcaption><span data-es="Sir Quacksalot dentro de la ballena espacial">Sir Quacksalot inside the space whale</span></figcaption></figure>
+</div>
+</section>
+<aside class="strip"><details class="wrap">
+<summary data-es="Cómo empezar con amigos">How to play with friends</summary>
+<div class="trio">
+<p data-es="Abre una partida y elige Host room. Comparte el código con hasta siete amigos. Mantén abierta esa pestaña durante el juego.">Open any game and choose Host room. Give the room code to up to seven friends. Keep the host tab open while you play.</p>
+<p data-es="Los demás eligen su equipo, abren Join by code y escriben el código. Si tenían abierta una versión anterior, actualicen la página antes de entrar.">Guests pick their own gear, choose Join by code and enter the code. If you had an earlier version open, reload it before joining.</p>
+<p data-es="El anfitrión inicia la partida desde la sala. Al terminar un capítulo, voten con 1, 2 o 3. La mayoría elige el próximo desastre.">The host starts play from the lobby. After each chapter, vote with 1, 2 or 3. The winning disaster follows you to the next stop.</p>
+</div>
+<h3 data-es="Franqueo pendiente · Sala contra sala">Postage Due · Room vs. room</h3>
+<div class="trio">
+<p data-es="Cada anfitrión abre una sala de Disaster. Pueden jugar eventos distintos. En Franqueo pendiente, uno abre su buzón y el otro escribe el código y pulsa Desafiar.">Each host opens a Disaster room. Pick any two events. Under Postage Due, one host opens their mailbox. The other enters that room’s code and chooses Challenge.</p>
+<p data-es="Acepta el desafío. Cuando ambos estén listos, recoge el paquete turquesa. Un bot puede recogerlo. Una persona debe llegar al buzón violeta. Gana la primera sala que envíe tres paquetes.">Accept the challenge and ready up together. Collect the teal parcel. A bot can help, but a person must reach the violet mailbox. The first room to post three parcels wins.</p>
+<p data-es="¿Llega un guante de boxeo? Salta dentro del aro rojo en el último segundo para ganar un escudo y golpear a un zombi cercano. Si se corta la conexión entre las salas, tu partida continúa.">Incoming boxing glove? Jump in the red ring in the last second to earn a shield and hit a nearby zombie. If the two rooms lose contact, your own match keeps going.</p>
+</div>
+</details></aside>
+<section class="wrap draft" id="crew" aria-labelledby="draftTitle">
+<div>
+<div class="eyebrow" data-es="Práctica sin conexión">Local practice</div>
+<h2 id="draftTitle" data-es="Arma tu equipo">Pick your crew</h2>
+<p data-es="Juega con bots en este dispositivo. Elige una partida, toca un bot para cambiar tu equipo y pulsa Empezar. Para jugar con amigos y bots, abre una sala en línea.">Play with bots on this device. Choose a game, tap a bot to change your lineup and press Start. To mix friends and bots, open an online room.</p>
+<a href="@url@play/index.html?bench=online" data-es="Abrir el menú en línea">Open the online lobby</a>
+</div>
+<div class="draftSheet">
+<label class="pickGame"><span data-es="Partida">Game</span><select id="draftGame"></select></label>
+<label><span data-es="Bots">Bots</span><select id="draftN"></select></label>
+<label><span data-es="Nivel">Skill</span><select id="draftLevel"></select></label>
+<label><span data-es="Órdenes">Team orders</span><select id="draftOrder"></select></label>
+<p id="draftHint" aria-live="polite"></p>
+<a class="button" id="startDraft" data-es="Ver mi equipo">Review lineup</a>
+</div>
+</section>
+<section class="wrap pick" id="events">
+<div class="secTop"><div><div class="eyebrow" data-es="63 opciones de juego">63 ways to play</div>
+<h2 data-es="Elige tu desastre">Pick your disaster</h2></div>
+<label class="search"><span data-es="Buscar juegos">Find a game</span><input type="search" id="query" autocomplete="off" placeholder="Try “duck” or “bowling”"></label></div>
+<div class="tabs" id="switches" role="group" aria-label="Event groups">
+<button data-type="0" aria-pressed="true" data-es="Jefes">Boss fights</button>
+<button data-type="1" aria-pressed="false" data-es="Fiesta">Party games</button>
+<button data-type="2" aria-pressed="false" data-es="Campañas">Campaigns</button>
+<button data-type="3" aria-pressed="false" data-es="Construcción">Build together</button>
+<button data-type="4" aria-pressed="false" data-es="Todos">All games</button>
+</div>
+<p id="context" aria-live="polite"></p>
+<div class="grid" id="games"></div>
+<noscript><a href="@url@#whyworld">Open the online game picker</a></noscript>
+</section>
+<section id="controls" class="dark"><div class="wrap how">
+<div>
+<div class="eyebrow" data-es="Primeros cinco minutos">First five minutes</div>
+<h2 data-es="Sigue el rastro dorado">Follow the gold trail</h2>
+<p data-es="En Infinity War, conduce hasta el aro y pulsa L o IR. Corta tres jardines para guardar el primer capítulo. Si te bajas de la podadora, vuelve con R.">In Infinity War, drive into the ring and press L or GO. Mow three lawns to bank your first chapter. If you fall off the mower, press R to get back on.</p>
+<p data-es="Pulsa T para pedir ayuda. El anfitrión puede pulsar Y para cambiar de estrategia. En pantalla táctil o con mando, usa Kit. En las carreras individuales, cada piloto se las arregla por su cuenta.">Press T to call for help. Hosts can press Y to change tactics. On touch or controller, use Tools. In solo races, every driver is on their own.</p>
+<p data-es="Los aros rosas son retos opcionales. Solo una persona puede ganar. Acaba el reto para darle una ventaja a tu equipo. El aro dorado sigue marcando la misión.">Pink rings are optional challenges. Only a human player can win one. Finish the challenge to give your crew a boost. The gold ring still marks your mission.</p>
+<p data-es="Para construir juntos, estaciónense lado a lado en Crash Test County. Pulsa 8 para editar, J para elegir una pieza, K para cambiar de ajuste, E para aplicar y L para terminar.">To build together, park side by side in Crash Test County. Press 8 to edit, J to pick a part, K to change the setting, E to apply and L to finish.</p>
+</div><div>
+<div class="tools" id="inputs" role="group" aria-label="Controls">
+<button data-input="0" aria-pressed="true" data-es="Teclado">Keyboard</button>
+<button data-input="1" aria-pressed="false" data-es="Táctil">Touch</button>
+<button data-input="2" aria-pressed="false" data-es="Mando">Controller</button></div>
+<dl id="keys"></dl><details class="shortcuts"><summary data-es="Los 15 atajos de herramientas">All 15 tool shortcuts</summary><dl id="moves"></dl></details>
+</div>
+</div></section>
+<section id="gear" class="wrap gear">
+<div class="eyebrow" data-es="18 armas · 14 poderes · 8 roles de fantasma">18 weapons · 14 powers · 8 ghost jobs</div>
+<h2 data-es="Antes de entrar">Before you join</h2>
+<p data-es="Compara las opciones aquí y elígelas en el juego. Con M eliges otro poder. Pulsa 4 para fusionarlo por $5. Puedes mantener cuatro poderes a la vez.">Compare gear here, then pick it in the game. Use M to choose another power and 4 to fuse it for $5. You can keep four powers at once.</p>
+<div class="trio" id="loadout"></div>
+<div class="recipe"><button id="shuffle" data-es="Probar otra mezcla">Shuffle gear</button><p data-es="Prueba Personal Gravity, Infinite Momentum y Reverse Damage. Corre por una pared, recibe un golpe y conviértete en un meteorito.">Try Personal Gravity, Infinite Momentum and Reverse Damage. Sprint up a wall, take a hit and turn yourself into a meteor.</p></div>
+</section>
+<section id="worlds"><div class="wrap atlas">
+<div><div class="eyebrow" data-es="Atlas · 12 mundos">Atlas · 12 worlds</div>
+<h2 data-es="Riesgos locales">Local hazards</h2>
+<label class="maplabel"><span data-es="Ver otro mapa">Scout a map</span><select id="planets"></select></label>
+<p id="hazard" aria-live="polite"></p><p class="little" data-es="Busca los puntos de interés y pulsa 7 para interactuar. En una campaña usa Story route para seguir la ruta original.">Try 7 near a landmark to interact with it. In a campaign, keep Story route to see the intended sequence of worlds.</p></div>
+<figure><img id="land" width="832" height="520" alt=""></figure>
+</div></section>
+<section class="wrap after">
+<figure><img loading="lazy" width="1080" height="1350" src="@frontpage@" alt="The Whyopolis Times"><figcaption data-es="Ejemplo de portada de una partida de prueba del día 100.">Sample front page from a staged day 100 run.</figcaption></figure>
+<div>
+<div class="eyebrow" data-es="Después de una partida">After the match</div>
+<h2 data-es="Guarda las pruebas">Keep the evidence</h2>
+<p data-es="Antes de salir del resultado, elige Watch the replay. Selecciona una toma, arrastra la línea de tiempo y pulsa Make the front page. Save PNG guarda la portada. Al salir se pierde la repetición.">Before you leave the results screen, choose Watch the replay. Pick a camera, drag the timeline and select Make the front page. Save PNG keeps a copy of the paper. Leaving clears the replay.</p>
+<p data-es="Para guardar un vídeo sin sonido, elige la cámara, la velocidad y el jugador. En navegadores compatibles, usa Crear un clip y luego Guardar vídeo. Solo se graba la repetición del juego.">Choose your camera, speed and pilot. In supported browsers, choose Make a clip and then Save video for a silent movie of just the replay.</p>
+<h3 data-es="Tu garaje">Your garage</h3>
+<p data-es="Cada vehículo admite 48 piezas. Usa el selector para llegar a un soporte oculto. Duplica, refleja o gira una rama y revisa el equilibrio antes de saltar. Un golpe fuerte puede arrancar toda la rama.">Each vehicle has 48 mounts. Use the selector to reach a hidden part. Stack, mirror or rotate a branch, then check the balance before you jump. A hard landing can tear off the whole branch.</p>
+<h3 data-es="Tu ciudad y tu avance">Your city and your save</h3>
+<p data-es="Hay tres ciudades por navegador. El anfitrión controla el mundo. El invitado guarda su propia copia y puede cambiarla con Swap with guest city. Los códigos TOWN1 solo comparten una instantánea de la ciudad. Al borrar los datos del navegador se puede perder el avance.">You have three browser-local cities. The host supplies the world. A guest keeps a separate copy and can use Swap with guest city later. TOWN1 codes share a city snapshot. Clearing browser data can erase progress.</p>
+<p data-es="Guarda un archivo de viaje antes de cambiar de dispositivo. Revisa el contenido antes de importar. Puedes incluir los vehículos del garaje y deshacer la última importación. Si pierdes al anfitrión, abre otra sala o sigue sin conexión desde la última parada.">Save a travel file before changing devices. Preview it before you import. You can include garage designs and undo the last import. If the host leaves, open a new room or continue offline from the last checkpoint.</p>
+<p data-es="Gana una campaña para desbloquear New Game Plus y vence a los jefes para jugar como ellos. Pulsa 5 para usar su poder especial.">Finish a campaign to unlock New Game Plus. Defeat bosses to play as them, then press 5 to use their super.</p>
+</div>
+</section>
+</main>
+<footer><div class="wrap"><a target="_blank" rel="noopener" href="@url@" data-es="Sitio de Whymania">Whymania website</a><a target="_blank" rel="noopener" href="https://github.com/andrewhanouneh/full-court-carnage/blob/main/docs/EVERYTHING-DISASTER.md" data-es="Guía completa en inglés">Full reference</a><a href="#events" data-es="Volver a los juegos">Back to games</a></div></footer>
+<script id="library" type="application/json">@data@</script>
+<script>@client@</script></body></html>

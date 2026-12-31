@@ -1,3 +1,4 @@
+import { spanish } from './disasterGuide.js';
 import { disasterRoom, disasterFields } from './disasterMenu.js';
 import { instruments } from './disasterData.js';
 import { workshop } from './scrapMenu.js';
@@ -185,6 +186,8 @@ export function leagueMenu(g, dialog, host) {
     editor.update(c);
     hostButton.hidden = host() || c.mode < 17 || mode === 'versus' || c.mode === 60;
     joinButton.hidden = !disaster || host() || g.net.on;
+    practice.hidden = host() || g.net.on;
+    practice.textContent = spanish() ? 'Jugar con bots' : 'Play with bots';
     hostButton.textContent = disaster ? 'Host room' : 'Host this event';
     $('lpTitle').textContent = show
       ? 'Infinity / ' + n
@@ -327,7 +330,22 @@ export function leagueMenu(g, dialog, host) {
     g.openLobby();
     $('lbIn2').focus();
   };
-  $('lpPlay').after(hostButton, joinButton);
+  const practice = document.createElement('button');
+  practice.id = 'whyBots';
+  practice.type = 'button';
+  practice.className = 'alt';
+  function practiceRoom(preset) {
+    const cfg=values(), kind=modes[cfg.league.mode][1];
+    if (!preset && cfg.league.mode >= 254) epic.store(cfg.league);
+    dialog.close();
+    g.openLobby();
+    g.net.bench.practice(cfg,kind==='match'?'coop':kind);
+    if(preset)g.net.bench.configure(preset)
+    $('botFill').focus({preventScroll:true})
+  }
+  practice.onclick = () => practiceRoom()
+  show.practice = practiceRoom
+  $('lpPlay').after(hostButton, joinButton, practice);
   hostButton.onclick = () => {
     const cfg = values(),
       kind = modes[cfg.league.mode][1];

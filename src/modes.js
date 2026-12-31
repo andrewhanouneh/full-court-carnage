@@ -5,6 +5,7 @@ import { pieGeo } from './clowns.js';
 import { MODS } from './lines.js';
 import { HOOPS } from './ball.js';
 import { UI, $ } from './ui.js';
+import { carryAt } from './ballHandling.js';
 import { clean } from './net.js';
 const V3 = THREE.Vector3, arr = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)], vec = (a) => new V3(+a?.[0] || 0, +a?.[1] || 0, +a?.[2] || 0);
 const STUN = { 'DUNKED ON': 1.6, 'ANKLE BREAKER': 1.3, 'HEAD BONK': 1, 'BELLY FLOP': 1.1 };
@@ -39,6 +40,7 @@ export const Modes = {
   ballClient(dt) {
     const b = this.ball, p = this.player; b.noPick -= dt; b.free += dt; b.halo.visible = b.state === 'free' && !this.holding; b.halo.position.set(b.pos.x, 0.03, b.pos.z); b.mesh.scale.setScalar(damp(b.mesh.scale.x, this.mod === 'beach' ? 3 : 1, 5, dt));
     if (this.holding) { const k = this.charge >= 0 ? clamp(this.charge) : 0; b.pos.copy(this.cam.localToWorld(new V3(0, -0.31 + k * 0.28 + (this.dunk ? 0.3 : 0), -0.6))); b.mesh.quaternion.copy(this.cam.quaternion); return; }
+    if (b.state==='held') for(const m of this.net.mates.values()) if(m.hold && m.grip) { carryAt(m,b.pos,this.t);return; }
     if (b.localT > 0) { b.localT -= dt; b.step(dt, 9.8 * this.gk, { bounce() {}, rim() {}, score() {} }); return; }
     if (b.tp) { if (b.pos.distanceTo(b.tp) > 5) b.pos.copy(b.tp); else b.pos.lerp(b.tp, 1 - Math.exp(-18 * dt)); b.mesh.rotation.x += dt * 5; }
     if (b.state === 'free' && b.noPick <= 0 && p.hp > 0 && Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z) < 1.1 && b.pos.y < p.pos.y + 2.2) this.pickup();
@@ -62,7 +64,7 @@ export const Modes = {
       const last=this.mad.orbit.mode;
       this.toMenu();this.browseSeries(last);return;
     }
-    if (this.net.on) { this.net.playing = false; this.net.lobby(); UI.show('lobby'); } else this.newMatch(this.mode,null,this.tourConfig); },
+    if (this.net.on) { this.net.playing = false; if(this.net.host)this.net.roster();else this.net.lobby(); UI.show('lobby'); } else this.newMatch(this.mode,null,this.tourConfig); },
   hubBack() { UI.show(this.state === 'over' ? 'over' : this.state === 'pause' ? 'pause' : 'menu'); this.prog?.menuChip?.(); },
   openLobby(code) { this.net.status(''); this.net.lobby(); UI.show('lobby'); if (code) { $('lbIn2').value = code; this.net.join(code); } },
   bindModes(on) {
@@ -71,7 +73,18 @@ export const Modes = {
     $('lbModes').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b && this.net.host){this.tourConfig=null;this.net.setMode(b.dataset.m);} }); $('lbIn2').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') $('bJoin').click(); });
     // a hidden tab stops animating; keep an online game alive with a worker clock
     try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' }))); w.onmessage = () => { if (document.hidden && this.net.on && !this.manual) { const n = performance.now(), dt = Math.min(0.05, (n - this.last) / 1000); this.last = n; if (dt > 0) this.step(dt); } }; } catch { /* workers blocked: hidden tabs pause */ }
-    try { const r = new URLSearchParams(location.search).get('room'); if (r) setTimeout(() => this.openLobby(clean(r, 5)), 50); } catch { /* no location */ }
+    try {
+      const search=new URLSearchParams(location.search), room=search.get('room'), squad=search.get('bench');
+      if(room)setTimeout(()=>this.openLobby(clean(room,5)),50);
+      else if(!search.has('series')&&['online','coop','zombies','versus'].includes(squad)){
+        setTimeout(()=>{
+          if(this.state!=='menu'||this.net.on)return;
+          this.openLobby();
+          if(squad!=='online')this.net.bench.practice(null,squad);
+          $(squad==='online'?'bCreate':'botFill')?.focus({preventScroll:true});
+        },50)
+      }
+    } catch { /* no location */ }
   },
 };
 export { rnd, pick, HOOPS };

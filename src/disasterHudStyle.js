@@ -46,7 +46,10 @@ body.edOn:has(#edHud.voting) #progToast,body.edOn:has(#edHud.podium) #progToast{
 #edHud .edMap{display:block;float:right;width:clamp(102px,10.1vw,164px);margin:10px 0 0;border:2px solid #fff6e592;border-radius:15px;background:#101329ce}
 #edHud .edTopInfo{text-align:right;line-height:1.5;padding:7px 12px}
 #edHud .edSmall{font-size:.94em;font-weight:640;color:var(--lilac);line-height:1.36;margin-top:4px}
+#edHud #edPost{white-space:pre-line;line-height:1.22;border-top:1px solid #ffffff40;padding-top:4px;margin-top:4px;max-width:185px;text-wrap:balance}
 #edHud .edTopInfo div:first-child{color:var(--turf)}
+#edHud .edIntro.edDare{background:#261034;box-shadow:inset 0 -3px #fb70c8}
+#edHud .edIntro.edDare h2{color:#ffaddf}
 #edHud .edSlot{grid-column:1;grid-row:3;align-self:end}
 #edHud .edSlot b{color:var(--turf)}
 #edHud .edWeapon{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
@@ -68,14 +71,15 @@ body.edOn:has(#edHud.voting) #progToast,body.edOn:has(#edHud.podium) #progToast{
 #edHud .edTray p{color:var(--lilac);font-size:13px;line-height:1.35;margin:10px 0}
 #edHud .edTray #edSkill{white-space:pre-line;color:var(--cream)}
 #edHud .edTray strong{display:block;color:var(--turf)}
-#edHud .edTool{position:absolute;bottom:16%;left:50%;transform:translateX(-50%);text-align:center;max-width:min(91vw,580px);width:max-content}
+#edHud .edTool{margin-top:7px;overflow-wrap:anywhere}
+#edHud.adjusting .edBrief>:is(.edAction,.edTitle,.edMeter),#edHud.adjusting .edTicker,body.edOn:has(#edHud.adjusting) #progToast{display:none}
 #edHud .edTool b{color:var(--toast);display:block;font-size:1.15em;margin-bottom:4px}
 #edHud .edCenter{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);width:fit-content;max-width:80vw;text-align:center;border-radius:12px;background:var(--night);padding:16px 24px}
 #edHud .edCenter b{display:block;color:var(--toast);font-weight:950;font-size:clamp(21px,3vw,43px);letter-spacing:-.04em}
 #edHud .edCenter span{display:block;color:var(--turf);margin:4px 0 0;text-transform:uppercase;font-size:1.08em;letter-spacing:.06em}
 #edHud .edCenter.isIntro{top:81%} #edHud .edCenter.isFinal{top:23%}
 #edHud .edLabels{position:absolute;inset:0;pointer-events:none}
-#edHud .edLabels span{position:absolute;transform:translate(-50%,-100%);font:800 11px/1.16 system-ui;color:#101329;text-shadow:none;border-radius:6px;padding:3px 6px;white-space:nowrap}
+#edHud .edLabels span{position:absolute;transform:translate(-50%,-100%);font:800 11.5px/1.16 system-ui;color:#101329;text-shadow:none;box-shadow:0 1px 2px #0d122c59,0 0 0 1px #100f3530;border-radius:6px;padding:3px 6px;white-space:nowrap}
 #edHud .edMini{display:none}
 #edHud .edItem{display:flex;gap:7px;justify-content:space-between;align-items:center}
 #edHud .edPower{color:#ffd875;margin-top:4px}
@@ -106,7 +110,6 @@ body.edOn:has(#edHud.voting) #progToast,body.edOn:has(#edHud.podium) #progToast{
 .touch #edHud .edSlot{position:absolute;bottom:190px;left:0;width:min(32vw,210px)}
  .touch #edHud .edSlot,.touch #edHud .edTicker,.touch #edHud .edDeck{grid-column:1 / -1;grid-row:1 / -1}
 .touch #edHud .edTicker{position:absolute;bottom:27%;left:50%;transform:translateX(-50%)}
-.touch #edHud .edTool{bottom:37%}
 @media(max-width:640px) and (orientation:portrait){
  #edHud{grid-template-columns:minmax(0,1fr) 114px;grid-template-rows:auto auto 1fr auto;inset:max(6px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom));column-gap:5px}
  #edHud .edTop{grid-column:2;grid-row:1 / span 2}
@@ -119,14 +122,14 @@ body.edOn:has(#edHud.voting) #progToast,body.edOn:has(#edHud.podium) #progToast{
  #edHud .edTicker{grid-column:1 / span 2;grid-row:4;width:100%;max-width:96vw}
  #edHud .edDeck{position:absolute;right:0;bottom:21%}
  #edHud .edDeck button{min-height:42px}
- #edHud .edIntro p{font-size:11px}
+ #edHud .edIntro p{font-size:12px;line-height:1.22}
+ #edHud .edDare p{color:#fff4fd;text-wrap:pretty}
+ #edHud .edDare h2{font-size:13px}
  .touch #edHud .edDeck{bottom:204px}
- .touch #edHud .edSlot{width:49vw;bottom:198px;font-size:10.5px}
+ .touch #edHud .edSlot{width:49vw;bottom:198px;font-size:11px;line-height:1.26}
  .touch #edHud .edTicker{bottom:min(38%,315px);max-width:94vw;grid-row:1/-1}
  .touch #edHud .edSlot{grid-row:1/-1;grid-column:1/-1;justify-self:start}
  .touch #edHud .edTicker div{padding:5px 8px;margin:2px auto}
- .touch #edHud .edTool{bottom:calc(38% + 12px)}
- .touch #edHud .edTool:not([hidden])~.edTicker{display:none}
  .touch #edHud .edCenter.isIntro{top:56%}
  .touch #edHud .edDeck button:not(:last-child){display:none}
 }
@@ -147,8 +150,6 @@ body.edOn:has(#edHud.voting) #progToast,body.edOn:has(#edHud.podium) #progToast{
  .touch #edHud .edTicker{bottom:4px;left:43%;max-width:41vw}
  .touch #edHud .edMap{width:63px}
  .touch #edHud .edTopInfo{padding:5px}
- .touch #edHud .edTool{bottom:32%;left:44%;max-width:41vw}
- .touch #edHud .edTool:not([hidden])~.edSlot{display:none}
 }
 @media(max-width:350px) and (orientation:portrait){.touch.edOn #stick{left:62px;transform:scale(.8)}#edHud .edTicker{font-size:10px}.touch #edHud .edPower{display:none}}
 `;

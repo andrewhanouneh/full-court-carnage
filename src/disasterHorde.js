@@ -1,3 +1,5 @@
+import { PressBreak } from './pressBreak.js'
+import { shortName, isBot } from './botKit.js'
 import { salvage, collectTax, arrange, impound, shadow } from './disasterOvertime.js';
 import { animalAI } from './disasterWildlife.js';
 import {
@@ -53,7 +55,7 @@ export function catastrophe(o, id, by) {
   q.disaster = id;
   q.eventEnd = t + 8;
   o.news(
-    calamities[id] + ' • ' + (by ? 'P' + (by.id + 1) + ' requested this.' : 'The forecast got worse.'),
+    calamities[id] + ' • ' + (by ? shortName(by) + ' requested this.' : 'The forecast got worse.'),
     [3, 9, 14, 18, 22, 27, 31, 35][id % 8],
   );
   switch (id) {
@@ -308,7 +310,7 @@ export function director(o, dt) {
     }
   }
   if (q.voteAt <= t) {
-    const ballots = team(q).filter((b) => b.vote >= 0);
+    const ballots = team(q).filter((b) => !isBot(b) && b.vote >= 0);
     const tally = calamities.map((x, i) => ballots.filter((b) => b.vote === i).length);
     const selected = ballots.length ? tally.indexOf(Math.max(...tally)) : o.rand(12);
     q.votes++;
@@ -345,15 +347,35 @@ export function horde(o, dt) {
   if (!alive.length) return;
   const visible = alive.filter((b) => !(b.disguise > t) || b.exposed > t || b.vx * b.vx + b.vz * b.vz > 3);
   const exposed = alive.find((b) => b.exposed > t);
+  // One team decision every 200 ms, with the same wake-up and disguise rules
+  // as a solo pursuer. Pets and charmed enemies keep their own behavior.
+  if (q.undead || q.outbreak) {
+    if(o.pressRound!==q.round||!o.press){
+      o.press=new PressBreak(q.seed+q.round)
+      o.pressRound=q.round
+      o.nextPress=t
+    }
+    if(o.nextPress<=t){
+      o.nextPress=t+.2
+      o.matchups=o.press.update(t,q.mobs.filter(z=>!(z.friend>t)&&z.species==null&&!z.wind),
+        visible,q.adaptation,q.size)
+    }
+  }else o.matchups=null
   for (const z of q.mobs.slice()) {
     if (z.hp <= 0) continue;
     const friend = z.friend > t;
+    const play=!friend&&!z.wind&&!(z.stall>t)&&o.matchups?.get(z.id)
+    const mark=play&&visible.find(u=>u.id===play.mark)
+    if(mark){
+      z.mark=mark.id;z.defense=play.role
+      z.signal=play.warn
+    }else if(z.mark!=null){delete z.signal;delete z.mark;delete z.defense}
     const b = friend
       ? nearest(
           z,
           q.mobs.filter((a) => a.hp > 0 && !(a.friend > t)),
         ) || (q.boss.hp > 0 ? q.boss : null)
-      : exposed || visible.find((u) => u.id === z.focus) || nearest(z, visible) || nearest(z, alive);
+      : exposed || visible.find((u) => u.id === z.focus) || mark || nearest(z, visible) || nearest(z, alive);
     if (!b) continue;
     const d = dist(z, b);
     if (z.species != null && !friend) animalAI(o, z, b, dt);
@@ -394,7 +416,8 @@ export function horde(o, dt) {
         z.x += src.vx * dt * 0.37;
         z.z += src.vz * dt * 0.37;
       }
-      toward(z, b, dt * speed);
+      const run=mark===b && d>2.8 && hidden===false
+      toward(z, run?play:b, dt * speed * (run?play.pace:1));
     }
     o.physics(z, dt);
     if (d < (z.species != null ? 2.84 : 1.8) && z.attack <= t && !(z.stall > t || z.underground > t)) {

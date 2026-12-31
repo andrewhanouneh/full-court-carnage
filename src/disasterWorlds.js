@@ -1,3 +1,4 @@
+import { shortName } from './botKit.js'
 import { animal } from './disasterWildlife.js';
 import {
   sites,
@@ -150,7 +151,7 @@ function pocket(o, b, id, p) {
     [
       'Neighborhood inside a house',
       'Freezer City • the ice has teeth',
-      basement ? 'Inside P' + (basement.id + 1) + '’s basement' : 'Secret basement',
+      basement ? 'Inside ' + shortName(basement) + '’s basement' : 'Secret basement',
     ][id] +
       ' • depth ' +
       b.nesting,

@@ -41,7 +41,7 @@ export function sideline(game, gun, origin, aim, power, { player, by, local, act
     dir = aim.clone().setY(0).normalize();
   const hit = (c, amount) =>
     c.mate
-      ? affectRival(game, c, id, amount * power, dir)
+      ? affectRival(game, c, id, amount * power, dir, by)
       : game.damage(c, amount * power, { by, gun: true, gid: id, at: c.pos.clone().setY(1) });
   // Use the existing quarter-scoped objects so pause, restart and cleanup work together.
   const run = (m, up) => {
@@ -51,7 +51,7 @@ export function sideline(game, gun, origin, aim, power, { player, by, local, act
   if (id === 'ankles') {
     const side = new THREE.Vector3(-dir.z, 0, dir.x);
     const sign = left ? -1 : 1;
-    if (local) player.vel.addScaledVector(side, sign * 13);
+    if (local || (game.net.host && Number.isInteger(player.bot))) player.vel.addScaledVector(side, sign * 13);
     const m = new THREE.Mesh(game.ball.mesh.geometry, game.ball.mesh.material);
     m.scale.setScalar(1.75);
     run(m, ({ t }) => {
@@ -126,10 +126,15 @@ export function sideline(game, gun, origin, aim, power, { player, by, local, act
       if (t >= 3) {
         game.audio.sfx('buzzer');
         if (active) {
-          const previous = game.ghostFx;
-          game.ghostFx = false;
-          game.boom(m.position.clone(), 6.2, 185 * power);
-          game.ghostFx = previous;
+          const previous = game.ghostFx, credit = game.credit;
+          try {
+            game.ghostFx = false;
+            game.credit = by;
+            game.boom(m.position.clone(), 6.2, 185 * power);
+          } finally {
+            game.ghostFx = previous;
+            game.credit = credit;
+          }
         } else game.fx.explosion(m.position, 6.2);
         note('TIME EXPIRED. SO DID THEY.', 't');
         return false;
@@ -220,7 +225,7 @@ export function sideline(game, gun, origin, aim, power, { player, by, local, act
             c.deliveryBy = by;
             seen.add(c);
           }
-        if (active) UI.add(seen.size + ' EJECTED FOR EXCESSIVE CLOWNING', 't');
+        if (local && active) UI.add(seen.size + ' EJECTED FOR EXCESSIVE CLOWNING', 't');
       }
       return t < 2.8;
     });

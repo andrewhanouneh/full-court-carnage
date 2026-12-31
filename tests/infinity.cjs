@@ -3,13 +3,21 @@ const { chromium } = require('playwright-core'),
   assert = require('node:assert/strict'),
   { pathToFileURL } = require('node:url');
 (async () => {
+  assert(
+    process.platform === 'linux' &&
+      require('node:fs').existsSync('/.dockerenv') &&
+      process.env.FCC_ISOLATED_TEST === '1',
+  );
   const browser = await chromium.launch({
-    channel: 'chrome',
-    args: ['--mute-audio', '--disable-audio-output', '--enable-unsafe-swiftshader'],
+    headless: true,
+    args: ['--mute-audio', '--disable-audio-output', '--disable-audio-input', '--enable-unsafe-swiftshader'],
   });
   try {
     const p = await browser.newPage({ viewport: { width: 1280, height: 800 } }),
       errors = [];
+    // Wait for a real frame before switching to the deterministic clock.
+    // Compiling the first 3D scene in software can exceed a default page wait.
+    p.setDefaultTimeout(135000);
     p.on('pageerror', (e) => {
       errors.push(e.message);
       console.error(e.message);
@@ -27,7 +35,17 @@ const { chromium } = require('playwright-core'),
         await p.selectOption('#lptitan', String(1 + (idx % 10)));
       }
       await p.locator('#lpPlay').click();
-      await p.waitForFunction(() => __FCC.mad?.orbit && __FCC.mad.t > 0.2);
+      await p
+        .waitForFunction(() => __FCC.mad?.orbit && __FCC.mad.t > 0.2)
+        .catch(async (error) => {
+          console.error(
+            'Waiting for Infinity',
+            r,
+            await p.evaluate(() => [__FCC.state, __FCC.paused, __FCC.mad?.t, __FCC.mad?.apoc?.mode]),
+          );
+          throw error;
+        });
+      console.log('Opening frame', r);
       const result = await p.evaluate((r) => {
         const g = __FCC,
           m = g.mad,

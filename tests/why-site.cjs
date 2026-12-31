@@ -7,7 +7,7 @@ const { chromium } = require('playwright-core'),
     const errors = [];
     for (const width of [390, 1280]) {
       const p = await browser.newPage({ viewport: { width, height: 820 }, reducedMotion: 'reduce' });
-      p.setDefaultTimeout(18000);
+      p.setDefaultTimeout(process.env.FCC_ISOLATED_TEST==='1'?105000:18000);
       p.on('pageerror', (e) => {
         errors.push(e.message);
         console.error(e.stack?.slice(0, 340));

@@ -3,9 +3,16 @@ import { arenas, disasterFor } from './disasterData.js';
 
 // Guides belong to the local pilot. No room needs to share a language choice.
 const key = 'why-disaster-guide';
+let preference;
+export function guideLanguage(es) {
+  preference = es ? 'es' : 'en';
+  try { localStorage.setItem(key, preference); } catch {}
+  document.dispatchEvent(new CustomEvent('why-language', { detail: !!es }));
+}
 export function spanish() {
   try {
-    return localStorage.getItem(key) === 'es';
+    if (preference) return preference === 'es';
+    return (localStorage.getItem(key) || localStorage.getItem('whymania-lang')) === 'es';
   } catch {
     return false;
   }
@@ -150,7 +157,7 @@ export function installGuide(preset, refresh) {
     const paragraphs = es
       ? [
           'Sigue el camino dorado. WASD para moverte. H dispara, J cambia de arma, L completa la acción, R sube o baja y Espacio salta. K cambia de acción y E la usa. Q abre las herramientas. C cambia la cámara y F la radio.',
-          'En pantalla táctil, mueve la palanca, toca GO para actuar y mantén FIRE para disparar. Con un control usa la palanca izquierda, el gatillo derecho y el botón Vista para la acción.',
+          'En pantalla táctil, mueve la palanca, toca IR para actuar y mantén TIRO para disparar. Con un control usa la palanca izquierda, el gatillo derecho y el botón Vista para la acción.',
           'Guarda tu equipo antes de unirte a una sala con código. La ciudad y el avance dependen de quien crea la sala. En Infinity War todos empiezan con una podadora.',
         ]
       : old;
@@ -163,14 +170,13 @@ export function installGuide(preset, refresh) {
     opt.lang = es ? 'es' : 'en';
     description.lang = opt.lang;
   }
-  switcher.onclick = () => {
-    es = !es;
-    try {
-      localStorage.setItem(key, es ? 'es' : 'en');
-    } catch {}
+  switcher.onclick = () => guideLanguage(!es);
+  document.addEventListener('why-language', event => {
+    es = event.detail;
+    document.getElementById('scrapLab')?.dispatchEvent(new CustomEvent('garage-language',{detail:es}));
     paint();
     refresh();
-  };
+  });
   paint();
   return (spec) => {
     description.textContent = brief(spec, es);

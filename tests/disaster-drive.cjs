@@ -98,7 +98,7 @@ async function desktop(browser) {
   await play(p);
   await p.keyboard.press('q');
   await p.waitForFunction(() => !document.querySelector('#edTray').hidden);
-  assert.equal(await p.locator('#edTray .edGrid button').count(), 15);
+  await soloCommands(p);
   assert.equal(await p.evaluate(() => document.activeElement.id), 'edClose');
   await snap(p, 'shortcuts');
   await p.keyboard.press('Enter');
@@ -133,7 +133,7 @@ async function desktop(browser) {
   await button(p, 12);
   assert(
     await p
-      .locator('#edTray .edGrid button')
+      .locator('#edTray .edGrid button:visible')
       .last()
       .evaluate((e) => e === document.activeElement),
   );
@@ -214,6 +214,44 @@ async function desktop(browser) {
   console.log('Chapter one clear, auto-save, reload and continue passed', result);
   await p.close();
 }
+async function soloCommands(p) {
+  const buttons = p.locator('#edTray .edGrid button');
+  assert.equal(await p.locator('#edTray .edGrid button:visible').count(), 15);
+  assert.deepEqual(
+    await buttons.evaluateAll((all) => all.filter((b) => b.hidden).map((b) => b.firstChild.textContent)),
+    ['Y', 'T'],
+  );
+}
+
+async function squadCommands(browser) {
+  const p = await browser.newPage({
+    viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce',
+  });
+  p.setDefaultTimeout(85000);
+  p.on('pageerror', (e) => errors.push(e.message));
+  const ticket = new URL('play/index.html?series=255&bench=practice&team=8&level=2&order=mix', url);
+  await p.goto(ticket.href, { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.__FCC?.net?.bench?.active?.length === 7);
+  await p.tap('#bGo');
+  await p.waitForFunction(() => __FCC.state === 'play' && __FCC.mad?.orbit?.q?.crew?.[0]?.goal);
+  await p.tap('#edActions');
+  const controls = p.locator('#edTray .edGrid button:visible');
+  await controls.last().waitFor();
+  assert.equal(await controls.count(), 17);
+  const order = controls.nth(15), rally = controls.nth(16);
+  assert.equal(await order.locator('b').innerText(), 'Y');
+  assert.equal(await rally.locator('b').innerText(), 'T');
+  const title = await order.innerText();
+  await order.tap();
+  await p.waitForFunction(() => __FCC.net.bench.config.tactics === 'cover');
+  assert.notEqual(await order.innerText(), title);
+  await snap(p, 'squad-tray');
+  await rally.tap();
+  await p.waitForFunction(() => __FCC.net.bench.ping?.id === 0 && document.getElementById('edTray').hidden);
+  assert(await p.evaluate(() => !__FCC.manual && !__FCC.god && !__FCC.net.peer));
+  console.log('Touch orders and backup with seven Zombie teammates passed');
+  await p.close();
+}
 async function phone(browser) {
   const p = await open(browser, 390, true);
   await click(p, '#edVersion');
@@ -277,6 +315,7 @@ async function phone(browser) {
   await p.waitForFunction(() => __FCC.mad.orbit.q.crew[0].tool !== 0);
   await p.locator('#edActions').tap();
   await p.waitForFunction(() => !document.querySelector('#edTray').hidden);
+  await soloCommands(p);
   await snap(p, 'tray390');
   assert.match(await p.locator('#edNotes').innerText(), /edificio/);
   await p.locator('#edTray .edGrid button').nth(2).tap();
@@ -293,8 +332,9 @@ async function phone(browser) {
     args: ['--enable-unsafe-swiftshader', '--mute-audio', '--disable-audio-input', '--disable-audio-output'],
   });
   try {
-    if (!process.env.MOBILE_ONLY) await desktop(browser);
-    if (!process.env.DESKTOP_ONLY) await phone(browser);
+    if (!process.env.SQUAD_ONLY && !process.env.MOBILE_ONLY) await desktop(browser);
+    if (!process.env.SQUAD_ONLY && !process.env.DESKTOP_ONLY) await phone(browser);
+    if (!process.env.MOBILE_ONLY && !process.env.DESKTOP_ONLY) await squadCommands(browser);
     assert.deepEqual(errors, []);
     console.log('INPUT PASSED');
   } finally {

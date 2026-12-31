@@ -4,6 +4,11 @@ import { P, merge, S, C, B, K, Cap, T, clamp, lerp, rnd } from './util.js';
 
 export const LOOK = { real: true, detail: 1 };
 const uReal = { value: 1 };
+// Suspend procedural surface noise at very low framerates. This does not
+// change the selected art style or how much geometry gets built.
+export function surfaceDetail(reduced) {
+  uReal.value = !reduced && LOOK.real && LOOK.detail > 0.5 ? 1 : 0;
+}
 export function setLook(real, quality) { LOOK.real = real; LOOK.detail = quality === 'low' ? 0.5 : quality === 'med' ? 0.75 : 1; uReal.value = real && quality !== 'low' ? 1 : 0; }
 
 // surface ids carried per vertex: 0 cloth, 1 painted skin, 2 metal, 3 leather, 4 hair, 5 wet (eyes, teeth)
@@ -42,7 +47,7 @@ float rB=0.;if(uBlood>0.){float q=rN(vOP*vec3(11.,6.,11.)+3.)*.7+rN(vOP*38.)*.3;
   };
   m.customProgramCacheKey = () => 'real' + (world ? 'W' : 'B') + pk + (key && !pk ? '' : ''); m.needsUpdate = true; return m;
 }
-export function realizeTree(root) { if (!uReal.value) return; root.traverse((o) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m.isMeshStandardMaterial && !m.normalMap && !m.transparent) realize(m, { world: true }); }); }
+export function realizeTree(root) { if (!LOOK.real || LOOK.detail <= 0.5) return; root.traverse((o) => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m.isMeshStandardMaterial && !m.normalMap && !m.transparent) realize(m, { world: true }); }); }
 
 // ---------- sculpting ----------
 const V = new THREE.Vector3(), COL = new THREE.Color(), n3 = (x, y, z) => { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); };

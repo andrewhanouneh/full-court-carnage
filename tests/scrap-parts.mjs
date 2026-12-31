@@ -52,8 +52,8 @@ console.log(
 
 const full = {
   frame: [120, 140, 1],
-  kit: Array.from({ length: 24 }, (_, i) => 1 + (i % 13)),
-  pose: Array.from({ length: 24 }, (_, i) => [((i % 6) - 3) * 105, (Math.floor(i / 6) - 2) * 105, 95, i * 6]),
+  kit: Array.from({ length: 48 }, (_, i) => 1 + (i % 13)),
+  pose: Array.from({ length: 48 }, (_, i) => [((i % 6) - 3) * 105, (Math.floor(i / 6)%4 - 2) * 105, 95+(i>=24?80:0), (i%24) * 6]),
 };
 for (const d of [...presets.map((p) => p[1]).filter((p) => p.pose), full]) {
   assert(valid(d));
@@ -112,5 +112,5 @@ b.rig.heading = 0;
 drive(o, b, {}, 0, 0.01, 16);
 assert(buddy.ghost);
 console.log(
-  '24 mounts, transformations, cycling, malformed designs, saw, directional mortar and co-op defib passed',
+  '48 mounts, transformations, cycling, malformed designs, saw, directional mortar and co-op defib passed',
 );

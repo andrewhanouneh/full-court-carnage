@@ -1,3 +1,4 @@
+import { shortName } from './botKit.js'
 import { arenas } from './disasterData.js';
 export const tau = Math.PI * 2;
 export const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -253,7 +254,7 @@ export function scenery(o, b) {
     b.z = a.z;
     b.v = 7;
   };
-  o.note(sites[q.map][i] + ' • P' + (b.id + 1));
+  o.note(sites[q.map][i] + ' • ' + shortName(b));
   o.burst(p, 1);
   switch (q.map) {
     case 0:

@@ -315,7 +315,7 @@ export function celebration(view, b, q, t) {
         B(p, ink, 0, h * 0.5 - 0.43, 0, 2.36, h + 0.73, 2.43);
         B(p, color, 0, h, 0, 2.4, 0.19, 2.48);
         const group = G(p, 0, h, 0),
-          animate = puppet(group, { id: u.id }, color);
+          animate = puppet(group, { id: u.id, bot: u.bot }, color, still);
         const prize = G(p, -0.73, h + 0.1, 0.96);
         prize.scale.setScalar(1.88);
         const polish = medal(prize, u.award);

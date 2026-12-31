@@ -226,7 +226,15 @@ const w = +(process.env.W || 660),
         );
       }
       if (process.env.SHOTS) {
-        await page.screenshot({ path: process.env.SNAP + '/mode-' + mode + '.jpg' });
+        // Guide illustrations come directly from a rendered, verified game.
+        if(process.env.GALLERY)await page.evaluate(()=>{
+          const g=__FCC
+          g.mad.orbit.view.hud.root.style.visibility='hidden'
+          const toast=document.querySelector('#progToast')
+          if(toast)toast.style.visibility='hidden'
+          g.render()
+        })
+        await page.screenshot({quality:process.env.GALLERY?90:80,path: process.env.SNAP + '/mode-' + mode + '.jpg' });
       }
       console.log('Rendered', ...result.slice(0, 5));
     }

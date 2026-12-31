@@ -1,3 +1,5 @@
+import { postScene } from './postScene.js'
+import { carnival } from './midwayScene.js'
 import { district } from './disasterDistrict.js';
 import { stunts } from './disasterStunts.js';
 import { sights, wildlife, beast } from './disasterSights.js';
@@ -26,6 +28,7 @@ import { partyScene, mission, effects, beacon } from './disasterObjectives.js';
 import { arenas, colors } from './disasterData.js';
 import { dist, ground, heading, nearest, team, clamp, point } from './disasterSpace.js';
 import { showcase, celebration } from './disasterSetpieces.js';
+import { fitting, proposedFit } from './fieldFit.js';
 import { Broadcast } from './disasterHud.js';
 const V = T.Vector3;
 const up = new V(0, 1, 0);
@@ -123,7 +126,7 @@ export class Studio {
     scene.fog = new T.Fog(env[3], 26, 78);
     this.art = new T.Group();
     this.stage = new Scenery(this.art, q);
-    this.earth = new Terrain(scene, q);
+    this.earth = new Terrain(scene, q, this.low);
     this.earth.mesh.receiveShadow = true;
     this.sun.castShadow = !this.low;
     this.camUpdate = true;
@@ -239,6 +242,22 @@ export class Studio {
       )
       .applyQuaternion(center.quaternion)
       .add(center.position);
+    // Keep the edited vehicle in view while a passenger works from the
+    // ground. Reuse the world's local up direction on curved maps.
+    const driver = !size && b.edit && q.crew[b.edit.id];
+    const machine = driver && (driver.ride ? driver : driver.park);
+    if (machine && driver.rig && !this.intro && (angle === 0 || angle === 2)) {
+      const r = driver.rig;
+      let span = 1.45;
+      for (const row of r.pose) span = Math.max(span, Math.abs(row[0])*.01, Math.abs(row[1])*.01);
+      if (b.edit.page===fitting && b.edit.spot && b.edit.slot===r.kit.length)
+        span = Math.max(span, Math.abs(b.edit.spot[0])*.01, Math.abs(b.edit.spot[1])*.01);
+      const distance = (span + 1.5) * (ratio < .82 ? Math.max(3.3,1.68/ratio) : 2.15);
+      place(center,q,t,machine);
+      focus.set(0,1.35,ratio<.82 ? .46 : 0).applyQuaternion(center.quaternion).add(center.position);
+      from.set(angle === 2 ? 0 : 0.48, angle === 2 ? 2 : 1.2, angle === 2 ? 0.045 : 1).setLength(distance)
+        .applyQuaternion(center.quaternion).add(focus);
+    }
     const u = this.temp.copy(up).applyQuaternion(center.quaternion);
     const smooth =
       size || this.camUpdate || angle || this.still || camera.position.distanceToSquared(from) > 18 * 18
@@ -282,8 +301,9 @@ export class Studio {
     const body = add(
       'p' + b.id,
       b,
-      (p) => pilot(p, b, q, t),
+      (p) => pilot(p, b, q, t, this.still),
       [
+        b.bot,
         b.tool,
         b.legs,
         b.hero,
@@ -333,12 +353,15 @@ export class Studio {
             };
           });
       }
-      const state = editing ? { ...r, slot: Math.min(r.kit.length - 1, local.edit.slot) } : r;
+      const trial = editing && local.edit.page === fitting && proposedFit(local.edit,r);
+      const preview = trial ? { ...r, ...trial, health:r.health.slice() } : r;
+      if(trial) preview.health[local.edit.slot]=100;
+      const state = editing ? { ...preview, inspecting:true, still:this.still, slot: Math.min(preview.kit.length - 1, local.edit.slot) } : r;
       add(
         'car' + b.id,
         d,
-        (p) => vehicleArt(p, r, b.id, editing),
-        rigKey(r) + editing,
+        (p) => vehicleArt(p, state, b.id, editing),
+        rigKey(state) + editing,
         b.ride ? false : 4.85,
         state,
       );
@@ -394,6 +417,10 @@ export class Studio {
             item.scale.setScalar(0.68);
           });
         const machine = copy && vehicleArt(p, copy.kit ? copy : { kit: copy }, z.id, false, true);
+        const signal=G(p,0,z.heavy?5.14:4.12,0)
+        B(signal,gold,0,0,0,.22,.84,.22)
+        B(signal,gold,0,-.66,0,.24,.24,.24)
+        const tell=hoop(signal,orange,0,-signal.position.y+.15,0,3.1)
         const health = G(p, 0, z.heavy ? 4.35 : 3.31, 0);
         B(health, ink, 0, 0, 0, 1.89, 0.26, 0.19);
         const bar = B(health, pink, 0, 0, 0.04, 1.66, 0.14, 0.22);
@@ -401,6 +428,8 @@ export class Studio {
           awake(a, q, t);
           if (machine)
             machine({ ...copy, heading: 0, spin: t * 6, health: copy.health || [], slot: 0 }, q, t);
+          signal.visible=!!a.signal
+          if(a.signal&&!this.still)tell.scale.setScalar(1+Math.sin(t*8)*.13)
           health.visible = a.hp < a.max || a.heavy;
           health.rotation.y = -p.rotation.y;
           bar.scale.x = 1.66 * clamp(a.hp / a.max, 0, 1);
@@ -409,7 +438,7 @@ export class Studio {
       [z.kind, z.variant, z.car, z.hybrid, z.sausage, z.rebuilt?.join('.'), copy?.kit?.join('.')].join(),
       z.car || z.heavy ? 3.63 : 2.2,
     );
-    const target = nearest(z, team(q));
+    const target = q.crew[z.mark]||nearest(z, team(q));
     if (a && target) a.rotation.y = heading(z, target);
   }
   draw(q, b, t, renderer, ratio, angle = 0) {
@@ -427,6 +456,18 @@ export class Studio {
     if (q.celebrate) celebration(this, b, q, t);
     else {
       this.stage.tick(now, q);
+      const falling = new Map((q.collapseMarks || []).map(f => [f.id, f]));
+      for (const f of falling.values()) {
+        const site = {x:f.x+f.dx*2.3, z:f.z+f.dz*2.3};
+        const danger = add('fall'+f.id, site, p=>{
+          hoop(p, gold, 0, .15, 0, 5.5);
+          for(const sign of [-1,1]) B(p, pink, sign*.56, .17, 0, .23,.09,1.63).rotation.y = -sign*.89;
+        });
+        if(danger){
+          danger.rotation.y = Math.atan2(f.dx,f.dz);
+          if(!this.still) danger.position.y = .07+.06*Math.sin(t*16);
+        }
+      }
       for (const a of q.props)
         if (
           a.life &&
@@ -440,6 +481,12 @@ export class Studio {
             [a.kind, a.owner, a.enemyCity].join(),
             a.h < 3.1 ? 4.15 : false,
           );
+          if(p){
+            const warning = falling.get(a.id);
+            const angle = warning && !this.still ? 1.1*Math.pow(Math.max(0,Math.min(1,1-(warning.at-t)/.62)),2) : 0;
+            p.rotation.x = angle*(warning?.dz||0);
+            p.rotation.z = -angle*(warning?.dx||0);
+          }
           // Clear a sightline through towers directly between the player and camera.
           if (
             p &&
@@ -481,8 +528,13 @@ export class Studio {
           (p) => {
             const obj = component(p, a.k);
             obj.position.y = 0.8;
-            hoop(p, gold, 0, 0.21, 0, 1.43);
-            return (a, q, t) => (obj.rotation.y = t);
+            const ring=hoop(p,gold,0,.21,0,1.43)
+            return (a,q,t)=>{
+              ring.visible=!a.loose
+              obj.position.y=a.loose?0:.76
+              const spin=this.still?0:a.angle??t
+              obj.rotation.set(a.loose?spin*.73:0,spin,a.loose?spin*.32:0)
+            }
           },
           a.k,
           1.41,
@@ -593,6 +645,8 @@ export class Studio {
       effects(this, b, q, t);
       showcase(this, b, q, t);
       if (!q.finished && !this.intro && !angle && !b.ghost && !b.edit) this.trails(b, b.goal);
+      if(q.dare)carnival(this,b);
+      if(q.post)postScene(this,b);
       for (const a of q.fx)
         if (a.x !== a.u || a.z !== a.w) {
           const ray = add('ray' + a.id, a, (p) => {
@@ -632,6 +686,7 @@ export class DisasterView {
     if (!b || !q.size) return;
     this.world.draw(q, b, t, g.r, rendererAspect(g), o.angle || 0);
     this.hud.tick(o, this.world.cam);
+    if(g.net.on)g.net.presence.painted();
   }
   dispose() {
     this.hud.dispose();

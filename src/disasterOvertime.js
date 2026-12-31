@@ -18,7 +18,7 @@ import { wear, world } from './scrap.js';
 // player's mutable rig. The mechanic carries the actual pieces it collects.
 export function salvage(o, z, b) {
   const { t, q } = o;
-  const loose = nearest(z, q.scrap, 8);
+  const loose = nearest(z, q.scrap.filter(p=>!p.loose), 8);
   let part;
   if (loose) {
     part = loose.k;
@@ -46,7 +46,7 @@ export function salvage(o, z, b) {
     o.ray(z, car, 1);
     if (r.kit[slot]) return;
     part = k;
-    const i = q.scrap.findLastIndex((a) => a.k === k && a.at > t && dist(a, car) < 0.1);
+    const i = q.scrap.findLastIndex((a) => a.k === k && a.at > t && (a.source===car.id && a.socket===slot || dist(a, car) < 0.1));
     if (i >= 0) q.scrap.splice(i, 1);
   }
   if (!part) return;

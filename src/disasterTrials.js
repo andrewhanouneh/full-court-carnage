@@ -1,3 +1,4 @@
+import { shortName } from './botKit.js'
 import { finalRow, finalStage } from './disasterFinales.js';
 import {
   front,
@@ -227,7 +228,7 @@ export function confiscate(o, b) {
       u.seat = null;
       u.v = 9;
     }
-  o.note('P' + (b.id + 1) + ' lost a machine. Break the marked magnet to recover it.');
+  o.note(shortName(b) + ' lost a machine. Break the marked magnet to recover it.');
 }
 export function freeCars(o) {
   const { q } = o,

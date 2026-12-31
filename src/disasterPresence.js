@@ -25,12 +25,92 @@ export class Presence {
   heard() {
     this.last = performance.now();
   }
+  kickoff(disaster, now = performance.now()) {
+    // Waiting for a friend or choosing a rig in a lobby isn't a missed packet.
+    // An initial shader compile can block one end before its first image.
+    // End that allowance as soon as that specific peer reports a frame.
+    this.frameAt = this.last = this.tickAt = now;
+    this.motionAt = now;
+    this.slowFrame = false;
+    this.courtGrace = 0;
+    this.firstFrame = !!disaster;
+    this.pendingUntil = disaster ? now + 35000 : 0;
+    if (this.net.host)
+      for (const x of this.net.mates.values()) {
+        if (Number.isInteger(x.bot)) continue;
+        x.last = now;
+        x.pendingUntil = this.pendingUntil;
+        x.drainedFor = null;
+        x.openingUntil = 0;
+      }
+  }
+  // Classic courts and their next quarters can compile different arenas.
+  // Some browsers block both timers and movement while shaders compile.
+  // Start once per court and stop as soon as the guest has sent a second
+  // of positions. A stalled player cannot refresh this allowance.
+  openCourt(now = performance.now()) {
+    const net = this.net;
+    if (!net.on || !net.host || !net.playing || isDisasterRoom(net)) return;
+    for (const x of net.mates.values()) {
+      if (Number.isInteger(x.bot) || !x.conn?.open) continue;
+      x.openingUntil = now + 60000;
+      x.samples = 0;
+    }
+  }
+  position(peer) {
+    if (peer.openingUntil && ++peer.samples >= 20) peer.openingUntil = 0;
+  }
+  // A stalled graphics thread cannot process queued guest input. On resume
+  // allow one short drain per last packet. Repeated long frames without a
+  // new packet must never extend a disconnected guest's seat indefinitely.
+  frame(now) {
+    const paused = now - this.frameAt > 4000;
+    // A pair of extremely long frames can leave both renderers waiting
+    // while WebRTC is still connected. Cap the allowance from the last
+    // received packet, never from a fresh frame on a silent connection.
+    if (paused && this.slowFrame) this.courtGrace = now + 12000;
+    this.slowFrame = paused;
+    this.frameAt = now;
+    if (!paused || !this.net.host) return;
+    for (const peer of this.net.mates.values()) {
+      if (Number.isInteger(peer.bot) || peer.drainedFor === peer.last) continue;
+      peer.drainedFor = peer.last;
+      peer.pendingUntil = Math.max(peer.pendingUntil || 0, now + 1800);
+    }
+  }
+  painted() {
+    if (!this.firstFrame || !this.net.on) return;
+    this.firstFrame = false;
+    const message = { t: 'present', painted: true };
+    if (this.net.host) this.net.cast(message);
+    else this.net.send(message);
+  }
+  stale(x, now, limit = timeout) {
+    return !(now < x.pendingUntil) && now - x.last >= limit;
+  }
+  seatExpired(peer, now) {
+    if (peer.conn?.open && now < peer.openingUntil) return false;
+    const slow = now < this.courtGrace && peer.conn?.open && !isDisasterRoom(this.net);
+    return this.stale(peer, now, slow ? 36000 : 20000);
+  }
   tick(now) {
     const net = this.net;
     if (this.peer !== net.peer) return;
     const resumed = !this.active || now - this.tickAt > 4000;
     this.tickAt = now;
     if (!isDisasterRoom(net)) {
+      // Normal court traffic depends on animation frames. While shaders
+      // compile or the renderer stalls, keep the guest's existing channel
+      // alive without sending a move, advancing the game or creating a peer.
+      if (
+        net.on &&
+        net.playing &&
+        !net.host &&
+        net.up?.open &&
+        now - this.motionAt >= 900 &&
+        (net.up.dataChannel?.bufferedAmount || 0) < 60000
+      )
+        net.send(awake);
       this.last = now;
       this.active = false;
       return;
@@ -39,8 +119,9 @@ export class Presence {
     if (net.host) {
       // A hidden tab can be suspended. Give its peers a chance to answer on wake.
       for (const x of net.mates.values()) {
+        if (Number.isInteger(x.bot)) continue;
         if (resumed) x.last = now;
-        if (now - x.last >= timeout) {
+        if (this.stale(x, now)) {
           net.links.delete(x.conn);
           net.drop(x);
           try {
@@ -52,7 +133,7 @@ export class Presence {
       }
     } else {
       if (resumed) this.last = now;
-      if (now - this.last >= timeout) return net.lost(this.peer);
+      if (this.stale(this, now)) return net.lost(this.peer);
       net.send(awake);
     }
   }
@@ -61,6 +142,8 @@ export class Presence {
     this.timer = null;
     window.removeEventListener('pagehide', this.hide);
     this.peer = null;
+    this.firstFrame = false;
+    this.pendingUntil = 0;
   }
   bye() {
     this.stop();

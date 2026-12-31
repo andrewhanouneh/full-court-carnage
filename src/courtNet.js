@@ -45,10 +45,18 @@ export function receiveCourt(net, actor, msg) {
     actor.nextCourt = now + 100;
     net.cast({ t: 'court', id: actor.id, i: msg.i, o: o.toArray(), d: d.toArray(), power, left }, actor);
   }
+  actor.recoil=true;
   game.sfxAt(gun.sfx, o);
   fireCourt(game, gun, o.clone().addScaledVector(d, 0.7), o, d.normalize(), actor, actor.id, power, left);
 }
 
+// Only transfer effects understood by the contact handler. Guest hits and
+// host hits go through the same bounded direction and knockback rules.
+export function courtEffect(msg) {
+  if (!['netbow','ankles','board','chicken','bus','inflatable'].includes(msg?.court)) return {};
+  const dir = vector(msg.dir, 2);
+  return dir ? { court: msg.court, dir: dir.toArray() } : {};
+}
 export function rivalReaction(game, m) {
   if (!game || !m || typeof m !== 'object') return;
   const p = game.player;

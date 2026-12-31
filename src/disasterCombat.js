@@ -1,3 +1,4 @@
+import { shortName } from './botKit.js'
 import { flight, split, bond, staple } from './disasterArsenal.js';
 import { instruments, mutations, haunting, professions } from './disasterData.js';
 import {
@@ -46,7 +47,7 @@ export function fuse(o, b, n, starting = false) {
     b.disguise = o.t + 16;
   }
   b.nextPower = (n + 1) % mutations.length;
-  if (!starting) o.note('P' + (b.id + 1) + ' • ' + mutations[n] + ' • ' + b.power.length + '/4');
+  if (!starting) o.note(shortName(b) + ' • ' + mutations[n] + ' • ' + b.power.length + '/4');
 }
 export function restore(o, b) {
   const { q, t } = o;
@@ -80,7 +81,7 @@ export function revive(o, b) {
   b.h = 1;
   b.shards = 0;
   b.costume = null;
-  o.news('P' + (b.id + 1) + ' is alive. HR has been notified.');
+  o.news(shortName(b) + ' is alive. HR has been notified.');
   o.burst(b, 1);
 }
 export function hurt(o, b, amount, by) {
@@ -113,7 +114,7 @@ export function hurt(o, b, amount, by) {
     b.hp = 65;
     b.shield = t + 5;
     b.v = 16;
-    o.news('A piano missed P' + (b.id + 1) + '. It hit the paperwork.');
+    o.news('A piano missed ' + shortName(b) + '. It hit the paperwork.');
     return;
   }
   if (has(b, 12) && !b.shards) {
@@ -139,7 +140,7 @@ export function hurt(o, b, amount, by) {
     by.pvp++;
     by.coins += 4;
   }
-  o.news('P' + (b.id + 1) + ' clocks in as ' + haunting[b.role] + ' • J switch • H haunt');
+  o.news(shortName(b) + ' clocks in as ' + haunting[b.role] + ' • J switch • H haunt');
 }
 export function damage(o, z, b, amount) {
   const { q, t } = o;

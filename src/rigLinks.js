@@ -1,5 +1,9 @@
 // Mechanical rig math is shared by the garage, host collisions and client rendering.
 // Mount rows use centimetres and degrees. A child can only refer to an earlier row.
+// Numeric masks fit in one JSON number. JS bitwise operators silently wrap at 32.
+export const mountLimit=48
+export const allMounts=2**mountLimit-1
+export const energized=(mask,index)=>mask===-1||Math.floor(mask/2**index)%2===1
 export const modules = [
   ['Hinge', 2, 'Fold an entire branch. Select this hinge as the parent of a wing or a jaw.'],
   ['Piston', 3, 'Extends children along its heading and punches on contact.'],
@@ -106,8 +110,8 @@ export function powerMask(r, t, air, speed, near) {
       Math.floor(t * 2) % 2 === 0,
       !r.active,
     ][trigger];
-    if (parent >= 0 && r.kit[parent] === 23) live = !!(mask & (1 << parent));
-    if (live) mask |= 1 << i;
+    if (parent >= 0 && r.kit[parent] === 23) live = energized(mask,parent);
+    if (live) mask += 2**i;
   }
   return mask;
 }
@@ -138,7 +142,7 @@ export function articulate(r, t) {
       yaw = base.yaw;
       pitch = base.pitch;
     }
-    const powered = !!(r.mask & (1 << i)),
+    const powered = energized(r.mask,i),
       u = powered ? 1 : 0,
       cycle = t * 5 + i * Math.PI;
     if (k === 14) yaw += u * (x < 0 ? -1 : 1) * 1.28;
@@ -284,4 +288,37 @@ rig('Full tilt pinball', 160, 190, 1, [
   ...pair(32, 152, -126),
   [19, 0, -178, 110, 180, -1, 2],
 ]);
+
+// Large working assemblies. Each wing can lose power or shear off independently.
+const gantry = [
+ [25,0,60,132],[30,0,-115,127],[37,0,10,260],
+ [31,0,224,128,0,-1,2],[35,0,-104,246],[12,0,-260,145],
+]
+for(const side of [-1,1]){
+ const p=gantry.length
+ gantry.push([23,side*86,0,139,0,-1,2],
+  [14,side*162,35,160,0,p],[7,side*259,60,164,0,p+1],
+  [16,side*287,46,289,0,p+2],[20,side*181,158,128,0,p+1],
+  [11,side*175,270,114,0,p+4],[24,side*133,-171,181,0,-1,1],
+  [1,side*132,-262,160,0,p+6],[6,side*135,-180,285,0,p+6],
+  [9,side*113,160,70],[9,side*115,-130,70])
+}
+rig('Mall security mothership',175,225,2,gantry)
+const centipede=[[25,0,138,151],[30,0,0,142],[30,0,-152,135],[36,0,270,130,0,-1,2]]
+for(const side of [-1,1]) {
+ for(let i=0;i<6;i++){
+   const p=centipede.length,z=-245+i*94
+   centipede.push([17,side*125,z,122,side*90,-1,5],
+     [28,side*217,z,75,side*90,p],[i%2?32:4,side*304,z,85,side*90,p+1])
+ }
+ centipede.push([19,side*83,207,228,0,-1,2],[10,side*87,-202,212],[1,side*92,-300,118],[22,side*78,-92,335])
+}
+rig('Forty-eight legs late',190,258,4,centipede)
+const sundae=[[25,0,10,147],[29,0,-144,137],[31,0,159,142],[34,0,-177,279,0,-1,3]]
+for(let i=0;i<8;i++){
+ const a=i*Math.PI/4,p=sundae.length,ang=i*45>180?i*45-360:i*45
+ const arm=(k,r,y,link=-1,trig=1)=>[k,Math.round(Math.sin(a)*r),Math.round(Math.cos(a)*r),y,ang,link,trig]
+ sundae.push(arm(15,205,105,-1,6),arm(i%2?2:32,326,91,p),arm(22,243,273,p),arm(9,260,68))
+}
+rig('The bumper carousel',180,183,1,sundae)
 export const machinePlans = designs;

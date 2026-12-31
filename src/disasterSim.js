@@ -1,3 +1,9 @@
+import { fitting } from './fieldFit.js';
+import { SideShow } from './sideShow.js'
+import { Showrunner } from './showrunner.js'
+import { Collapse } from './collapse.js'
+import { garagePhysics } from './rigPhysics.js'
+import { shortName, playerLabel, isBot } from './botKit.js'
 import { decks } from './disasterDeck.js';
 import { climb, ricochet } from './disasterPerks.js';
 import { kitchen } from './disasterOvertime.js';
@@ -191,6 +197,7 @@ export class Simulation {
     this.secret = {};
     this.inputs = {};
     this.signatures = {};
+    this.sideShow = new SideShow(new Showrunner(seed));
     this.start();
   }
   rand(n) {
@@ -284,6 +291,8 @@ export class Simulation {
       q.crew[id] = entrant(id, i, prev.crew[id], this);
     });
     structures(this);
+    this.collapse = new Collapse(q);
+    this.sideShow.reset(this);
     initWorld(this);
     openField(this);
     if (
@@ -308,7 +317,7 @@ export class Simulation {
     if (!q.news) this.news(q.title + ' • ' + arena[0]);
     if (prev.poll) {
       // Count once at the boundary. A disconnected voter no longer has a ballot.
-      const tally = prev.poll.map((_, i) => team(prev).filter((u) => u.pick === i).length);
+      const tally = prev.poll.map((_, i) => team(prev).filter((u) => !isBot(u) && u.pick === i).length);
       const high = Math.max(...tally);
       if (high) {
         const leaders = prev.poll.filter((_, i) => tally[i] === high);
@@ -356,11 +365,13 @@ export class Simulation {
     if (msg.pick != null) return;
     const old = this.inputs[id];
     const k = clean(msg.buttons, 63);
+    const fit = k & 16 ? (typeof msg.fit==='string' && msg.fit.length<=64 ? msg.fit : undefined) : old?.fit;
     this.inputs[id] = {
       x: axis(msg.x),
       y: axis(msg.y),
       fire: msg.fire === true,
       buttons: (old?.buttons || 0) | k,
+      fit,
       cmd: clean(msg.cmd, 15) || old?.cmd || 0,
       until: this.t + 0.55,
     };
@@ -460,6 +471,7 @@ export class Simulation {
     if (p.site != null) siteHealth(q, p);
     if (p.life) return;
     if (b) {
+      this.collapse.kick(this, p, b, undefined, undefined, b.ride ? 1 : .85);
       b.points += 4;
       b.breaks++;
       b.coins += 2;
@@ -472,7 +484,7 @@ export class Simulation {
         a.vx = this.rand(9) - 4;
         a.vz = this.rand(9) - 4;
       }
-    if (!p.site && !p.locked && q.scrap.length < 24 && this.rand(3) === 0)
+    if (p.site == null && !p.locked && q.scrap.length < 24 && this.rand(3) === 0)
       q.scrap.push({ x: p.x, z: p.z, k: 1 + this.rand(37), id: ++q.serial, at: this.t + 0.1 });
   }
   progress(b) {
@@ -554,6 +566,7 @@ export class Simulation {
   }
 
   utility(b, action) {
+    if(isBot(b) && [6,11,12,13].includes(action))return;
     const { q, t } = this;
     switch (action) {
       case 0:
@@ -583,11 +596,11 @@ export class Simulation {
       case 6:
         if (q.type === 'party' && q.index === 3 && q.game.private > t) {
           this.secret[b.id] = ((this.secret[b.id] || 0) + 1) % 12;
-          this.note('P' + (b.id + 1) + ' filed a confidential disaster.');
+          this.note(shortName(b) + ' filed a confidential disaster.');
           return;
         }
         b.vote = (b.vote + 1) % 12;
-        this.note('P' + (b.id + 1) + ' votes for ' + calamities[b.vote]);
+        this.note(shortName(b) + ' votes for ' + calamities[b.vote]);
         break;
       case 7:
         interact(this, b);
@@ -607,10 +620,11 @@ export class Simulation {
         this.note('Saved to the exhibition. Find it in Fleet.');
         break;
       case 12: {
-        const names = team(q);
+        const names = team(q).filter(u=>!isBot(u));
+        if(!names.length)return;
         const i = names.findIndex((a) => a.id === b.candidate);
         b.candidate = names[(i + 1) % names.length].id;
-        this.note('You voted for P' + (b.candidate + 1));
+        this.note('You voted for ' + playerLabel(q, b.candidate));
         break;
       }
       case 13:
@@ -696,6 +710,9 @@ export class Simulation {
       b.h = 1.6;
       return;
     }
+    // A delayed, repeated weld must not turn into an unrelated Use action
+    // just because this pilot left the pit in the previous tick.
+    if (a.fit && b.edit?.page!==fitting) k &= ~16;
     if (b.edit) {
       editRig(this, b, a, k);
       return;
@@ -758,6 +775,7 @@ export class Simulation {
     )
       speed *= 0.68;
     if (q.icing > t) speed *= 0.84;
+    if (b.sugar > t) speed *= 1.32;
     if (!b.ride && b.rush > t) speed *= 1.4;
     if (b.ride) {
       b.rideTime += dt;
@@ -959,7 +977,7 @@ export class Simulation {
     q.result = ok
       ? q.saveIndex >= 0
         ? 'New Game Plus • ' + q.total + ' chapters'
-        : q.title + ' • P' + (q.top + 1) + ' MVP'
+        : q.title + ' • ' + playerLabel(q, q.top) + ' MVP'
       : 'The universe filed a complaint';
   }
   step(dt) {
@@ -980,13 +998,17 @@ export class Simulation {
       }
       this.pilot(b, a, a.buttons || 0, dt);
       a.buttons = 0;
+      a.fit = undefined;
       a.cmd = 0;
     }
+    garagePhysics(this,dt);
+    this.collapse.update(this);
     decks(this, dt);
     landscape(this, dt);
     worldTick(this, dt);
     fieldTick(this, dt);
     director(this, dt);
+    this.sideShow.update(this);
     this.dynamics(dt);
     kitchen(this);
     horde(this, dt);

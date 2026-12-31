@@ -1,7 +1,7 @@
 // The modal owns directional input. Leave the underlying title/score
 // screen alone and dispatch the same changes as a keyboard selection.
 export function modalPad(action) {
-  const modal = document.querySelector('#reel20[open],#festival.edMenu[open]');
+  const modal = document.querySelector('#botDraft[open],#reel20[open],#festival.edMenu[open]');
   if (!modal) return false;
   if (action === 'back') {
     const back = modal.querySelector('figure:not([hidden]) button');
@@ -53,7 +53,7 @@ export function fieldPad(hud, action) {
     if (Tray.contains(a)) a.click();
     return;
   }
-  const buttons = hud.buttons;
+  const buttons = hud.buttons.filter(b=>!b.hidden);
   const columns = buttons.findIndex((e, i) => i > 0 && e.offsetTop > buttons[0].offsetTop);
   const index = buttons.indexOf(a);
   const step = action === 'left' || action === 'up' ? -1 : 1;

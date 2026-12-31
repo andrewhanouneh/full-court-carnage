@@ -1,3 +1,7 @@
+import { mailHint } from './postRun.js'
+import { fieldEs, statsEs, handset, touchEs } from './fieldLanguage.js'
+import { shortName, playerLabel, isBot } from './botKit.js'
+import { dareText, nextGate, radius } from './sideShow.js'
 import { stormName, tip } from './disasterTips.js';
 import { forecastIcon } from './disasterForecast.js';
 import { honorees, awards } from './disasterPrizes.js';
@@ -23,9 +27,9 @@ import {
 import { ground, dist, nearest, team, sphereAt, clamp } from './disasterSpace.js';
 import { guidance } from './disasterTrials.js';
 import { acts } from './disasterBoss.js';
-import { editing } from './disasterRig.js';
-import { parts } from './scrap.js';
-import { switches } from './rigLinks.js';
+import { partName } from './garageLanguage.js';
+import { fitting } from './fieldFit.js';
+import { pitText, pitKeys, cargoPrompt, fitNotice } from './fitLabels.js';
 import { counters } from './disasterHorde.js';
 import { stations } from './disasterRadio.js';
 const fmt = (n) => Math.ceil(Math.max(0, n));
@@ -68,8 +72,8 @@ const padKeys = {
   Q: 'LB',
   Space: 'A',
 };
-function prompts(text, input) {
-  const guide = input.touch ? touchKeys : input.pad ? padKeys : null;
+function prompts(text, input, es=false) {
+  const guide = input.touch ? (es?touchEs:touchKeys) : input.pad ? padKeys : null;
   return guide ? text.replace(/\b(WASD|Space|[HLKJREXBQ])\b/g, (key) => guide[key]) : text;
 }
 const tips = [
@@ -98,7 +102,7 @@ function info(q, b, t) {
   return q.guide;
 }
 function stats(q, b, t) {
-  if (b.deck) return 'Rooftop • P' + (b.deck.owner + 1) + ' • Space to launch';
+  if (b.deck) return 'Rooftop • ' + playerLabel(q, b.deck.owner) + ' • Space to launch';
   if (q.forecast) return calamities[q.forecast.id] + ' in ' + fmt(q.forecast.at - t) + 's';
   if (q.morale > t) return 'Early storm • ' + fmt(q.voteAt - t) + 's';
   if (b.out) return 'Eliminated • ' + haunting[b.role];
@@ -115,7 +119,7 @@ function stats(q, b, t) {
         return 'Estate $' + b.homeValue + (b.debtDue > t ? ' • Tax in ' + fmt(b.debtDue - t) + 's' : '');
       case 2:
         return (
-          (g.ball === b.id ? 'Roll!' : 'P' + (g.ball + 1) + ' rolls') +
+          (g.ball === b.id ? 'Roll!' : playerLabel(q, g.ball) + ' rolls') +
           ' • ' +
           fmt(g.clock - t) +
           's • ' +
@@ -163,14 +167,14 @@ function stats(q, b, t) {
     }
   }
   if (q.type === 'party' && q.index === 8) return b.roleName + ' • crew';
-  if (q.type === 'city') return 'P' + (q.city.mayor + 1) + ' • ' + bylaws[q.city.law];
+  if (q.type === 'city') return playerLabel(q, q.city.mayor) + ' • ' + bylaws[q.city.law];
   if (q.type === 'campaign' && q.index === 3) return 'Oxygen ' + fmt(q.air) + '%';
   if (q.type === 'campaign' && q.index === 1)
     return 'Fuel ' + fmt(q.fuel) + '%' + (q.game.shelter ? ' • Motel ' + fmt(q.game.shelter.hp) + '%' : '');
   if (q.task === 'escort') return 'Hull ' + fmt(q.game.fort) + ' / 120';
   if (q.boss.finale === 'moon') return 'Earth ' + q.boss.earth + '%';
   if (q.boss.finale === 'check')
-    return q.boss.receipt < 0 ? 'No receipt' : 'Receipt • P' + (q.boss.receipt + 1);
+    return q.boss.receipt < 0 ? 'No receipt' : 'Receipt • ' + playerLabel(q, q.boss.receipt);
   if (q.day) return 'Day ' + q.day + ' / 100';
   if (q.map === 4)
     return 'Floor ' + q.floorNo + ' • ' + (q.falling > t ? 'Jump now!' : 'Lift ' + fmt(q.mapTimer - t) + 's');
@@ -178,8 +182,9 @@ function stats(q, b, t) {
   if (q.map === 7 && b.under > t) return 'Air ' + fmt(b.breath) + '%';
   if (q.eventEnd > t) return calamities[q.disaster];
   if (q.adaptation >= 0) return 'Evolved • ' + counters[q.adaptation];
+  const crew = team(q), bots = crew.filter(isBot).length;
   return (
-    (q.outbreak ? 'Wave ' + q.wave : team(q).length + ' pilot' + (team(q).length === 1 ? '' : 's')) +
+    (q.outbreak ? 'Wave ' + q.wave : bots ? (crew.length-bots)+'P + '+bots+' BOT' : crew.length + ' pilot' + (crew.length === 1 ? '' : 's')) +
     ' • Vote ' +
     fmt(q.voteAt - t) +
     's'
@@ -191,34 +196,6 @@ function set(node, txt) {
 }
 function bar(node, index) {
   node.style.width = clamp(index * 100, 0, 100) + '%';
-}
-function pitText(q, b) {
-  const { slot: i, id, page, part } = b.edit,
-    rig = q.crew[id]?.rig;
-  if (!rig?.kit?.length || !rig.pose[i]) return ['Pit crew', 'Finding the mount'];
-  const [x, z, h, yaw] = rig.pose[i],
-    link = rig.links[i],
-    title =
-      'P' +
-      (id + 1) +
-      ' • ' +
-      (i + 1) +
-      ' / ' +
-      rig.kit.length +
-      ' • ' +
-      parts[rig.kit[i]][0] +
-      ' • ' +
-      Math.round(rig.health[i]) +
-      '%';
-  const details = [
-    'X ' + x + '   Z ' + z + ' cm',
-    yaw + '°   Height ' + h + ' cm',
-    'Parent ' + (link[0] < 0 ? 'frame' : link[0] + 1) + '   ' + switches[link[1]],
-    parts[part][0],
-    parts[part][0],
-    'Cut this part and dependent mounts',
-  ];
-  return [title, editing[page] + ' • ' + details[page]];
 }
 export class Broadcast {
   constructor(m, still) {
@@ -240,10 +217,10 @@ export class Broadcast {
  <div class="edBook"><span id="edBook"></span><b id="edTime"></b></div>
  <h2 class="edTitle" id="edTitle"></h2>
  <span id="edTarget" class="edAction"></span>
- <div class="edMeter"><i id="edProgress"></i></div></section>
+ <div class="edMeter"><i id="edProgress"></i></div>
+ <div class="edTool" role="status" hidden><b></b><span></span><div class="edSmall"></div></div></section>
  <section class="edPanel edIntro" hidden><h2 id="edWhat"></h2><div class="edMeter edBoss"><i id="edBoss"></i></div><p id="edGuide"></p></section>
- <section class="edTop"><div class="edTopInfo edPanel"><div id="edMapName"></div><div id="edWeather"></div></div><canvas class="edMap" width="240" height="240" aria-label="Radar"></canvas></section>
- <section class="edPanel edTool" hidden><b></b><span></span><div class="edSmall"></div></section>
+ <section class="edTop"><div class="edTopInfo edPanel"><div id="edMapName"></div><div id="edWeather"></div><div id="edPost" hidden></div></div><canvas class="edMap" width="240" height="240" aria-label="Radar"></canvas></section>
  <section class="edPanel edSlot"><div class="edItem"><b id="edPilot"></b><span id="edMoney"></span></div>
  <div class="edMeter"><i id="edLife"></i></div>
  <div class="edWeapon"><span id="edGun"></span><span id="edGear"></span></div>
@@ -281,7 +258,10 @@ export class Broadcast {
     if (this.es) {
       get('#edTray h2').textContent = 'Herramientas';
       d.Close.textContent = 'Volver al juego';
+      root.lang='es'
       d.Notes.lang = 'es';
+      d.Actions.textContent='Q Kit'
+      d.Angle.textContent='C Cámara'
     }
     this.buttons = numbers.map((text, i) => {
       const a = document.createElement('button');
@@ -293,6 +273,32 @@ export class Broadcast {
       get('.edGrid').append(a);
       return a;
     });
+    const bench=m.g.net.bench
+    if(bench){
+      const addButton=(cap,action)=>{
+        const button=document.createElement('button')
+        const k=document.createElement('b'), title=document.createElement('span')
+        button.append(k,title);k.textContent=cap
+        button.type='button'
+        button.onclick=action
+        get('.edGrid').append(button)
+        this.buttons.push(button)
+        return button
+      }
+      if(m.host)this.orders=addButton('Y',()=>{bench.next();this.orderText()})
+      this.backup=addButton('T',()=>{bench.call();this.toggle(false)})
+      this.backup.lastChild.textContent=this.es?'Pedir ayuda':'Call for help'
+      this.orderText=()=>{
+        const active=bench.teamPlay
+        if(this.orders){
+          this.orders.hidden=!active
+          set(this.orders.lastChild,(this.es?'Equipo · ':'Team · ')+bench.title(this.es))
+        }
+        this.backup.hidden=!active
+      }
+      this.orders&&(this.orders.hidden=true)
+      this.backup.hidden=true
+    }
     d.Actions.onclick = () => this.toggle();
     d.Close.onclick = () => this.toggle(false);
     d.Angle.onclick = d.Watch.onclick = () => {
@@ -306,7 +312,7 @@ export class Broadcast {
       const el = document.querySelector('#touch [data-a="' + k + '"]');
       if (!el) continue;
       this.was.push([el, el.innerHTML, el.hidden]);
-      el.textContent = name;
+      el.textContent = this.es ? handset[k] : name;
       el.hidden = false;
       this[k] = el;
     }
@@ -324,6 +330,7 @@ export class Broadcast {
   toggle(on = this.nodes.Tray.hidden) {
     const { Actions, Tray } = this.nodes;
     Tray.hidden = !on;
+    if(on)this.orderText?.()
     Actions.setAttribute('aria-expanded', String(on));
     if (on && !this.m.g.input.touch) this.nodes.Close.focus({ preventScroll: true });
     else if (!on && Tray.contains(document.activeElement)) document.activeElement.blur();
@@ -371,6 +378,23 @@ export class Broadcast {
     for (const a of q.landmarks) dot(a, css[2], 4.5, true);
     for (const a of q.mobs) dot(a, a.friend > t ? css[2] : css[1], 4.1);
     for (const a of q.hazards) dot(a, css[1], a.r * scale, true);
+    const mail=q.post
+    if(mail?.gate){
+      const {gate,step}=mail
+      const color=step?'#dc81ff':'#44ffda'
+      c.save()
+      c.setLineDash([3,6]);c.lineWidth=2;c.strokeStyle=color
+      c.beginPath();c.moveTo(120+b.x*scale,120+b.z*scale)
+      c.lineTo(120+gate.x*scale,120+gate.z*scale);c.stroke()
+      c.restore()
+      dot(gate,color,10,true);dot(gate,color,5)
+    }
+    if(mail?.strike&&!mail.strike.hit)dot(mail.strike,'#ff536a',Math.max(9,scale*5.25),true)
+    if(q.dare&&!q.dare.won){
+      const gate=nextGate(q.dare,b);
+      dot(gate,'#ff76d9',Math.max(7,radius(q.dare.kind)*scale),true);
+      dot(gate,'#fff3cc',2.7);
+    }
     if (q.boss.hp) dot(q.boss, css[1], 10);
     if (b.goal) {
       c.beginPath();
@@ -397,29 +421,46 @@ export class Broadcast {
     c.fill();
     c.restore();
   }
-  label(q, a, t, text, offset, camera, color) {
+  project(q, a, t, offset, camera) {
     const v = this.pos,
       altitude = ground(q, a.x, a.z, t) + (a.h || 0) + offset;
     if (q.map === 3) v.fromArray(sphereAt(a.x, a.z, altitude));
     else v.set(a.x, altitude, a.z);
-    v.project(camera);
+    return v.project(camera);
+  }
+  protectHeads(q, pilot, t, camera) {
+    const width=innerWidth-16, height=innerHeight-20;
+    for(const actor of team(q)){
+      if(actor.disguise>t||dist(actor,pilot)>26)continue;
+      const self=actor===pilot;
+      const v=this.project(q,actor,t,actor.ride?2.35:1.78,camera);
+      if(v.z<0||v.z>1||Math.abs(v.x)>1||Math.abs(v.y)>1)continue;
+      this.spots.push({
+        x:(1+v.x)*width*.5, y:(1-v.y)*height*.5+9,
+        half:self?26:13, clearance:self?36:22
+      });
+    }
+  }
+  label(q, a, t, text, offset, camera, color) {
+    const v = this.project(q,a,t,offset,camera);
     if (v.z > 1 || v.z < 0 || Math.abs(v.x) > 0.89 || v.y > 0.6 || v.y < -0.71) return;
     // Declutter in screen space. Danger comes first. On a crowded
     // screen a distant tag can be omitted without masking the pilot or trail.
     const width = innerWidth - 16,
       height = innerHeight - 20,
-      half = 10 + text.length * 3.62;
+      half = 12 + text.length * 3.85;
     let x = clamp((v.x + 1) * 0.5 * width, half, width - half);
     const target = (1 - v.y) * 0.5 * height;
     const floor = innerWidth <= 640 && innerHeight > innerWidth ? 0.62 * height : height - 79;
     const ceiling = innerWidth <= 640 && innerHeight > innerWidth ? Math.min(173, 0.29 * height) : 85;
     let y;
-    for (const n of [0, -22, 22, -44]) {
+    for (const n of [0, -25, -50, 25, -75]) {
       const h = target + n;
       if (
         h < ceiling ||
         h > floor ||
-        this.spots.some((a) => Math.abs(a.x - x) < half + a.half && Math.abs(a.y - h) < 21)
+        (innerWidth<=640&&innerHeight>innerWidth&&h<218&&x+half>width-106) ||
+        this.spots.some((a) => Math.abs(a.x - x) < half + a.half && Math.abs(a.y - h) < (a.clearance||24))
       )
         continue;
       y = h;
@@ -439,6 +480,7 @@ export class Broadcast {
     set(tag, text);
   }
   tick(o, camera) {
+    const es=this.es, tr=es?fieldEs:(word)=>word;
     const { q, m, g, t, booth } = o,
       b = q.crew[m.id],
       x = q.boss,
@@ -502,30 +544,37 @@ export class Broadcast {
       });
       return;
     }
-    const action = touch ? 'GO' : g.input.pad ? 'View' : 'L';
+    const cargo = !b.ghost && b.seat==null && b.rig?.cargo;
+    const fittingNow = b.edit?.page === fitting;
+    if(cargo !== this.carried){
+      this.carried=cargo;
+      this.showCargoUntil=t+3.2;
+    }
+    const fitted = !b.edit && fitNotice(b,t,es);
+    const action = touch ? (es?'IR':'GO') : g.input.pad ? 'View' : 'L';
     const count = q.race ? (q.teamGame ? q.teamTotals[b.side] : b.meter) : q.progress;
     const stage =
-      q.total > 1 ? (q.total === 100 ? 'Day ' : 'Ch. ') + (q.chapter + 1) + ' / ' + q.total + ' • ' : '';
+      q.total > 1 ? (q.total === 100 ? es?'Día ':'Day ' : es?'Cap. ':'Ch. ') + (q.chapter + 1) + ' / ' + q.total + ' • ' : '';
     set(
       d.Book,
       stage +
-        (q.undead ? 'Zombies' : q.teamGame ? 'Team ' + (b.side + 1) : 'Why TV') +
+        (q.undead ? es?'Zombis':'Zombies' : q.teamGame ? (es?'Equipo ':'Team ') + (b.side + 1) : 'Why TV') +
         '   ' +
         count +
         '/' +
         q.goal,
     );
     set(d.Time, time(q.deadline - t));
-    set(d.Title, q.title);
-    const target = goal ? prompts(goal.name, g.input) : 'Find the gold marker';
+    set(d.Title, tr(q.title));
+    const target = goal ? prompts(tr(goal.name), g.input, es) : es?'Busca la marca dorada':'Find the gold marker';
     set(
       d.Target,
       b.out
-        ? 'Haunt rivals • no lives left'
+        ? es?'Sin vidas • asusta a tus rivales':'Haunt rivals • no lives left'
         : b.ghost
-          ? 'Haunt to return • ' + fmt(b.back - t) + 's'
+          ? (es?'Asusta para volver • ':'Haunt to return • ') + fmt(b.back - t) + 's'
           : b.edit
-            ? 'Use the pit controls'
+            ? es?'Usa el taller':'Use the pit controls'
             : (near ? action + '  ' : '') +
               target +
               (!near && goal ? '  ·  ' + Math.ceil(dist(b, goal)) + ' m' : ''),
@@ -562,47 +611,61 @@ export class Broadcast {
         ? touch
           ? detail.replace(/2 (refit|change)/, 'Build $1').replace('7 ', 'Scenery ')
           : detail
-        : arenas[q.map][0],
+        : tr(arenas[q.map][0]),
     );
-    set(d.Weather, prompts(stats(q, b, t), g.input));
+    const mail=q.post
+    d.Post.hidden=!mail||!!mail.result&&t>=mail.until
+    if(!d.Post.hidden){
+      const stamped=mail.step?'#e5a6ff':'#80ffe4'
+      d.Post.style.color=mail.strike?.at>t?'#ff97ac':stamped
+      set(d.Post,(es?'Correo ':'Mail ')+mail.ours+' : '+mail.theirs+'  /  3\n'+mailHint(mail,b,t,es))
+    }
+    const status=stats(q,b,t);
+    set(d.Weather, prompts(es?statsEs(status):status, g.input,es));
     set(
       d.Pilot,
       'P' +
         (m.id + 1) +
         '  ' +
-        (b.ghost ? 'Ghost' : fmt(b.hp) + ' HP') +
+        (b.ghost ? es?'Fantasma':'Ghost' : fmt(b.hp) + (es?' PV':' HP')) +
         (b.ko ? '    ' + b.ko + ' KOs' : ''),
     );
     set(d.Money, '$' + b.coins + '   ·   ' + b.points + ' pts');
     d.Pilot.style.color = colors[b.id % 8];
     bar(d.Life, b.ghost ? b.soul / 4 : b.hp / 100);
     d.Life.style.background = b.hp < 30 && !b.ghost ? css[1] : css[2];
-    set(d.Gun, b.ghost ? haunting[b.role] : b.hero ? titans[b.hero - 1] : instruments[b.tool]);
-    set(d.Gear, b.ghost ? '' : b.seat != null ? 'Crew' : b.ride ? 'Drive' : 'On foot');
+    set(d.Gun, tr(b.ghost ? haunting[b.role] : b.hero ? titans[b.hero - 1] : instruments[b.tool]));
+    set(d.Gear, b.ghost ? '' : b.seat != null ? es?'A bordo':'Crew' : b.ride ? es?'Al volante':'Drive' : es?'A pie':'On foot');
     const ct = b.ghost
-      ? 'Haunt • ' + (touch ? 'FIRE' : 'H')
+      ? (es?'Asustar • ':'Haunt • ') + (touch ? es?'TIRO':'FIRE' : 'H')
       : b.seat != null
-        ? 'Switch station'
+        ? es?'Cambiar de puesto':'Switch station'
         : q.task === 'city'
-          ? 'Build ' + buildings[b.lot]
-          : 'Use ' + moves[b.action];
+          ? (es?'Construir • ':'Build ') + tr(buildings[b.lot])
+          : (es?'':'Use ') + tr(moves[b.action]);
     set(
       d.Use,
       b.edit
-        ? 'Mount ' + (b.edit.slot + 1)
-        : ct + (b.ride ? '   ·   ' + b.rig.kit.filter(Boolean).length + ' parts' : ''),
+        ? (es?'Soporte ':'Mount ') + (b.edit.slot + 1)
+        : cargo && b.action===9 ? cargoPrompt(cargo,g.input,es)
+        : b.ride&&b.rig.load>=85&&b.rig.weak>=0?(this.es?'Sobrecarga · soporte ':'Strain · mount ')+(b.rig.weak+1)+' · '+b.rig.load+'%'
+        : ct + (b.ride ? '   ·   ' + b.rig.kit.filter(Boolean).length + (this.es?' piezas':' parts') : ''),
     );
     set(
       d.Power,
       b.power.length
-        ? mutations[b.power.at(-1)] +
+        ? tr(mutations[b.power.at(-1)]) +
             (b.power.length > 1 ? '   +' + (b.power.length - 1) : '') +
             (b.shards > t ? ' • ' + fmt(b.shards - t) + 's' : '')
         : '',
     );
     set(
       this.hints,
-      g.input.pad
+      es ? g.input.pad ? 'Palanca mueve    RT dispara    View meta    X sube    A salta    LB kit    RB usa' :
+        b.edit?'WASD ajusta    J soporte    K página    E aplica    L listo':
+        b.ghost?'WASD mueve    J / K rol    H asusta':
+        'WASD mueve    H dispara    J arma    L meta    R sube    Espacio salta    K cambia    E usa'
+      : g.input.pad
         ? 'Stick move    RT fire    View goal    X ride    A jump    LB tools    RB use'
         : b.edit
           ? 'WASD adjust    J mount    K page    E apply    L done'
@@ -625,20 +688,22 @@ export class Broadcast {
     set(
       this.news,
       o.storageError
-        ? 'Check storage • city save failed'
+        ? es?'Sin espacio para guardar la ciudad':'Check storage • city save failed'
         : this.switchAt > t
           ? stations[booth.station]
+          : fitted ? fitted
+          : !b.edit && cargo && this.showCargoUntil>t ? cargoPrompt(cargo,g.input,es)
           : q.until > t &&
               q.news !== q.title + ' • ' + arenas[q.map][0] &&
               q.news !== q.title + ' • ' + (finalRow(x)?.[0] || acts[x.id][0])
-            ? q.news
+            ? es?q.news.split(' • ').map(fieldEs).join(' • '):q.news
             : '',
     );
     const intro = x.hp > 0 && x.intro > t;
     this.root.classList.toggle('podium', q.finished);
     if (q.finished && q.success) {
       const award = honorees(q).find((a) => a.id === b.id)?.award ?? 8;
-      set(this.ribbon, 'P' + (b.id + 1) + '   /   ' + awards[award][0]);
+      set(this.ribbon, shortName(b) + '   /   ' + awards[award][0]);
     } else this.ribbon.hidden = true;
     this.center.classList.toggle('isIntro', !!intro && !q.finished);
     this.center.classList.toggle('isFinal', q.finished);
@@ -646,76 +711,86 @@ export class Broadcast {
     if (!this.center.hidden) {
       set(
         this.center.firstElementChild,
-        q.finished ? (q.success ? 'P' + (q.top + 1) + ' • MVP' : 'Time expired') : q.title,
+        q.finished ? (q.success ? playerLabel(q,q.top) + ' • MVP' : 'Time expired') : q.title,
       );
       set(
         this.center.lastElementChild,
         q.finished ? q.result : 'Act I   /   ' + (finalRow(x)?.[0] || acts[x.id][0]),
       );
     }
-    this.intro.hidden = !!b.edit || !(x.hp > 0 || b.ghost || age < 7 || q.eventEnd > t || q.voteAt - t < 4);
-    if (!this.intro.hidden) {
+    const dare=q.dare;
+    const bonus=dare&&!b.ghost&&!b.edit&&!x.hp&&!q.finished&&!q.intermission&&(dare.won||q.voteAt-t>=4&&q.eventEnd<=t);
+    this.intro.classList.toggle('edDare',!!bonus)
+    this.intro.hidden = !!b.edit || !(bonus || x.hp > 0 || b.ghost || age < 7 || q.eventEnd > t || q.voteAt - t < 4);
+    if(bonus){
+      const [name,task,prize]=dareText(dare,this.es)
+      const score=dare.kind===2?dare.n+'%':(dare.steps?.[b.id]??dare.n)+'/'+dare.need
+      const time=Math.max(0,Math.ceil(dare.until-t))
+      set(d.What,dare.won?name+' · '+playerLabel(q,dare.leader):name+' · '+score+' · '+time+'s')
+      set(d.Guide,dare.won?prize+'!  +32':task+' · '+prize)
+      d.Boss.parentElement.hidden=true
+    }else if (!this.intro.hidden) {
       const guide = b.ghost || x.hp || age < 7;
       set(
         d.What,
         x.hp
-          ? 'Act ' + (x.phase + 1) + ' / 4   •   ' + (finalRow(x)?.[0] || acts[x.id][x.phase])
+          ? (es?'Fase ':'Act ') + (x.phase + 1) + ' / 4   •   ' + (finalRow(x)?.[0] || acts[x.id][x.phase])
           : b.ghost
-            ? 'Life after overtime'
+            ? es?'Hay vida después de la prórroga':'Life after overtime'
             : age < 7
-              ? 'The assignment'
+              ? es?'Tu misión':'The assignment'
               : q.eventEnd > t
-                ? calamities[q.disaster]
-                : 'Forecast in ' + fmt(q.voteAt - t) + 's',
+                ? stormName(q.disaster,es)
+                : (es?'Pronóstico en ':'Forecast in ') + fmt(q.voteAt - t) + 's',
       );
       d.Boss.parentElement.hidden = !x.hp;
       if (x.hp) bar(d.Boss, x.hp / x.max);
       set(
         d.Guide,
         guide
-          ? prompts(info(q, b, t), g.input)
+          ? prompts(es?notes(q,b):info(q, b, t), g.input,es)
           : q.eventEnd > t
             ? ''
             : b.vote < 0
-              ? 'Vote with ' + (touch ? 'Tools' : g.input.pad ? 'LB' : '6')
-              : calamities[b.vote],
+              ? (es?'Vota con ':'Vote with ') + (touch ? es?'Kit':'Tools' : g.input.pad ? 'LB' : '6')
+              : stormName(b.vote,es),
       );
     }
+    this.root.classList.toggle('adjusting',!!b.edit);
     tool.hidden = !b.edit;
     if (b.edit) {
-      const [name, how] = pitText(q, b);
+      const [name, how] = pitText(q, b, es);
       set(tool.children[0], name);
       set(tool.children[1], how);
       set(
         tool.children[2],
-        touch
-          ? 'Stick adjusts • NEXT mount • CYCLE page • USE apply • GO done'
-          : 'WASD adjust • J mount • K page • E apply • L done',
+        pitKeys(g.input,es,fittingNow),
       );
     }
     if (!d.Tray.hidden) {
+      this.orderText?.()
       const r = b.rig;
-      const instructions = this.es ? notes(q, b) : info(q, b, t) + ' ' + arenas[q.map][5];
+      const instructions = b.edit ? pitKeys(g.input,es,fittingNow) : this.es ? notes(q, b) : info(q, b, t) + ' ' + arenas[q.map][5];
       set(
         d.Notes,
         (touch && !this.es ? 'Follow the gold trail. Hold FIRE to aim. ' : '') +
-          prompts(instructions, g.input),
+          (b.edit?instructions:prompts(instructions, g.input,es)),
       );
       set(d.Skill, b.edit ? '' : tip(b, this.es));
       set(d.Station, stations[booth.station]);
-      set(d.Watch, o.angle ? 'Follow camera' : 'Overhead camera');
+      set(d.Watch, es ? o.angle?'Seguir al piloto':'Vista aérea' : o.angle ? 'Follow camera' : 'Overhead camera');
       set(
         d.Extra,
-        'City ' +
+        (es?'Ciudad ':'City ') +
           (o.slot + 1) +
           '   ·   $' +
           c.funds +
           '   ·   ' +
           c.citizens +
-          ' residents   ·   ' +
-          bylaws[c.law] +
+          (es?' habitantes   ·   ':' residents   ·   ') +
+          tr(bylaws[c.law]) +
           '.   ' +
-          b.power.map((i) => mutations[i]).join(' + '),
+          b.power.map((i) => tr(mutations[i])).join(' + '),
       );
       const list = [
         b.ride || b.seat != null ? 'Exit' : 'Board',
@@ -723,18 +798,24 @@ export class Broadcast {
         r.active ? 'Turn off' : 'Turn on',
         'Fuse • $5',
         b.hero ? 'Ultimate' : haunting[b.role],
-        b.vote >= 0 ? calamities[b.vote] : 'Storm vote',
+        b.vote >= 0 ? stormName(b.vote,es) : 'Storm vote',
         'Use scenery',
         b.edit ? 'Editing' : 'Edit rig',
-        'Repair',
+        cargo ? (es?'Soldar':'Weld') : 'Repair',
         'Launch pod',
         'Exhibit',
-        b.candidate < 0 ? 'Elect' : 'Vote P' + (b.candidate + 1),
+        b.candidate < 0 ? 'Elect' : (es?'Votar ':'Vote ') + playerLabel(q, b.candidate),
         bylaws[b.law],
         buildings[b.lot],
         mutations[b.nextPower],
       ];
-      list.forEach((s, i) => {
+      list.forEach((raw, i) => {
+        const s = tr(raw);
+        if(i===8 && cargo){
+          set(this.buttons[i].firstElementChild,(touch||g.input.pad?'':'9  ')+s);
+          set(this.buttons[i].lastElementChild,partName(cargo,es));
+          return;
+        }
         const name = this.es ? esMoves[i] : enMoves[i],
           short = touch || g.input.pad;
         const title = this.buttons[i].firstElementChild;
@@ -748,24 +829,33 @@ export class Broadcast {
       });
     }
     if (touch) {
-      set(this.reload, b.seat != null || b.ride ? 'EXIT' : 'RIDE');
-      set(this.act, b.edit ? 'DONE' : b.ghost ? 'HAUNT' : 'GO');
-      set(this.job, b.edit ? 'PAGE' : 'CYCLE');
-      set(this.use, b.edit ? 'APPLY' : 'USE');
-      set(d.Actions, 'Tools');
+      set(this.reload, b.seat != null || b.ride ? es?'BAJAR':'EXIT' : es?'SUBIR':'RIDE');
+      set(this.act, fittingNow?(es?'SALIR':'BACK'):es?b.edit?'LISTO':b.ghost?'SUSTO':'IR': b.edit ? 'DONE' : b.ghost ? 'HAUNT' : 'GO');
+      set(this.job, es?b.edit?'PÁG.':'CICLO': b.edit ? 'PAGE' : 'CYCLE');
+      set(this.use, fittingNow?(es?'SOLDAR':'WELD'):es?b.edit?'FIJAR':'USAR': b.edit ? 'APPLY' : 'USE');
+      set(d.Actions, es?'Kit':'Tools');
     }
     this.count = 0;
     this.spots = [];
+    this.protectHeads(q,b,t,camera);
     this.labelsBlock.hidden = !!o.view.world.intro;
+    const press=nearest(b,q.mobs.filter(z=>z.signal&&z.mark===b.id),16)
+    if(press)this.label(q,press,t,this.es?'¡Presión!':'Blitz!',5.2,camera,'#ffbd5a')
+    if(q.post?.gate&&dist(b,q.post.gate)<32)this.label(q,q.post.gate,t,q.post.step?(es?'Buzón':'Mailbox'):(es?'Paquete':'Parcel'),4.3,camera,q.post.step?'#e5a6ff':'#80ffe4')
+    if(q.post?.strike&&!q.post.strike.hit)this.label(q,q.post.strike,t,es?'¡Salta!':'Jump!',4.6,camera,'#ff9dab')
+    if(q.dare&&!q.dare.won&&!b.ghost){
+      const gate=nextGate(q.dare,b)
+      if(dist(b,gate)<24)this.label(q,gate,t,dareText(q.dare,this.es)[0],4.52,camera,'#ffa4e2')
+    }
     const warn = nearest(b, q.hazards, 7);
     if (warn) this.label(q, warn, t, warn.label + '!', 2.7, camera, '#ff9b87');
     for (const u of team(q))
-      if (u !== b && !(u.disguise > t) && dist(b, u) < 24)
+      if (!b.edit && u !== b && !(u.disguise > t) && dist(b, u) < 24)
         this.label(
           q,
           u,
           t,
-          'P' + (u.id + 1) + (u.ghost ? ' • Ghost' : ' • ' + fmt(u.hp)),
+          shortName(u) + (u.ghost ? (es?' • Fantasma':' • Ghost') : ' • ' + fmt(u.hp)),
           4.25,
           camera,
           colors[u.id % 8],
@@ -797,7 +887,7 @@ export class Broadcast {
           lot,
           t,
           lot.owner >= 0
-            ? 'P' + (lot.owner + 1) + ' • +$' + lot.level
+            ? playerLabel(q, lot.owner) + ' • +$' + lot.level
             : '$' + (q.index === 1 ? lot.value : 4),
           lot.level * 2 + 2.48,
           camera,

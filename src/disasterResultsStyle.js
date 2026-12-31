@@ -7,6 +7,11 @@ export const resultsStyle = `
 #edition20 summary{padding:6px 2px}
 #edition20 p{font-size:13px;margin:6px 0;color:#211f44}
 #reel20{display:grid;grid-template-columns:minmax(0,1fr);width:min(94vw,1000px);max-height:96dvh;overflow:auto;background:#16172f;color:white;border:2px solid #73fdd7;border-radius:14px;padding:9px;font:700 15px system-ui}
+#reel20 #clipEdit{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding-bottom:4px}
+#reel20 #clipEdit span{font:600 13px/1.35 system-ui;color:#b5c3e3}
+#reel20 #makeClip{border:1px solid #86a1f7}
+#reel20 #saveClip{background:#70f0ce;color:#141b2f}
+#reel20 :disabled{cursor:default;opacity:.56}
 #reel20::backdrop{background:#070822d9}
 #reel20 canvas{position:static;width:100%;aspect-ratio:16/9;max-height:65dvh;object-fit:contain;display:block}
 #reel20 [hidden]{display:none!important}

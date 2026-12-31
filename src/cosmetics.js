@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { P, merge, S, C, B, K, Cap, T, clamp, lerp, canvasTex } from './util.js';
 import { realize } from './real.js';
+import { indexCostume } from './costumeIndex.js';
 
 export const SLOTS = { ball: 'Ball', gun: 'Gun finish', glove: 'Gloves', tracer: 'Tracers', kill: 'Exit effects', outfit: 'Outfits', hat: 'Hats', title: 'Titles', banner: 'Banners' };
 export const ITEMS = [];
@@ -312,9 +313,26 @@ function tagSprite(card) {
  * Human player in the realistic style. Same joints as makeClown, so poseClown drives it.
  * card: { n: name, l: level, t: title text, o: outfit id, h: hat id, c: jersey colour, s: skin 0..5, b: banner id }. Anything missing falls back to a default.
  */
+// Run once per finished part, before the first upload. The left and right
+// limbs already share geometry. Jersey decals, sprites and UVs stay untouched.
+function compactRig(g) {
+  if (!g || g.index || !g.attributes.mt) return g;
+  const input = {};
+  for (const [key,a] of Object.entries(g.attributes)) {
+    if (a.isInterleavedBufferAttribute || a.normalized || a.itemSize !== (key === 'mt' ? 1 : 3)) return g;
+    input[key] = a.array;
+  }
+  const data = indexCostume(input);
+  if (data) {
+    for (const key of Object.keys(input))
+      g.setAttribute(key, new THREE.BufferAttribute(data[key], g.attributes[key].itemSize));
+    g.setIndex(new THREE.BufferAttribute(data.index, 1));
+  }
+  return g;
+}
 export function makeBaller(card = {}, { tag = true } = {}) {
   card = card || {}; const o = item(card.o, 'outfit'), hat = item(card.h, 'hat'), w = o.w, H = hash(card.n || 'Rookie'), top = /^#[0-9a-f]{6}$/i.test(card.c || '') ? card.c : w.top, si = Number.isInteger(card.s) && SKINS[card.s] ? card.s : H % SKINS.length, junk = [];
-  const mat = skinned(realize(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.02, envMapIntensity: 2.2 }))), G = (g) => (junk.push(g), g);
+  const mat = skinned(realize(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.02, envMapIntensity: 2.2 }))), G = (g) => (junk.push(g), compactRig(g));
   const mk = (g, par, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(g, mat); m.castShadow = true; const q = new THREE.Group(); q.position.set(x, y, z); q.add(m); par.add(q); q.mesh = m; return q; };
   const root = new THREE.Group(), hips = new THREE.Group(); root.add(hips); hips.position.y = 0.9; const p = { hips }, A = limbs(w, top, SKINS[si]); Object.values(A).forEach(G);
   p.torso = mk(G(torsoGeo(w, top)), hips); p.head = mk(G(headGeo(si, hat)), hips, 0, 0.82, 0.02);
@@ -325,7 +343,7 @@ export function makeBaller(card = {}, { tag = true } = {}) {
   let gm = null; const gun = new THREE.Group(); gun.position.set(0.01, -0.33, 0.02); p.foreR.add(gun);
   return {
     type: 'baller', root, p, mat, eyes, scale: 1, hipY: 0.9, stilt: false, phase: (H % 628) / 100, color: new THREE.Color(top), tag: sp, gun: null,
-    setGun(id) { if (id === this.gun) return; this.gun = id; if (gm) { gun.remove(gm); gm.geometry.dispose(); gm = null; } const g = gunGeo(id); if (g) { gm = new THREE.Mesh(g, mat); gm.castShadow = true; gun.add(gm); } },
+    setGun(id) { if (id === this.gun) return; this.gun = id; if (gm) { gun.remove(gm); gm.geometry.dispose(); gm = null; } const g = compactRig(gunGeo(id)); if (g) { gm = new THREE.Mesh(g, mat); gm.castShadow = true; gun.add(gm); } },
     dispose() { root.removeFromParent(); this.setGun(null); for (const g of junk) g.dispose(); mat.dispose(); eyes.material.dispose(); numT?.dispose(); numM?.dispose(); if (sp) { sp.material.map.dispose(); sp.material.dispose(); } },
   };
 }

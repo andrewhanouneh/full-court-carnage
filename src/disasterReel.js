@@ -1,3 +1,8 @@
+import { shortName, playerLabel } from './botKit.js'
+import { mailResult } from './postRun.js';
+import { inBetween } from './replayMotion.js';
+import { cutRoom } from './cutRoom.js';
+import { spanish } from './disasterGuide.js';
 import { resultsStyle } from './disasterResultsStyle.js';
 import { Highlights } from './disasterHighlights.js';
 import { frontPage, signalFor } from './disasterPress.js';
@@ -8,7 +13,7 @@ import { instruments, arenas, disasterFor } from './disasterData.js';
 import { prizes } from './disasterPrizes.js';
 export { prizes };
 export function headline(q, b) {
-  const player = 'P' + (b.id + 1);
+  const player = shortName(b);
   if (!q.finished) return 'Local team takes a strategic snack break';
   if (!q.success) return player + ' files formal complaint against ' + arenas[q.map][0];
   if (b.revives)
@@ -76,7 +81,7 @@ export class Replay {
         : 'Final whistle'
       : 'Filed for review';
     document.getElementById('ovS').textContent =
-      q.title + ' • P' + (b.id + 1) + ' • ' + b.points + ' pts • ' + b.ko + (b.ko === 1 ? ' KO' : ' KOs');
+      q.title + ' • ' + shortName(b) + ' • ' + b.points + ' pts • ' + b.ko + (b.ko === 1 ? ' KO' : ' KOs');
     const self = q.crew[m.id] || b;
     const stats = document.getElementById('ovStats');
     stats.replaceChildren();
@@ -101,7 +106,7 @@ export class Replay {
     page.querySelector('strong').style.textWrap = 'pretty';
     el('h3', headline(q, b), page);
     const events = (this.pastEvents || 0) + q.events;
-    const ws = (q.winners || []).map((i) => 'P' + (i + 1)).join(' + ');
+    const ws = (q.winners || []).map((i) => playerLabel(q, i)).join(' + ');
     el(
       'p',
       (ws ? 'Winners • ' + ws : 'No survivors on the podium') +
@@ -113,6 +118,7 @@ export class Replay {
         (o.storageError ? 'Storage full' : m.host ? 'City saved' : 'Guest copy saved'),
       page,
     );
+    if(q.post?.result) el('p',mailResult(q.post,spanish())+' • '+q.post.ours+' : '+q.post.theirs+' • '+disasterFor(q.post.mode).title,page);
     const play = el('button', 'Watch the replay', page);
     const clips = this.archive.clips();
     play.onclick = () => this.open(m.id, clips);
@@ -126,7 +132,7 @@ export class Replay {
     const d = el('details', '', page);
     el('summary', 'The completely necessary awards', d);
     const records = prizes(q);
-    for (const [title, id, score] of records) el('p', title + ' • P' + (id + 1) + ' • ' + score, d);
+    for (const [title, id, score] of records) el('p', title + ' • ' + playerLabel(q, id) + ' • ' + score, d);
     for (const txt of q.feed.slice(0, 3)) el('p', txt, d);
   }
   open(id, clips = []) {
@@ -167,11 +173,14 @@ export class Replay {
         storm: 'Disaster',
         checkpoint: 'Clear',
         goal: 'Objective',
+        chain: 'Domino collapse',
+        dare: 'Director’s dare',
+        mail: 'Special delivery',
       };
       const label =
         (i && final.total > 1
           ? (final.total === 100 ? 'Day ' : 'Ch. ') + (c.frames.at(-1).q.chapter + 1) + ' • '
-          : '') + (i ? (labels[c.kind] || 'Highlight') + ' • P' + (c.id + 1) : c.title);
+          : '') + (i ? (labels[c.kind] || 'Highlight') + ' • ' + playerLabel(c.frames.at(-1).q, c.id) : c.title);
       el('option', label, list).value = i;
     });
     list.hidden = clips.length === 0;
@@ -225,7 +234,21 @@ export class Replay {
     let start,
       at,
       last = -1,
+      lastAt = -Infinity,
       stamp;
+    const editor = this.editor = cutRoom({
+      dialog, canvas, controls: [pause, view, actor, speed, list, print, scrub],
+      mode: final.mode, es: spanish(),
+      reset: () => {
+        world.camUpdate = true;
+        last = -1;
+        at = start;
+        animate = true;
+        pause.textContent = 'Pause';
+        stamp = performance.now();
+      },
+      stop: () => { animate = false; pause.textContent='Play'; }
+    });
     const select = () => {
       const clip = choices[+list.value];
       caption.textContent = +list.value ? clip.title : titleText;
@@ -233,12 +256,13 @@ export class Replay {
       end = frames.at(-1);
       actor.replaceChildren();
       for (const a of Object.values(end.q.crew)) {
-        el('option', 'P' + (a.id + 1), actor).value = a.id;
+        el('option', playerLabel(end.q, a.id), actor).value = a.id;
       }
       actor.value = end.q.crew[clip.id] ? clip.id : Object.keys(end.q.crew)[0];
       scrub.max = frames.length - 1;
       scrub.value = 0;
       start = at = frames[0].t;
+      editor.visible = end.t > start;
       last = -1;
       stamp = performance.now();
       world.camUpdate = true;
@@ -253,6 +277,7 @@ export class Replay {
     };
     back.onclick = () => {
       output.hidden = true;
+      editor.visible = end.t > start;
       caption.hidden = canvas.hidden = bar.hidden = nav.hidden = scrub.hidden = false;
       save.removeAttribute('href');
       last = -1;
@@ -271,8 +296,9 @@ export class Replay {
         world.draw(frame.q, b, frame.t, renderer, 16 / 9, +view.value);
         if (!frontPage(paper, canvas, frame, b, clip, final, titleText)) throw Error('Canvas unavailable');
         save.href = paper.toDataURL('image/png');
-        paper.ariaLabel = 'The Whyopolis Times. ' + (clip || titleText) + ' / P' + (b.id + 1);
+        paper.ariaLabel = 'The Whyopolis Times. ' + (clip || titleText) + ' / ' + shortName(b);
         output.hidden = false;
+        editor.visible = false;
         caption.hidden = canvas.hidden = bar.hidden = nav.hidden = scrub.hidden = true;
         back.focus();
       } catch {
@@ -292,17 +318,32 @@ export class Replay {
         this.ticket = requestAnimationFrame(draw);
         return;
       }
-      if (animate) at += Math.max(0, now - stamp) * 0.001 * rate;
+      if (animate) {
+        // Shader compilation, a stalled tab or a slow encoder can consume
+        // the whole highlight in one paint. Keep the first frame, then
+        // give even a short cut at least a dozen chances to reach the track.
+        const elapsed = Math.max(0, now - stamp) * 0.001 * rate;
+        if (!editor.running) at += elapsed;
+        else if (last !== -1)
+          at += at < end.t ? Math.min(elapsed, 0.12 * rate, (end.t - start) / 12) : elapsed;
+      }
       stamp = now;
-      if (at > end.t + 1) at = start;
+      if (editor.running && at >= end.t + 0.35 && last === frames.length-1) {
+        animate = false;
+        editor.end();
+      } else if (!editor.running && at > end.t + 1) at = start;
       let i = frames.findIndex((item) => item.t >= at);
       if (i < 0) i = frames.length - 1;
       scrub.value = i;
-      if (i !== last) {
-        const { q, t } = frames[i];
+      const smooth = animate && !reduced && i > 0;
+      const t = smooth ? Math.min(at, end.t) : frames[i].t;
+      if (i !== last || (smooth && (t - lastAt >= rate / 30 || t === end.t && lastAt !== t))) {
+        const q = smooth ? inBetween(frames[i - 1], frames[i], t) : frames[i].q;
+        lastAt = t;
         const b = pilot(q);
         if (i < last) world.camUpdate = true;
         world.draw(q, b, t, renderer, 16 / 9, +view.value);
+        if (editor.running) editor.frame(playerLabel(q,b.id)+'  •  '+caption.textContent, Math.max(0,end.t-t));
         title.textContent = 'WHY TV  ' + Math.max(0, end.t - t).toFixed(1) + 's  ';
         last = i;
       }
@@ -312,6 +353,8 @@ export class Replay {
   }
   close() {
     cancelAnimationFrame(this.ticket);
+    this.editor?.dispose();
+    this.editor = null;
     this.dialog?.remove();
     this.dialog = null;
     this.world?.dispose();

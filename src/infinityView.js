@@ -1,3 +1,9 @@
+import { shortName } from './botKit.js';
+import { spanish } from './disasterGuide.js';
+import { arenaNames } from './arenaNames.js';
+import { windUp } from './bossRopes.js';
+import { ropeCall, ropeView } from './bossRopeView.js';
+import { arc, airtime } from './friendship.js';
 import { cart, component, arch } from './scrapArt.js';
 import { parts } from './scrap.js';
 import { ads, equipment, objectiveArt } from './infinitySpecials.js';
@@ -135,11 +141,13 @@ export class InfinityView {
     sun.position.set(-8, 16, 6);
     this.scene.add(sun);
     this.actors = new Map();
+    this.es = spanish();
     this.hud = document.createElement('div');
     this.hud.innerHTML =
       '<style>.whyShow #hud{visibility:hidden}#whyLive{position:fixed;inset:10px 12px auto;z-index:6;pointer-events:none;display:flex;align-items:start;justify-content:space-between;gap:10px;font:700 clamp(11px,1.02vw,16px)/1.38 system-ui;color:white}#whyLive section{padding:8px 13px;border-radius:9px;background:#101028eb;border-top:3px solid #6effce;white-space:pre-line;max-width:33%}#whyLive section:nth-child(2){text-align:center;border-color:#ffcc32}#whyLive section:last-child{text-align:right;border-color:#ff4370}#whyLive section:first-line{color:#ffdb52;font-size:115%}#whyTicker{pointer-events:none;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#141332ed;color:white;font:bold 14px system-ui;padding:8px 16px;border-left:6px solid #ff4370;z-index:5}@media(max-width:720px){#whyLive{inset:4px 3px auto;gap:2px;font-size:10px}#whyLive section{padding:5px 4px;max-width:35%}#whyTicker{bottom:25%;font-size:10px;width:56%}}</style><div id="whyLive"><section></section><section></section><section></section></div><div id="whyTicker"></div>';
     document.body.append(this.hud);
     this.labels = this.hud.querySelectorAll('section');
+    this.names = arenaNames(this.hud, this.es);
     this.still = matchMedia('(prefers-reduced-motion:reduce)').matches;
     this.goal = group(this.scene);
     torus(this.goal, gold, 0, 0.2, 0, 5.4);
@@ -161,6 +169,7 @@ export class InfinityView {
     if (!this.hud.isConnected) return;
     this.hud.remove();
     document.body.classList.remove('whyShow');
+    this.bands?.dispose();
     this.tiles.dispose();
     this.geo.dispose();
     this.mat.dispose();
@@ -257,8 +266,16 @@ export class InfinityView {
       const u = actor(id, skin + ':' + c, () => walker(this.scene, skin, c));
       place(u.root, a);
       u.root.scale.setScalar(s);
+      const airborne = q.toss && (id === 'npc' ? q.toss.passenger === -1 : id === 'a' + q.toss.passenger);
+      const spin = airborne && !this.still ? Math.min(1, Math.max(0, (t - q.toss.start) / airtime)) : 0;
+      u.root.rotation.z = spin * Math.PI * 2;
       if (Math.hypot(a.vx, a.vz) > 0.4) u.root.rotation.y = Math.atan2(a.vx, a.vz);
       else if (id.startsWith('m')) u.root.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+      if (spin) {
+        // Roll about the passenger's center of mass, not the soles.
+        u.root.position.y += s;
+        u.root.translateY(-1);
+      }
       u.tick(now, !!a.attack || Math.hypot(a.vx, a.vz) > 1, a.fire > t || a.attack > t);
       const shade = actor('s' + id, 0, () => ({ root: box(this.scene, ink, 0, 0, 0, 1.2, 0.055, 0.85, 1) }));
       shade.root.position.set(a.x, height(a) + 0.08, a.z);
@@ -285,7 +302,7 @@ export class InfinityView {
           color,
           u.scale || (u.power.includes(2) ? 0.69 : u.power.includes(0) ? 1.8 : 1.16),
         );
-      if (!u.ghost && !(u.hide > t)) {
+      if (!u.ghost && !(u.hide > t) && q.toss?.passenger !== u.id) {
         const gun = actor('gun' + u.id, u.tool, () => equipment(this.scene, u.tool));
         place(gun.root, u, q.j === 5 ? 2.5 : 1.15);
         gun.root.rotation.y = u.fire > t ? u.aim || 0 : Math.atan2(u.vx, u.vz);
@@ -338,20 +355,82 @@ export class InfinityView {
         a.small > t ? 0.6 : 1,
       );
     q.echo.forEach((a, i) => fighter('e' + i, a, 0, '#a690ff', 0.8));
-    if (q.j === 11 || q.j === 12) fighter('npc', q.npc, 0, gold);
+    if (q.j === 11 || (q.j === 12 && q.toss?.passenger === -1)) fighter('npc', q.npc, 0, gold);
+    if (q.j === 12 && q.rim) {
+      const hoop = actor('friendship', 1, () => {
+        const root = group(this.scene);
+        box(root, ink, 0, 0, 0, 5.1, 5.1, 3.3, 2);
+        const rim = box(root, gold, 0, 0, 0, 4.6, 4.6, 4.8, 2);
+        const flash = box(root, mint, 0, 0, 0, 5.6, 5.6, 1.1, 2);
+        for (const side of [-1, 1]) {
+          box(root, pink, side * 2.46, -0.47, 0, 0.56, 0.86, 0.58);
+          box(root, mint, side * 2.46, -0.92, 0, 0.43, 0.14, 0.45);
+          for (let i = 0; i < 3; i++) {
+            box(
+              root,
+              i === 1 ? mint : white,
+              side * (2.36 + i * 0.41),
+              0.3 + i * 0.44,
+              0,
+              1.19,
+              0.36,
+              0.37,
+            ).rotation.z = side * 0.57;
+          }
+        }
+        return { root, rim, flash };
+      });
+      place(hoop.root, { x: 0, z: 0 }, 4.24);
+      hoop.root.rotation.y = Math.atan2(q.pad.x, q.pad.z);
+      hoop.flash.visible = t < q.rim.flash;
+      hoop.rim.visible = t >= q.rim.ready;
+      for (let i = 1; i < 12; i++) {
+        const f = (i + ((now * 3) % 1)) / 12;
+        if (Math.abs(f - 0.5) < 0.08) continue;
+        const bead = actor('arc' + i, 0, () => ({
+          root: box(this.scene, i < 6 ? gold : mint, 0, 0, 0, 0.24, 0.24, 0.24, 1),
+        }));
+        place(bead.root, arc(q.pad, f), 0.95);
+      }
+      const splash = actor('touchdown', 1, () => ({
+        root: torus(this.scene, mint, 0, 0, 0, 1),
+      }));
+      place(splash.root, arc(q.pad, 1), 0.15);
+      splash.root.scale.setScalar(q.toss ? (q.toss.bank ? 5 : 3) : 1.8);
+    }
     if (q.pet.level) {
       const a = actor('pet', q.pet.type, () => titan(this.scene, q.pet.type ?? 0));
       place(a.root, q.pet);
       a.root.scale.setScalar(0.28 + q.pet.level * 0.09);
       a.tick(now, 0.6);
     }
+    if (q.ropes) {
+      this.bands ??= ropeView(this.scene);
+      const shield = actor('shield', 0, () => {
+        const root = group(this.scene);
+        for (let i = 0; i < 4; i++) {
+          const rim = torus(root, i % 2 ? gold : pink, 0, 2.5, 0, 6);
+          rim.geometry = this.bands.hoop;
+          rim.scale.setScalar(1);
+          rim.rotation.set(0, (Math.PI / 4) * i, 0);
+        }
+        return { root };
+      });
+      place(shield.root, q.ropes);
+      shield.root.rotation.y = now * 0.9;
+    }
+    this.bands?.draw(q, t);
     const x = q.boss;
     if (x.hp > 0) {
       const model = actor('boss', x.id, () => titan(this.scene, x.id));
       place(model.root, x);
       model.root.rotation.y = Math.atan2(b.x - x.x, b.z - x.z);
-      model.root.scale.setScalar(x.small > t ? 0.68 : 1.25);
+      model.root.scale.setScalar(x.small > t && !q.ropes ? 0.68 : 1.25);
       model.tick(now, x.phase * 0.5);
+      if (q.ropes && !this.still) {
+        const lead = q.ropes.lanes.find((v) => v.launch >= t)?.launch - t;
+        if (lead > 0) model.root.position.y += 2.4 * Math.sin(Math.PI * Math.min(1, lead / windUp));
+      }
     }
     if (q.rock) {
       const orbit = actor('planet', 1, () => objectiveArt(this.scene, 4));
@@ -434,7 +513,7 @@ export class InfinityView {
     });
     const cam = this.cam,
       ratio = g.canvas.width / g.canvas.height,
-      zoom = ratio < 1 ? 1.32 : 1;
+      zoom = (ratio < 1 ? 1.32 : 1) * (q.j === 5 ? 1.17 : 1);
     cam.aspect = ratio;
     cam.updateProjectionMatrix();
     cam.position.set(b.x * 0.81, height(b) * 0.48 + 17 * zoom, b.z * 0.81 + 18 * zoom);
@@ -442,16 +521,27 @@ export class InfinityView {
     g.r.setRenderTarget(null);
     g.r.clear();
     g.r.render(this.scene, cam);
+    this.names(q, b, t, cam, paint);
     const dx = target.x - b.x,
       dz = target.z - b.z,
       d = Math.hypot(dx, dz);
+    const call = ropeCall(q, b, t, this.es);
     const nav =
-      d < 3
-        ? 'L • in range'
-        : Math.ceil(d) +
-          ' m ' +
-          (Math.abs(dz) > 1 ? (dz < 0 ? 'N' : 'S') : '') +
-          (Math.abs(dx) > 1 ? (dx < 0 ? 'W' : 'E') : '');
+      call ||
+      (q.toss
+        ? q.toss.crossed
+          ? 'SWISH!'
+          : 'In flight'
+        : d < 3
+          ? q.j !== 12
+            ? 'L • in range'
+            : t < q.rim.ready
+              ? 'Charging ' + Math.ceil(q.rim.ready - t) + 's'
+              : 'L • launch'
+          : Math.ceil(d) +
+            ' m ' +
+            (Math.abs(dz) > 1 ? (dz < 0 ? 'N' : 'S') : '') +
+            (Math.abs(dx) > 1 ? (dx < 0 ? 'W' : 'E') : ''));
     this.labels[0].textContent = [
       maps[map],
       b.ghost
@@ -474,7 +564,11 @@ export class InfinityView {
     ].join('\n');
     this.labels[1].textContent = [
       sports[q.j],
-      Math.ceil(q.deadline - t) + 's • ' + (q.race ? b.gates : q.done) + '/' + q.goal + ' • ' + nav,
+      q.j === 5
+        ? Math.ceil(q.deadline - t) +
+          's • ' +
+          (call || (this.es ? 'Ronda ' : 'Round ') + (x.phase + 1) + '/3')
+        : Math.ceil(q.deadline - t) + 's • ' + (q.race ? b.gates : q.done) + '/' + q.goal + ' • ' + nav,
       q.job < 0
         ? 'Round ' +
           q.round +
@@ -486,34 +580,56 @@ export class InfinityView {
       b.rig && q.race
         ? Object.values(q.crew)
             .sort((a, b) => b.gates - a.gates)
-            .map((u) => 'P' + (u.id + 1) + ' · ' + u.gates)
+            .map((u) => shortName(u) + ' · ' + u.gates)
             .join(' / ')
         : q.j === 5
-          ? 'Hold H to fight'
+          ? call
+            ? q.ropes.lanes.length === 1
+              ? this.es
+                ? 'Una cuerda'
+                : 'Single rope'
+              : this.es
+                ? 'Doble salto'
+                : 'Double Dutch'
+            : this.es
+              ? 'Mantén H para atacar'
+              : 'Hold H to fight'
           : b.load && [0, 15, 16].includes(q.j)
             ? 'Return to center'
             : tips[q.j],
     ].join('\n');
     this.labels[2].textContent = [
       giants[x.id],
-      Math.ceil(x.hp) + ' HP',
+      Math.ceil(x.hp) + ' HP' + (q.ropes ? (this.es ? ' • Escudo' : ' • Shield') : ''),
       q.warning ? disasters[q.disaster] + '!' : limits[q.limit],
       m.z ? strains[q.strain] + ' • Tech ' + q.nation.tech : laws[q.law],
       b.rig
         ? 'H fire • Space jump' +
           (b.rig.kit.includes(1) ? (b.rig.ready > t ? ' • Charging' : ' • Boost') : '')
-        : 'H fire • Space jump',
+        : this.es
+          ? 'H disparar • Espacio saltar'
+          : 'H fire • Space jump',
     ].join('\n');
     this.hud.lastChild.textContent =
       'WHY TV   /   ' +
-      (o.storageError
-        ? 'Save unavailable'
-        : q.until > t
-          ? q.news
-          : t % 18 > 14
-            ? ads[Math.floor(t / 18) % 4]
-            : Math.floor(t / 6) % 2
-              ? 'Barry • “Is that covered by insurance?”'
-              : 'Dennis • “Technically, it’s still a sport.”');
+      (call && !o.storageError
+        ? call +
+          '  /  ' +
+          (m.z
+            ? this.es
+              ? 'Salta la cuerda para golpear a la horda'
+              : 'Skip a rope to blast nearby zombies'
+            : this.es
+              ? 'Salta la cuerda para ganar puntos'
+              : 'Jump the rope for points')
+        : o.storageError
+          ? 'Save unavailable'
+          : q.until > t
+            ? q.news
+            : t % 18 > 14
+              ? ads[Math.floor(t / 18) % 4]
+              : Math.floor(t / 6) % 2
+                ? 'Barry • “Is that covered by insurance?”'
+                : 'Dennis • “Technically, it’s still a sport.”');
   }
 }

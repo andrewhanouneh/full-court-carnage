@@ -1,10 +1,12 @@
+import { DisasterPilots } from './disasterPilots.js'
 import { fieldPad } from './disasterPad.js';
 import { Orbit } from './orbit.js';
 import { blueprint, valid } from './scrap.js';
 import { cleanDesign } from './rigLinks.js';
 import { loadCity, saveCity, snapshotCity } from './disasterSave.js';
 import { makeState, Simulation, maskKeys } from './disasterSim.js';
-import { Wire } from './disasterWire.js';
+import { fitIntent } from './fieldFit.js';
+import { PostRun } from './postRun.js';
 import { DisasterView } from './disasterView.js';
 import { Replay } from './disasterReel.js';
 import { Booth } from './disasterRadio.js';
@@ -17,7 +19,6 @@ export class Disaster extends Orbit {
     this.slot = Number.isInteger(c.slot) && c.slot >= 0 && c.slot <= 2 ? c.slot : 0;
     this.initialFree = m.g.input.free;
     m.g.input.free = true;
-    this.wire = new Wire();
     this.tv = new Replay();
     this.tv.focus = m.id;
     this.booth = new Booth(m);
@@ -39,6 +40,8 @@ export class Disaster extends Orbit {
         1 + Math.floor(Math.random() * 2147483645),
       ));
       sim.input(m.id, { join: this.join, round: sim.q.round });
+      this.pilots=new DisasterPilots(m.g.net.bench,sim)
+      if (m.g.net.post?.contest) this.post = new PostRun(m.g.net.post);
       m.s.planet = sim.q;
     } else m.s.planet = makeState(this.mode, m.apoc.c);
   }
@@ -107,6 +110,7 @@ export class Disaster extends Orbit {
       cmd,
       fire: !tools && (I.down('bonus') || I.down('fire')),
     };
+    if (buttons & 16) data.fit = fitIntent(q,b);
     if (q.intermission) {
       const pick =
         cmd >= 1 && cmd <= 3 ? cmd - 1 : buttons & 2 ? 0 : buttons & 1 ? 1 : buttons & 4 ? 2 : null;
@@ -138,9 +142,11 @@ export class Disaster extends Orbit {
       let left = Math.min(0.12, dt) * (q.slow > this.t ? 0.54 : 1);
       while (left > 0 && !sim.q.finished) {
         const step = Math.min(left, 1 / 40);
+        this.pilots.update(sim)
         sim.step(step);
         left -= step;
       }
+      this.post?.tick(sim);
       m.s.t = sim.t;
       m.s.planet = q = sim.q;
       b = q.crew[m.id];
@@ -183,9 +189,11 @@ export class Disaster extends Orbit {
     this.live = false;
     this.view.dispose();
     this.tv.show(this);
+    this.post?.dispose();
   }
   dispose() {
     this.booth.dispose();
+    this.post?.dispose();
     this.tv.dispose();
     if (this.live) {
       this.g.input.free = this.initialFree;

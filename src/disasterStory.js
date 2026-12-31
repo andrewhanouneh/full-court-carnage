@@ -1,3 +1,4 @@
+import { shortName, isBot } from './botKit.js'
 import { advanceFront, beginFront, frontUse, roadGoal } from './disasterFront.js';
 import { daily, dawn } from './disasterCalendar.js';
 import { trialPrompt } from './disasterTrials.js';
@@ -177,6 +178,7 @@ export function construct(o, b, kind = b.lot, at = b, gratis = false) {
       return true;
     }
     if (l[0] === 11) {
+      if (isBot(b)) return false;
       b.candidate = b.id;
       b.law = (b.law + 1) % 6;
       o.note('Ballot • ' + bylaws[b.law]);
@@ -187,7 +189,7 @@ export function construct(o, b, kind = b.lot, at = b, gratis = false) {
       return false;
     }
     const cost = gratis ? 0 : 4 + l[3];
-    if (b.coins + c.funds < cost) return false;
+    if (b.coins + (isBot(b)?0:c.funds) < cost) return false;
     const cash = Math.min(b.coins, cost);
     b.coins -= cash;
     c.funds -= cost - cash;
@@ -202,7 +204,7 @@ export function construct(o, b, kind = b.lot, at = b, gratis = false) {
       return false;
     }
     const cost = gratis ? 0 : 6;
-    if (c.funds + b.coins < cost) {
+    if ((isBot(b)?0:c.funds) + b.coins < cost) {
       o.note('Collect $6 from enemies or broken props');
       return false;
     }
@@ -223,7 +225,7 @@ export function construct(o, b, kind = b.lot, at = b, gratis = false) {
     ]);
     q.sites.push(a.id);
     c.citizens += kind === 0 ? 3 : 1;
-    o.news(buildings[kind] + ' open • P' + (b.id + 1) + ' got a permit. Eventually.');
+    o.news(buildings[kind] + ' open • ' + shortName(b) + ' got a permit. Eventually.');
   }
   b.builds++;
   q.builds++;
@@ -296,7 +298,7 @@ export function civicTick(o) {
   if (c.law === 0) for (const u of living(q)) u.hp = Math.min(100, u.hp + 1);
   if (c.law === 5) for (const u of living(q)) if (q.mobs.length) o.hit(q.mobs[0], u, 8);
   if (t >= q.election) {
-    const voters = team(q),
+    const voters = team(q).filter(b=>!isBot(b)),
       leader = voters.slice().sort((a, b) => b.builds - a.builds || b.points - a.points)[0];
     const candidates = voters.map((b) => [b.id, voters.filter((v) => v.candidate === b.id).length]);
     candidates.sort((a, b) => b[1] - a[1]);
@@ -305,7 +307,7 @@ export function civicTick(o) {
       c.mayor = winner.id;
       c.law = winner.law;
       c.votes++;
-      o.news('Mayor P' + (winner.id + 1) + ' passed ' + bylaws[c.law]);
+      o.news('Mayor ' + shortName(winner) + ' passed ' + bylaws[c.law]);
     }
     q.election = t + 30;
   }
@@ -696,6 +698,7 @@ export function storyUse(o, b) {
       q.migration = t + 12;
       break;
     case 'choose':
+      if (isBot(b)) return;
       c.decision = (b.lot % 3) + 1;
       if (c.decision === 1) c.funds += 80;
       else if (c.decision === 2) c.citizens += 15;

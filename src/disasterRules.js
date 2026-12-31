@@ -1,3 +1,4 @@
+import { shortName, playerLabel } from './botKit.js'
 import {
   front,
   mark,
@@ -131,7 +132,7 @@ export function releaseStorm(o) {
     if (pattern === 2) o.catastrophe((id + 5) % 12, u);
     if (pattern === 3) g.queue.push({ id, by: u.id, time: t + 4 });
   }
-  o.news('Forecast opened • ' + g.actual.map((x) => 'P' + (x.by + 1) + ' ' + calamities[x.id]).join(' / '));
+  o.news('Forecast opened • ' + g.actual.map((x) => playerLabel(q, x.by) + ' ' + calamities[x.id]).join(' / '));
 }
 export function fortFor(q, b) {
   return q.game.bases.find((f) => f.owner === b.id) || q.game.bases[0];
@@ -159,7 +160,7 @@ function raid(o, b) {
   Object.assign(cargo, { k: m.k, held: b.id, cool: t + 1.3, hard: 0 });
   b.held = cargo.id;
   o.burst(fort, 2);
-  o.news('P' + (b.id + 1) + ' repossessed a deck from P' + (fort.owner + 1));
+  o.news(shortName(b) + ' repossessed a deck from ' + playerLabel(q, fort.owner));
 }
 export function install(o, b, a) {
   const { q, t } = o,
@@ -279,7 +280,7 @@ export function partyExtras(o, dt) {
         }
         o.hazard(b, 6, 1.7, 12, 'Foreclosure');
         carve(o, b, 4.4, 4);
-        o.news('P' + (b.id + 1) + ' declared bankruptcy. The fault line is solvent.');
+        o.news(shortName(b) + ' declared bankruptcy. The fault line is solvent.');
       }
     for (const f of g.items)
       if (f.level > 0 && t > (f.repaired || 0)) {
@@ -312,7 +313,7 @@ export function partyExtras(o, dt) {
           a.v = 15;
           impulse(a, b, 16);
           o.score(a, 1);
-          o.note('P' + (a.id + 1) + ' files an insurance claim');
+          o.note(shortName(a) + ' files an insurance claim');
         }
     if (b)
       for (const a of g.insurance)
@@ -448,7 +449,7 @@ export function partyExtras(o, dt) {
           impulse(b, u, 12);
           b.v = 14;
           if (bouquet.held === b.id) bouquet.held = u.id;
-          o.note('P' + (u.id + 1) + ' intercepted the procession');
+          o.note(shortName(u) + ' intercepted the procession');
         }
       }
   }
