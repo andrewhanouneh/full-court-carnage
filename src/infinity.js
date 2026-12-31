@@ -1,4 +1,5 @@
-import {shortName} from './botKit.js'
+import { shortName } from './botKit.js';
+import { openLaunch, beginToss, fly } from './friendship.js';
 import { mount, absorb, valid, drive, blueprint, weld } from './scrap.js';
 import { specials } from './infinitySpecials.js';
 import { Orbit } from './orbit.js';
@@ -171,6 +172,8 @@ export class Show extends Orbit {
       echo: [],
       pet: { ...pos(0, 0), level: 0 },
       npc: kinetic(0, 1),
+      rim: null,
+      toss: null,
       nation: { tech: 0, tax: 0, policy: 0, at: t + 10, strike: 0 },
       wave: 1,
       boss: {
@@ -242,7 +245,7 @@ export class Show extends Orbit {
       q.j === 5 ? q.boss : q.j === 22 ? pos(q.props[q.done % 10].x, q.props[q.done % 10].z) : pos(p.x, p.z);
     if (q.j === 10) q.pad = q.gates[q.done] || q.pad;
     if (q.j === 1) q.pad = pos((q.done % 2 ? 1 : -1) * 3, 0);
-    if (q.j === 12) q.pad = pos(0, -5);
+    if (q.j === 12) openLaunch(q, this.t);
   }
   hurt(b, d) {
     const { q, t } = this;
@@ -600,12 +603,8 @@ export class Show extends Orbit {
       case 11:
         if (distance(b, q.npc) > 5) return this.note('Wait for your idiot.');
         break;
-      case 12: {
-        const a = Object.values(q.crew).find((a) => a !== b && !a.ghost) || q.npc;
-        Object.assign(a, pos(b.x, b.z), { v: 14, vz: -20 });
-        this.ray(b, a, 2);
-        break;
-      }
+      case 12:
+        return beginToss(this, b);
       case 13:
         q.props[q.done].life = 5;
         b.coins += 10;
@@ -849,7 +848,7 @@ export class Show extends Orbit {
         continue;
       }
       const a = this.inputs[b.id];
-      this.pilot(b, a?.until >= t ? a : {}, dt);
+      if (q.toss?.passenger !== b.id) this.pilot(b, a?.until >= t ? a : {}, dt);
       if (a) a.buttons = 0;
     }
     const crew = Object.values(q.crew),
@@ -868,7 +867,7 @@ export class Show extends Orbit {
       pull(q.npc, near(q.npc, team), dt * 6);
       q.npc.x += Math.sin(t * 3) * dt * 2;
     }
-    this.physics(q.npc, dt);
+    if (q.toss?.passenger !== -1) this.physics(q.npc, dt);
     if (q.map === 1 || q.map === 3 || q.map === 12) {
       for (const p of q.props)
         if (p.life) {
@@ -953,7 +952,7 @@ export class Show extends Orbit {
           rival.load = 1;
           b.load = 0;
           rival.points += 5;
-          this.note('Custody transferred to P' + (rival.id + 1));
+          this.note('Custody transferred to ' + shortName(rival));
         }
       }
     if (q.pet.level) {
@@ -980,6 +979,7 @@ export class Show extends Orbit {
       return a;
     });
     q.fx = q.fx.filter((f) => f.end > t);
+    if (q.toss) fly(this);
     if (q.cleared || t >= q.deadline) {
       const endless = q.job < 0;
       if (endless && q.won < 3 && q.round < 6) {
@@ -996,7 +996,7 @@ export class Show extends Orbit {
         win
           ? endless
             ? 'Infinity • Three contracts'
-            : sports[q.j] + ' • MVP P' + (top.id + 1)
+            : sports[q.j] + ' • MVP ' + shortName(top)
           : 'The universe wins',
         win ? (duel ? top.id : undefined) : -1,
       );

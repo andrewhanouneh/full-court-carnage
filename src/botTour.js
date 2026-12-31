@@ -66,8 +66,33 @@ export function playPlanet(coach, s) {
   if ((q.j === 5 || b.ghost) && enemy) target = enemy;
   if (!target) return;
   const drive = (s.motor ??= new PilotMotor(s.seed, s.level));
-  const { x, y } = drive.move(t, b, { x: target.x, z: target.z, reach: 1.6, brake: !q.race });
-  if (dist(target, b) < 2.64) act();
+  const launcher = q.j === 12 && q.rim && !b.ghost;
+  if (launcher) {
+    // Spread around the pad, then break for the rebound. Delay and drift
+    // still come from the same pilot controls as the rest of the tour.
+    const angle = (b.id * Math.PI) / 4 + q.done * 1.25;
+    const r = q.toss ? 3.25 : 1.83;
+    const center = q.toss ? { x: 0, z: 0 } : q.pad;
+    target = { x: center.x + Math.cos(angle) * r, z: center.z + Math.sin(angle) * r };
+    if (
+      t >= q.rim.ready + 1.65 &&
+      t < q.rim.ready + 1.95 &&
+      !q.toss &&
+      !(s.hop > t) &&
+      !b.h &&
+      s.random() < 0.16 * (1 + s.level)
+    ) {
+      buttons |= 8;
+      s.hop = t + 2.4;
+    }
+  }
+  const { x, y } = drive.move(t, b, {
+    x: target.x,
+    z: target.z,
+    reach: launcher ? 0.42 : 1.6,
+    brake: !q.race,
+  });
+  if (launcher ? !q.toss && t >= q.rim.ready + 2 && dist(q.pad, b) < 2.8 : dist(target, b) < 2.64) act();
   if (t > (s.hop || 0) && !b.h && (q.map === 7 || q.map === 11 || s.random() < 0.04)) {
     buttons |= 8;
     s.hop = t + 2.4;

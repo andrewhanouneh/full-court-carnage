@@ -56,7 +56,7 @@ export function cutRoom({ dialog, canvas, controls, reset, stop, mode, es }) {
     for (const track of job.stream?.getTracks() || []) track.stop();
     controls.forEach((c) => (c.disabled = false));
     cut.textContent = action;
-    if (completed && job.parts.length) {
+    if (completed && job.samples > 1 && job.parts.length) {
       file = new Blob(job.parts, { type: recorder.mimeType || mime });
       link = URL.createObjectURL(file);
       save.hidden = false;
@@ -103,8 +103,13 @@ export function cutRoom({ dialog, canvas, controls, reset, stop, mode, es }) {
       ctx.fillRect(849, 19, 92, 33);
       ctx.fillStyle = '#fff';
       ctx.fillText(seconds.toFixed(1) + 's', 862, 43, 65);
-      if (job.recorder) return;
+      job.samples++;
+      if (job.recorder) {
+        job.track?.requestFrame?.();
+        return;
+      }
       job.stream = ctx.canvas.captureStream(30);
+      job.track = job.stream.getVideoTracks()[0];
       const recorder = (job.recorder = new MediaRecorder(job.stream, {
         mimeType: mime,
         videoBitsPerSecond: 4400000,
@@ -118,6 +123,7 @@ export function cutRoom({ dialog, canvas, controls, reset, stop, mode, es }) {
       // Force a fresh paint after stream creation, even on a one-frame cut.
       ctx.fillStyle = '#ff5877';
       ctx.fillRect(19, 52, 116, 3);
+      job.track?.requestFrame?.();
     } catch {
       finish(job, failure);
     }
@@ -129,7 +135,7 @@ export function cutRoom({ dialog, canvas, controls, reset, stop, mode, es }) {
       return;
     }
     clear();
-    const job = (active = { parts: [] });
+    const job = (active = { samples: 0, parts: [] });
     try {
       const stage = document.createElement('canvas');
       stage.width = canvas.width;

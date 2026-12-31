@@ -70,3 +70,92 @@ for (let n = 0; n < 150; n++) {
 console.log(
   'All 150 world/boss pairs, animated transforms, 16 guns, 10 roles, 10 powers, 4 pilots and destruction passed',
 );
+
+// A crowded landing pad is a single action, never one score per client.
+function court(stage, mode = 239) {
+  const m = {
+    id: 0,
+    t: 0,
+    s: {},
+    apoc: { mode, c: { stage } },
+    list: Array.from({ length: 8 }, (_, id) => [id]),
+    host: true,
+    z: mode === 240,
+    end() {
+      this.finished = true;
+    },
+  };
+  const o = Object.assign(Object.create(Show.prototype), { m, g: { god: true }, mode, inputs: {} });
+  resetShow(m);
+  o.q.seed = stage;
+  o.start();
+  for (let i = 2; i < 8; i++) o.q.crew[i].bot = i;
+  return o;
+}
+for (const mode of [239, 240]) {
+  for (let stage = 1; stage <= 15; stage++) {
+    const o = court(stage, mode);
+    const { q, m } = o;
+    const pads = new Set();
+    q.boom = q.next = 500;
+    for (let turn = 0; turn < 4; turn++) {
+      const team = Object.values(q.crew);
+      assert.equal(q.done, turn);
+      pads.add(JSON.stringify(q.pad));
+      assert(Math.hypot(q.pad.x, q.pad.z) < Math.min(q.size.x, q.size.z));
+      for (const b of team) Object.assign(b, q.pad, { h: 0, v: 0, vx: 0, vz: 0 });
+      m.t = q.rim.ready - 0.1;
+      for (const b of team) o.use(b);
+      assert.equal(q.toss, null);
+      m.t += 0.8;
+      for (const b of team.slice(2)) o.use(b);
+      assert.equal(q.toss, null, 'humans get priority');
+      const pilot = team[turn % 2];
+      pilot.h = 0.8;
+      const points = pilot.points;
+      o.use(pilot);
+      for (const b of team) o.use(b);
+      assert.equal(q.toss.pilot, pilot.id);
+      assert(q.toss.passenger > 1);
+      const rider = team[q.toss.passenger];
+      m.t += 0.775;
+      o.advance(0.04);
+      assert(q.rim.flash > m.t);
+      assert(Math.hypot(rider.x, rider.z) < 0.001);
+      assert(Math.abs(rider.h - 3.25) < 0.001);
+      assert.equal(q.done, turn);
+      const landing = { x: -q.pad.x, z: -q.pad.z };
+      m.t += 0.8;
+      o.advance(0.04);
+      assert.equal(q.toss, null);
+      assert.equal(q.done, turn + 1);
+      assert.equal(rider.h, 0);
+      assert.equal(rider.x, landing.x);
+      assert.equal(rider.z, landing.z);
+      assert.equal(pilot.points, points + 125);
+    }
+    assert.equal(pads.size, 4);
+    assert(q.cleared && m.finished);
+  }
+}
+for (const drop of ['stunt double', 'left', 'ghost', 'rider left', 'bot']) {
+  const o = court(4);
+  const { q, m } = o;
+  const pilot = q.crew[2];
+  const ally = q.crew[7];
+  if (drop === 'stunt double') for (const b of Object.values(q.crew)) delete b.bot;
+  m.t = q.rim.ready + 2.1;
+  for (const b of Object.values(q.crew)) Object.assign(b, q.pad);
+  o.use(pilot);
+  assert.equal(q.toss.passenger, drop === 'stunt double' ? -1 : ally.id);
+  if (drop === 'left' || drop === 'rider left')
+    m.list = m.list.filter(([id]) => id !== (drop === 'left' ? pilot.id : ally.id));
+  if (drop === 'ghost') Object.assign(pilot, { ghost: true, back: 20 });
+  m.t += 1.6;
+  o.advance(0.04);
+  assert.equal(q.toss, null);
+  assert.equal(q.done, drop === 'left' || drop === 'ghost' ? 0 : 1);
+}
+console.log(
+  'Four distinct flight goals in 15 arenas on both routes, priority, safe seats and dropouts passed',
+);

@@ -73,6 +73,7 @@ node tests/livewire-court.cjs
 node tests/livewire-shift.cjs
 PLAYERS=2 FIT=1 ONLY=254,255 node tests/livewire-online.cjs
 PLAYERS=2 ONLY=$(seq -s, 0 253) node tests/livewire-online.cjs
+PLAYERS=2 FRIENDS=1 ONLY=239,240 node tests/livewire-online.cjs
 PLAYERS=4 STUNTS=1 ONLY=$(seq -s, 254 316) node tests/livewire-online.cjs
 PLAYERS=4 RESCUE=host ONLY=255 node tests/livewire-online.cjs
 PLAYERS=2 RESCUE=offline ONLY=254 node tests/livewire-online.cjs
@@ -85,7 +86,7 @@ node tests/livewire-field.cjs
 node tests/livewire-show.cjs
 node tests/livewire-garage.cjs
 FORGE=1 node tests/scrapyard.cjs dist/site/play/index.html
-CLIP=1 node tests/disaster-reel.cjs dist/site/play/index.html
+STALL=1 CLIP=1 node tests/disaster-reel.cjs dist/site/play/index.html
 TOUR=1 node tests/disaster.cjs dist/site/play/index.html
 node tests/disaster-drive.cjs
 PLAYERS=8 node tests/disaster-online.cjs dist/site/play/index.html

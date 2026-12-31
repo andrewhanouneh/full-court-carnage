@@ -243,6 +243,36 @@ async function run() {
         const coach = __FCC.net.bench.coach;
         return coach && [...coach.states.values()].some((s) => s.moves > 1);
       });
+    if ((mode === 239 || mode === 240) && process.env.FRIENDS) {
+      // Follow one unassisted delivery on the real guest snapshots.
+      const initial = await host.evaluate(() => __FCC.mad.s.planet.pad);
+      await wait(() => {
+        const q = __FCC.mad.s.planet,
+          shot = q.toss;
+        if (!shot || !Number.isInteger(q.crew[shot.pilot]?.bot)) return false;
+        const rider = shot.passenger === -1 ? q.npc : q.crew[shot.passenger];
+        return (shot.passenger === -1 || Number.isInteger(rider?.bot)) && rider.h > 0.15 && q.done === 0;
+      });
+      if (process.env.SNAP) {
+        await Promise.all(
+          pages.slice(0, 2).map(async (p, i) => {
+            await p.evaluate(() => __FCC.render());
+            await p.screenshot({ path: process.env.SNAP + '/dunk-' + mode + '-' + i + '.jpg', quality: 90 });
+          }),
+        );
+      }
+      await wait(() => __FCC.mad.s.planet.done >= 1);
+      const views = await all(() => {
+        const q = __FCC.mad.s.planet;
+        return [q.done, q.pad, q.crew[0].h, q.crew[1].h];
+      });
+      for (const [score, pad, a, b] of views) {
+        assert.equal(score, 1);
+        assert.notDeepEqual(pad, initial);
+        assert(a < 1 && b < 1, 'Human passengers were moved');
+      }
+      console.log('PASS synchronized flight, safe human seats and rotating goal', mode);
+    }
     if (process.env.SNAP && mode === modes[0]) {
       await host.evaluate(() => __FCC.render());
       await host.screenshot({ path: process.env.SNAP + '/room-match.jpg', quality: 86 });

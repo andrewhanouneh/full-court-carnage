@@ -262,6 +262,7 @@ export class Replay {
       scrub.max = frames.length - 1;
       scrub.value = 0;
       start = at = frames[0].t;
+      editor.visible = end.t > start;
       last = -1;
       stamp = performance.now();
       world.camUpdate = true;
@@ -276,7 +277,7 @@ export class Replay {
     };
     back.onclick = () => {
       output.hidden = true;
-      editor.visible = true;
+      editor.visible = end.t > start;
       caption.hidden = canvas.hidden = bar.hidden = nav.hidden = scrub.hidden = false;
       save.removeAttribute('href');
       last = -1;
@@ -317,7 +318,15 @@ export class Replay {
         this.ticket = requestAnimationFrame(draw);
         return;
       }
-      if (animate) at += Math.max(0, now - stamp) * 0.001 * rate;
+      if (animate) {
+        // Shader compilation, a stalled tab or a slow encoder can consume
+        // the whole highlight in one paint. Keep the first frame, then
+        // give even a short cut at least a dozen chances to reach the track.
+        const elapsed = Math.max(0, now - stamp) * 0.001 * rate;
+        if (!editor.running) at += elapsed;
+        else if (last !== -1)
+          at += at < end.t ? Math.min(elapsed, 0.12 * rate, (end.t - start) / 12) : elapsed;
+      }
       stamp = now;
       if (editor.running && at >= end.t + 0.35 && last === frames.length-1) {
         animate = false;

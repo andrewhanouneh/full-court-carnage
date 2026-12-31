@@ -1,4 +1,5 @@
-import {shortName} from './botKit.js'
+import { shortName } from './botKit.js';
+import { arc, airtime } from './friendship.js';
 import { cart, component, arch } from './scrapArt.js';
 import { parts } from './scrap.js';
 import { ads, equipment, objectiveArt } from './infinitySpecials.js';
@@ -258,8 +259,16 @@ export class InfinityView {
       const u = actor(id, skin + ':' + c, () => walker(this.scene, skin, c));
       place(u.root, a);
       u.root.scale.setScalar(s);
+      const airborne = q.toss && (id === 'npc' ? q.toss.passenger === -1 : id === 'a' + q.toss.passenger);
+      const spin = airborne && !this.still ? Math.min(1, Math.max(0, (t - q.toss.start) / airtime)) : 0;
+      u.root.rotation.z = spin * Math.PI * 2;
       if (Math.hypot(a.vx, a.vz) > 0.4) u.root.rotation.y = Math.atan2(a.vx, a.vz);
       else if (id.startsWith('m')) u.root.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+      if (spin) {
+        // Roll about the passenger's center of mass, not the soles.
+        u.root.position.y += s;
+        u.root.translateY(-1);
+      }
       u.tick(now, !!a.attack || Math.hypot(a.vx, a.vz) > 1, a.fire > t || a.attack > t);
       const shade = actor('s' + id, 0, () => ({ root: box(this.scene, ink, 0, 0, 0, 1.2, 0.055, 0.85, 1) }));
       shade.root.position.set(a.x, height(a) + 0.08, a.z);
@@ -286,7 +295,7 @@ export class InfinityView {
           color,
           u.scale || (u.power.includes(2) ? 0.69 : u.power.includes(0) ? 1.8 : 1.16),
         );
-      if (!u.ghost && !(u.hide > t)) {
+      if (!u.ghost && !(u.hide > t) && q.toss?.passenger !== u.id) {
         const gun = actor('gun' + u.id, u.tool, () => equipment(this.scene, u.tool));
         place(gun.root, u, q.j === 5 ? 2.5 : 1.15);
         gun.root.rotation.y = u.fire > t ? u.aim || 0 : Math.atan2(u.vx, u.vz);
@@ -339,7 +348,49 @@ export class InfinityView {
         a.small > t ? 0.6 : 1,
       );
     q.echo.forEach((a, i) => fighter('e' + i, a, 0, '#a690ff', 0.8));
-    if (q.j === 11 || q.j === 12) fighter('npc', q.npc, 0, gold);
+    if (q.j === 11 || (q.j === 12 && q.toss?.passenger === -1)) fighter('npc', q.npc, 0, gold);
+    if (q.j === 12 && q.rim) {
+      const hoop = actor('friendship', 1, () => {
+        const root = group(this.scene);
+        box(root, ink, 0, 0, 0, 5.1, 5.1, 3.3, 2);
+        const rim = box(root, gold, 0, 0, 0, 4.6, 4.6, 4.8, 2);
+        const flash = box(root, mint, 0, 0, 0, 5.6, 5.6, 1.1, 2);
+        for (const side of [-1, 1]) {
+          box(root, pink, side * 2.46, -0.47, 0, 0.56, 0.86, 0.58);
+          box(root, mint, side * 2.46, -0.92, 0, 0.43, 0.14, 0.45);
+          for (let i = 0; i < 3; i++) {
+            box(
+              root,
+              i === 1 ? mint : white,
+              side * (2.36 + i * 0.41),
+              0.3 + i * 0.44,
+              0,
+              1.19,
+              0.36,
+              0.37,
+            ).rotation.z = side * 0.57;
+          }
+        }
+        return { root, rim, flash };
+      });
+      place(hoop.root, { x: 0, z: 0 }, 4.24);
+      hoop.root.rotation.y = Math.atan2(q.pad.x, q.pad.z);
+      hoop.flash.visible = t < q.rim.flash;
+      hoop.rim.visible = t >= q.rim.ready;
+      for (let i = 1; i < 12; i++) {
+        const f = (i + ((now * 3) % 1)) / 12;
+        if (Math.abs(f - 0.5) < 0.08) continue;
+        const bead = actor('arc' + i, 0, () => ({
+          root: box(this.scene, i < 6 ? gold : mint, 0, 0, 0, 0.24, 0.24, 0.24, 1),
+        }));
+        place(bead.root, arc(q.pad, f), 0.95);
+      }
+      const splash = actor('touchdown', 1, () => ({
+        root: torus(this.scene, mint, 0, 0, 0, 1),
+      }));
+      place(splash.root, arc(q.pad, 1), 0.15);
+      splash.root.scale.setScalar(q.toss ? (q.toss.bank ? 5 : 3) : 1.8);
+    }
     if (q.pet.level) {
       const a = actor('pet', q.pet.type, () => titan(this.scene, q.pet.type ?? 0));
       place(a.root, q.pet);
@@ -446,9 +497,16 @@ export class InfinityView {
     const dx = target.x - b.x,
       dz = target.z - b.z,
       d = Math.hypot(dx, dz);
-    const nav =
-      d < 3
-        ? 'L • in range'
+    const nav = q.toss
+      ? q.toss.crossed
+        ? 'SWISH!'
+        : 'In flight'
+      : d < 3
+        ? q.j !== 12
+          ? 'L • in range'
+          : t < q.rim.ready
+            ? 'Charging ' + Math.ceil(q.rim.ready - t) + 's'
+            : 'L • launch'
         : Math.ceil(d) +
           ' m ' +
           (Math.abs(dz) > 1 ? (dz < 0 ? 'N' : 'S') : '') +

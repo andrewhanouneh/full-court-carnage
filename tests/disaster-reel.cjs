@@ -88,6 +88,17 @@ async function report(browser, phone) {
       await page.keyboard.press('Enter');
     }
   };
+  // Simulate a compositor that resumes eight seconds after the encoder
+  // saw its first image. Leave the phone path on the unmodified clock.
+  if (!phone && process.env.STALL) {
+    await page.evaluate(() => {
+      const schedule = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb) => schedule((now) => {
+        if (window.savedTracks) window.replayDelay = 8000;
+        cb(now + (window.replayDelay || 0));
+      });
+    });
+  }
   await activate('#edition20 button');
   const modal = '#reel20';
   await page.waitForFunction(
@@ -197,6 +208,7 @@ async function report(browser, phone) {
         return [movie.videoWidth,movie.videoHeight,window.savedTracks.getAudioTracks().length,window.savedTracks.active,clip.size,snapshots,clip.type];
       } finally {URL.revokeObjectURL(source)}
     });
+    if (!phone && process.env.STALL) assert.equal(await page.evaluate(() => window.replayDelay), 8000);
     assert.deepEqual(video.slice(0,4),[960,540,0,false]);
     assert(video[4]>5000 && video[5].length>=4 && video[5].every(n=>n>30), 'Empty or blank clip '+video);
     const downloaded=page.waitForEvent('download');
