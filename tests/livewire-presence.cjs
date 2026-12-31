@@ -65,20 +65,31 @@ async function test() {
     await host.evaluate(() => {
       window.playerSeat = __FCC.net.mates.get(1);
       window.since = performance.now();
-      window.ticker = setInterval(() => __FCC.step(0.02), 100);
+      // Run the actual transport timeout while keeping the arena at
+      // tipoff. A live firefight can generate a defeat acknowledgement
+      // even when no guest movement or keepalive is being sent.
+      window.tickCourt = () => __FCC.step(0.02);
+      window.ticker = setInterval(
+        () => (__FCC.mode === 'versus' ? __FCC.net.tick(0) : window.tickCourt()),
+        100,
+      );
     });
     if (mode === 'versus') {
       await host.waitForFunction(() => performance.now() - window.since > 22200, undefined, { polling: 400 });
-      assert(
-        await host.evaluate(() => {
-          const n = __FCC.net;
-          return (
-            n.links.size === 1 &&
-            n.mates.get(1) === window.playerSeat &&
-            performance.now() - window.playerSeat.last > 20000
-          );
-        }),
-        'The guest must keep its seat while compiling the opening scene',
+      const opening = await host.evaluate(() => {
+        const n = __FCC.net;
+        clearInterval(window.ticker);
+        window.ticker = setInterval(window.tickCourt, 100);
+        return [
+          n.links.size,
+          n.mates.get(1) === window.playerSeat,
+          performance.now() - window.playerSeat.last > 20000,
+        ];
+      });
+      assert.deepEqual(
+        opening,
+        [1, true, true],
+        'During a cold start the same silent guest must keep its seat',
       );
       console.log('Held a cold start with no packets for 22s', mode);
       await guest.evaluate(() => __FCC.net.presence.start());
