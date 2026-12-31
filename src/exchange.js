@@ -1,3 +1,4 @@
+import { spanish } from './disasterGuide.js';
 import { settingsLeague } from './leagueMenu.js';
 import { recipe } from './whyData.js';
 import { raids } from './leagueData.js';
@@ -32,12 +33,14 @@ export function trade(net) {
   if (!slot) return;
   slot.replaceChildren();
   if (!net.on) return;
+  const es = spanish();
+  const t = (en, sp) => (es ? sp : en);
   const note = document.createElement('summary');
-  note.textContent = 'Workshop exchange • ' + (net.designs?.size || 0);
+  note.textContent = t('Workshop exchange • ', 'Intercambio de diseños • ') + (net.designs?.size || 0);
   slot.append(note);
   const library = net.g.save.league?.library || [];
   const choice = document.createElement('select');
-  choice.setAttribute('aria-label', 'Design to offer');
+  choice.setAttribute('aria-label', t('Design to offer', 'Diseño para compartir'));
   for (const [i, code] of library.entries())
     if (validDesign(code)) choice.add(new Option(i + 1 + ' • ' + raids[parseInt(code[9], 36)], code));
   const button = (parent, label, fn) => {
@@ -49,19 +52,22 @@ export function trade(net) {
   };
   if (choice.options.length) {
     slot.append(choice);
-    button(slot, 'Offer to room', () => shareDesign(net, choice.value, net.id));
-  } else slot.append('Save a Workshop design to offer it here.');
+    button(slot, t('Offer to room', 'Compartir con la sala'), () => shareDesign(net, choice.value, net.id));
+  } else
+    slot.append(
+      t('Save a Workshop design to offer it here.', 'Guarda un diseño del taller para compartirlo aquí.'),
+    );
   for (const [id, code] of net.designs || []) {
     const line = document.createElement('div');
     line.className = 'row';
     const title = document.createElement('span');
     title.textContent = 'P' + (id + 1) + ' • ' + raids[parseInt(code[9], 36)];
     line.append(title);
-    button(line, 'Save design', (e) => {
-      if (collectDesign(net.g, code)) e.currentTarget.textContent = 'Saved';
+    button(line, t('Save design', 'Guardar diseño'), (e) => {
+      if (collectDesign(net.g, code)) e.currentTarget.textContent = t('Saved', 'Guardado');
     });
     if (net.host)
-      button(line, 'Host this', () => {
+      button(line, t('Host this', 'Jugar con este diseño'), () => {
         const [place, ...work] = Array.from(code.slice(3), (n) => parseInt(n, 36));
         net.g.tourConfig = settingsLeague({ mode: 62, place, work });
         net.setMode('zombies');

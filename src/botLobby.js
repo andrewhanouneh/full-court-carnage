@@ -1,3 +1,4 @@
+import { draftPicker } from './botDraft.js';
 import { postLobby } from './postLobby.js';
 import { calls, callNames, isBot, profiles, roleFor, skills, teamCount } from './botKit.js';
 import { spanish, guideLanguage } from './disasterGuide.js';
@@ -19,6 +20,7 @@ const sheet = `
 #lobby .lbp.bot small{color:#bbcae9}
 #lobby #lbCode{font-size:32px}
 #lobby #lbMsg{margin:7px auto}
+#lobby #lbMsg:empty{margin:0;min-height:12px}
 #lobby .lbj{flex-wrap:wrap;justify-content:center}
 #lobby #mdRoomLabel{font-size:18px;display:block;margin:6px 0;color:#ffdc74}
 #lobby #mdRoomLabel:empty{display:none}
@@ -47,11 +49,60 @@ const sheet = `
 #lobby .lbp{flex-direction:column;justify-content:center;align-items:flex-start;padding:6px 9px;font-size:14px;gap:3px}
 #lobby .lbp small{max-width:none;font-size:12px;text-align:left}
 #lobby .lbp.empty{min-height:28px}
+#lobby .panel{max-height:96dvh;padding:12px 15px}
 #lobby #lbModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #lobby #lbModes button{font-size:15px;line-height:1.14;padding:9px 5px;min-height:48px}
 #lobby #lbList{margin-bottom:9px}
 #lobby #lbOut .row{flex-direction:column}#botDesk{padding:10px}
 #lobby #lbOut>p{font-size:18px}}
+#lobby #matchBar{position:sticky;bottom:0;z-index:3;margin-top:12px!important;background:#180e2b;border-top:1px solid #71597a;box-shadow:0 12px 0 #180e2b;padding:12px 0 11px;min-width:0}
+#lobby #lbWait:empty{display:none}
+#lobby .panel{scroll-padding:12px 0 105px}
+#lobby #lobbyChoices,#lobby #lobbyTeam{min-width:0}
+#lobby #matchBar .big:disabled{cursor:default}
+#lobby #roomHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+#lobby #roomHeader h2{margin:0}
+#lobby #roomHeader #bLbBack{flex:none}
+#lobby #roomHeader>.row{flex:none}
+@media(max-width:844px){#lobby #roomHeader{flex-wrap:wrap}#lobby #roomHeader>.row{order:3;flex:1 0 100%}}
+@media(min-width:845px) and (max-height:690px){
+ #lobby .panel:has(#lbIn:not([hidden])){padding-block:8px!important}
+ #lobby #roomHeader{margin-bottom:8px}
+ #lobby #botLine{margin-top:6px}
+ #lobby #botDesk{padding-block:8px}
+ #lobby #lbList{margin-block:5px}
+ #lobby #lbIn{row-gap:8px!important}
+}
+#lobby #lbCode{overflow-wrap:anywhere}
+@media (max-width:446px){#lobby #roomHeader h2{font-size:22px;line-height:1.15}#lobby #roomHeader #bLbBack{font-size:16px;padding:8px 9px}}
+#lobby #lbModes button:disabled{opacity:.82}
+#lobby #lobbyChoices #exchange{margin-bottom:12px;min-width:0}
+#lobby #lbIn[hidden]{display:none!important}
+@media(min-width:845px){
+  #lobby .panel:has(#lbIn:not([hidden])){width:min(98vw,1010px);max-width:1010px!important;padding:18px 25px}
+  #lobby #lbIn{display:grid;grid-template-columns:minmax(0,1.36fr) minmax(0,1fr);gap:12px 22px;align-items:start}
+  #lobby #lbIn>.row{grid-column:1/-1}
+  #lobby #botDesk,#lobby #lobbyTeam>#botLine:first-child{margin-top:0}
+  #lobby #botDesk select{padding:8px 4px;font-size:15px}
+  #lobby #lobbyTeam{grid-column:1}
+  #lobby #lobbyChoices{grid-column:2;align-self:stretch;border-left:1px solid #5b446d;padding-left:22px}
+  #lobby #lbList{margin-bottom:0}
+  #lobby #lbModes{display:grid;grid-template-columns:1fr;margin-top:12px}
+  #lobby #lbModes button{text-align:left;min-height:43px;padding-left:16px}
+  #lobby #lbModes button[aria-pressed=true]::before{content:'✓';padding-right:10px}
+  #lobby #mdRoomLabel{line-height:1.22}
+  #lobby #mdRoom{margin-bottom:4px}
+  #lobby #matchBar{margin-top:0!important}
+  #lobby #lbList .lbp{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:6px 9px}
+  #lobby #lbList .lbp.bot{grid-template-columns:36px minmax(0,1fr);column-gap:7px}
+  #lobby #lbList .lbp.bot .scoutBadge{grid-row:span 2;width:36px;height:36px}
+  #lobby #lbList small{text-align:left;max-width:none;font-size:12px}
+  #lobby #lobbyTeam #botDesk[hidden]+#botLine{margin-top:0}
+}
+@media(max-height:505px){
+ #lobby #matchBar{position:static}
+ #lobby .panel{scroll-padding-bottom:12px}
+}
 `;
 export function benchPanel(bench) {
   const n = bench.net;
@@ -73,7 +124,24 @@ export function benchPanel(bench) {
  <footer><label><input id="botSub" type="checkbox"><span></span></label><button type="button" class="alt" id="botShuffle"></button></footer></div>
  <div id="botLine"><span aria-live="polite"></span><button type="button" id="botsLang"></button></div>`,
   );
+  const header = document.createElement('div'),
+    heading = at('lobby').querySelector('h2');
+  header.id = 'roomHeader';
+  heading.before(header);
+  header.append(heading, at('lbCode').parentElement, at('bLbBack'));
   const postal = postLobby(n);
+  const draft = draftPicker(bench);
+  // Keep the lineup next to the match options on wide screens and stack
+  // them in reading order on phones. All controls share a single tab order.
+  const team = document.createElement('div'),
+    options = document.createElement('div');
+  team.id = 'lobbyTeam';
+  options.id = 'lobbyChoices';
+  at('botDesk').before(team, options);
+  team.append(at('botDesk'), at('botLine'), at('draftHelp'), at('lbList'));
+  for (const key of ['exchange', 'mdRoom', 'mdRoomLabel', 'lbModes', 'postDesk'])
+    if (at(key)) options.append(at(key));
+  at('bGo').parentElement.id = 'matchBar';
   const line = at('botLine'),
     desk = at('botDesk');
   at('bPractice').onclick = () => {
@@ -88,7 +156,8 @@ export function benchPanel(bench) {
   at('botsLang').onclick = () => guideLanguage(!es);
   document.addEventListener('why-language', (e) => {
     es = +e.detail;
-    update();
+    if (n.on && !n.playing) n.lobby();
+    else update();
   });
   function select(id, label, options, v) {
     const node = at(id);
@@ -110,6 +179,7 @@ export function benchPanel(bench) {
       ? t('Bot practice', 'Práctica con bots')
       : t('Play online', 'Jugar en línea');
     bench.es = !!es;
+    draft.refresh();
     at('lobby').lang = es ? 'es' : 'en';
     at('lbOut').querySelector(':scope > p').textContent = t(
       'Up to 8 players. One person opens a room and shares the code.',
@@ -122,7 +192,7 @@ export function benchPanel(bench) {
     at('lbModes').setAttribute('aria-label', t('Game mode', 'Modo de juego'));
     at('bLbBack').textContent = t('Back', 'Volver');
     at('botSub').parentNode.hidden = bench.local;
-    at('lbCode').parentElement.hidden = bench.local;
+    at('lbCode').parentElement.hidden = !n.on || bench.local;
     at('exchange').hidden = bench.local;
     if (!n.on) return;
     desk.hidden = !n.host;
@@ -184,6 +254,7 @@ export function benchPanel(bench) {
             : t('Player', 'Jugador');
       box.replaceChildren(strong, detail);
       box.dataset.seat = String(player.id);
+      if (bot) draft.seat(box, player);
     }
     at('lbWait').textContent = n.host
       ? n.mode === 'versus' && total < 2

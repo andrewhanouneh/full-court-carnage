@@ -22,6 +22,7 @@ async function play(browser, mode, width) {
     errors.push(e.message);
     console.error(e.stack?.slice(0, 530));
   });
+  await require('./manual-client.cjs')(p);
   await p.goto(url, { waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => window.__FCC?.state === 'menu');
   await p.evaluate(() => {
@@ -43,12 +44,48 @@ async function play(browser, mode, width) {
   assert.deepEqual(data, [7, 7, true]);
   await hit('#lbModes [data-m=' + mode + ']');
   if (small) await hit('#botsLang');
+  const seat = '#lbList button[data-seat="1"]';
+  const before = await p.evaluate(() => __FCC.net.mates.get(1).bot);
+  const seatRole = before === 3 ? 1 : 3;
+  const choice = '#botDraft button[data-bot="' + seatRole + '"]';
+  if (small) await hit(seat);
+  else await p.locator(seat).press('Enter');
+  await p.waitForSelector('#botDraft[open]');
+  assert.equal(await p.locator('#botDraft .picks button').count(), 8);
+  assert.equal(await p.locator('#botDraft .picks .scoutBadge').count(), 8);
+  assert.equal(
+    await p.evaluate(() => {
+      const d = document.querySelector('#botDraft');
+      return (
+        d.scrollWidth <= d.clientWidth + 1 &&
+        [...d.querySelectorAll('button')].every((b) => b.scrollWidth <= b.clientWidth + 1)
+      );
+    }),
+    true,
+  );
+  await p.focus(choice);
+  await capture(p, 'draft-' + mode + '-' + width);
+  if (small) await hit(choice);
+  else await p.keyboard.press('Enter');
+  await p.waitForSelector('#botDraft[open]', { state: 'detached' });
+  assert.deepEqual(
+    await p.evaluate(() => {
+      const n = __FCC.net;
+      return [n.mates.get(1).bot, n.mates.get(1).picked, new Set(n.bench.active.map((m) => m.bot)).size];
+    }),
+    [seatRole, true, 7],
+  );
+  await p.locator(seat).press('Enter');
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('#botDraft[open]', { state: 'detached' });
+  assert.equal(await p.evaluate(() => __FCC.net.mates.get(1).bot), seatRole);
   await p.focus('#botFill');
   await capture(p, mode + '-' + width);
   if (small) await hit('#botsLang');
   await p.selectOption('#botFill', mode === 'versus' ? '4' : mode === 'zombies' ? '3' : '2');
   await hit('#bGo');
   await p.waitForFunction(() => __FCC.state === 'play');
+  console.log('Passed crew selection and starting', mode, width);
   const result = await p.evaluate((mode) => {
     const g = __FCC,
       n = g.net;

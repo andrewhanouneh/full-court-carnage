@@ -1,7 +1,7 @@
 // The modal owns directional input. Leave the underlying title/score
 // screen alone and dispatch the same changes as a keyboard selection.
 export function modalPad(action) {
-  const modal = document.querySelector('#reel20[open],#festival.edMenu[open]');
+  const modal = document.querySelector('#botDraft[open],#reel20[open],#festival.edMenu[open]');
   if (!modal) return false;
   if (action === 'back') {
     const back = modal.querySelector('figure:not([hidden]) button');

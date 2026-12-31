@@ -20,6 +20,14 @@ export class Bench {
     this.seed = Math.floor(Math.random() * 0x3fffffff);
     this.coach = null;
   }
+  kickoff() {
+    // Play calls belong to one game. A guest may be the first to call
+    // for a pass on a fast rematch while their last call is still cooling.
+    this.ping = null;
+    this.acceptAfter = this.lastCall = 0;
+    this.coach = null;
+    this.round++;
+  }
   get active() {
     return [...this.net.mates.values()].filter(isBot);
   }
@@ -51,25 +59,56 @@ export class Bench {
     n.mates.delete(x.id);
     n.designs?.delete(x.id);
   }
-  add(id, bot) {
+  add(id, bot, picked = false) {
     const n = this.net;
     const m = new this.Mate(n.g, id, botCard(bot));
     m.bot = bot;
+    m.picked = picked;
     n.mates.set(id, m);
     return m;
+  }
+  draft(was, bot) {
+    const n = this.net;
+    if (!n.host || !n.on || n.playing || !isBot(was) || n.mates.get(was.id) !== was || !isBot({ bot }))
+      return false;
+    const other = this.active.find((m) => m.bot === bot);
+    if (was === other) was.picked = true;
+    else {
+      this.retire(was);
+      if (other) {
+        this.retire(other);
+        this.add(other.id, was.bot, was.picked);
+      }
+      this.add(was.id, bot, true);
+    }
+    n.roster();
+    return true;
+  }
+  // Keep a hand-picked player in a lower priority slot when a friend
+  // arrives. A person always gets the seat, even if every bot was picked.
+  trim(list) {
+    const spare = this.active.filter((p) => !list.includes(p) && !p.picked).sort((a, b) => b.id - a.id);
+    for (const p of list) {
+      this.retire(p);
+      if (p.picked && spare.length) {
+        const out = spare.shift();
+        this.retire(out);
+        this.add(out.id, p.bot, true);
+      }
+    }
   }
   beforeGuest() {
     const n = this.net;
     if (n.playing) return;
     // Always allow a person to take a filled spot before tipoff. Prefer
     // consecutive human IDs so the two teams stay balanced.
-    if (this.active.length) this.retire(this.active.sort((a, b) => a.id - b.id)[0]);
+    if (this.active.length) this.trim([this.active.sort((a, b) => a.id - b.id)[0]]);
   }
   settle() {
     const n = this.net;
     if (!n.host || n.playing) return;
     const plan = seats([...n.mates.values()], this.config, this.seed);
-    for (const x of plan.remove) this.retire(x);
+    this.trim(plan.remove);
     for (const x of plan.add) this.add(x.id, x.bot);
   }
   substitute(old) {

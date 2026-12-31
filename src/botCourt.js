@@ -3,6 +3,8 @@ import { GUNS } from './weapons.js';
 import { Ball, RIM_Y } from './ball.js';
 import { angDiff, clamp } from './util.js';
 import { PassingLanes } from './passingLanes.js';
+import { HandleRead } from './handleRead.js';
+import { handleStep, pressure } from './ballHandling.js';
 import { CourtRead } from './courtRead.js';
 import { CourtRoutes } from './courtRoutes.js';
 import { isBot, seeded } from './botKit.js';
@@ -135,6 +137,7 @@ export class CourtCoach {
       goal: m.tp.clone(),
       aim: new V(),
       read: new CourtRead(seed, this.level),
+      handles: new HandleRead(seed, this.level, m.bot),
       targetId: 0,
       moves: 0,
       attempts: 0,
@@ -149,6 +152,8 @@ export class CourtCoach {
     const t = this.clock;
     s.m.hp = 0;
     s.m.hold = false;
+    s.m.grip = null;
+    s.m.handleCode = 0;
     s.held = 0;
     s.m.vel.set(0, 0, 0);
     if (this.undead) {
@@ -179,6 +184,8 @@ export class CourtCoach {
     if (msg.t === 'ball') {
       m.caughtAt = t;
       s.held = 0;
+      s.soldPass = false;
+      s.gather = 0;
       m.hold = true;
       return;
     }
@@ -281,6 +288,7 @@ export class CourtCoach {
       }
       if (g.mad?.s.players[m.id]?.out) continue;
       if (t >= s.think) this.think(s);
+      s.move = handleStep(this, s, dt, rim);
       this.move(s, dt);
       if (m.hold && g.ball.holder === m) this.drive(s, dt);
       else if (s.enemy && alive(s.enemy) && s.blind < t && s.locked < t) this.fire(s);
@@ -302,7 +310,12 @@ export class CourtCoach {
         if ((victim === g.player && g.downT <= 0) || this.states.get(victim.id)?.rescue <= this.clock)
           continue;
         // A ball carrier is still the last available medic in a short lineup.
-        const medic = nearest(victim.pos, (s) => !s.m.hold) || nearest(victim.pos);
+        const closest = nearest(victim.pos, (s) => !s.m.hold) || nearest(victim.pos);
+        const specialist = available.find((s) => s.role === 3 && !s.m.hold);
+        const medic =
+          specialist && dist(specialist.m.pos, victim.pos) <= dist(closest.m.pos, victim.pos) + 3.5
+            ? specialist
+            : closest;
         if (!medic) break;
         medic.rescueWho = victim;
         if (medic.m.hold && g.ball.holder === medic.m) {
@@ -434,6 +447,7 @@ export class CourtCoach {
       s.aim.z += (random() - 0.5) * 2 * e;
       s.aim.y += (enemy.d?.h || 1.85) * (0.51 + random() * 0.26) + (0.5 - random()) * e;
     }
+    pressure(s, t);
     const order = this.bench.config.tactics;
     const call = this.bench.ping;
     const caller = call?.until > g.t && this.players.find((q) => id(q) === call.id && !isBot(q));
@@ -537,6 +551,23 @@ export class CourtCoach {
     const k = 1 - Math.exp(-(s.stun > t ? 1.65 : 11) * dt);
     let x = ((goal.x - p.x) * speed) / Math.max(d, 0.01),
       z = ((goal.z - p.z) * speed) / Math.max(d, 0.01);
+    const move = s.move;
+    if (move && !wait) {
+      const a = Math.cos(m.ty),
+        b = -Math.sin(m.ty);
+      // Plant before changing direction. Otherwise a full-speed forward
+      // drive overwhelms the backward impulse and the step-back slides.
+      const drive = move.move === 3 ? 0.04 : move.move === 2 ? 0.48 : 0.28;
+      x = drive * x + a * move.strafe + b * move.forward;
+      z = drive * z + b * move.strafe - a * move.forward;
+      const scale = Math.max(1, Math.hypot(x, z) / tempo);
+      x /= scale;
+      z /= scale;
+      if (move.jump && Math.abs(v.y) < 1 && p.y <= g.floorAt(p.x, p.z, p.y) + 0.15) {
+        v.y = 4.3;
+        s.gather = t + 0.13;
+      }
+    }
     for (const other of this.players) {
       if (other === m || !alive(other)) continue;
       const r = dist(p, other.pos);
@@ -575,6 +606,8 @@ export class CourtCoach {
     if (this.g.ball.holder !== m) return;
     const pos = m.pos.clone().add(new V(-Math.sin(m.ty) * 0.5, 1.65, -Math.cos(m.ty) * 0.5));
     m.hold = false;
+    m.grip = null;
+    m.handleCode = 0;
     s.held = 0;
     this.net.fromClient({ t: 'rel', p: pos.toArray(), v: velocity.toArray(), st: state, sh: shot }, m);
   }
@@ -584,6 +617,7 @@ export class CourtCoach {
       t = this.clock,
       p = m.pos;
     s.held += dt;
+    if (!(this.bench.ping?.until > g.t) && (s.move?.delay || s.move?.move === 3 || s.gather > t)) return;
     if (s.held < 0.46 || s.locked > t || s.stun > t || s.blind > t) return;
     const d = dist(p, rim);
     const start = p.clone().add(new V(-Math.sin(m.ty) * 0.5, 1.65, -Math.cos(m.ty) * 0.5));
@@ -591,7 +625,7 @@ export class CourtCoach {
     // A real pass can bounce or be stolen. Look for a person cutting ahead.
     const ping = this.bench.ping;
     const call = ping?.until > g.t && this.players.find((q) => id(q) === ping.id && alive(q));
-    if (!this.versus && (call || (d > 4.8 && s.passAt !== m.caughtAt))) {
+    if (!this.versus && (call || ((s.soldPass || d > 4.8) && s.passAt !== m.caughtAt))) {
       s.passAt = m.caughtAt;
       const plan = this.setPlay?.by === m.id ? this.setPlay : null;
       const available = this.players.filter((q) => alive(q) && q !== m);
@@ -621,7 +655,7 @@ export class CourtCoach {
         : s.role === 1 || s.attempts > s.passes
           ? 0.97
           : 0.69;
-      if (target && open && (call || random() < chance)) {
+      if (target && open && (call || s.soldPass || random() < chance)) {
         const end = target.pos.clone().addScaledVector(target.vel, relay ? 0.34 : 0.21);
         end.x = clamp(end.x, -10.25, 10.25);
         end.z = clamp(end.z, -16.8, 16.8);

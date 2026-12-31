@@ -57,3 +57,27 @@ The game has no random boxes and no paid advantages. Keep it that way: paid rand
 ## Online play
 
 See [ONLINE.md](ONLINE.md). Run your own matchmaking server before a real launch.
+
+## Multiplayer and Zombies checks
+
+Build the playable website with `npm run build` followed by `npm run site`. The game, guide and landing page ship together in `dist/site`. The standalone HTML is built separately from the same source. Peers need the same release, so reload each browser before joining a room.
+
+For browser checks use a disposable Linux container with no device or profile mounts, the game's normal test dependencies and a matching Playwright image and `playwright-core` (tested with 1.55.1). The commands below run inside that container. Leave `LIVE` unset for local verification. The tests create loopback signaling servers and use actual browser data channels.
+
+```sh
+export FCC_ISOLATED_TEST=1
+export NODE_OPTIONS=--require=./tests/isolated-browser.cjs
+node tests/livewire-lobby.cjs
+node tests/livewire-handles.cjs
+node tests/livewire-court.cjs
+node tests/livewire-shift.cjs
+PLAYERS=4 STUNTS=1 ONLY=$(seq -s, 254 316) node tests/livewire-online.cjs
+PLAYERS=4 RESCUE=host ONLY=255 node tests/livewire-online.cjs
+PLAYERS=2 RESCUE=offline ONLY=254 node tests/livewire-online.cjs
+node tests/livewire-post.cjs
+DROP=1 PLAYERS=2 node tests/livewire-post.cjs
+MANUAL=1 PLAYERS=4 node tests/why-online.cjs dist/site/play/index.html
+PLAYERS=8 node tests/disaster-online.cjs dist/site/play/index.html
+```
+
+The broad event sweeps advance the game clock and stage outcomes to inspect rules, replication and results. The shift test leaves the clock and gameplay untouched, has two clients watch six bots earn the opening checkpoint, gives only the guest a vote and checks the saved chapter and substitute. The linked-room test stages parcel pickups and checks both scoreboards. Keep an ordinary playthrough alongside the sweeps.

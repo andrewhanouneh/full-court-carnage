@@ -37,8 +37,8 @@ const assert = require('node:assert/strict');
           errors.push(msg.text());
         }
       });
-      page.setDefaultTimeout(23000);
-      await page.goto(process.env.LIVE || url);
+      page.setDefaultTimeout(process.env.FCC_ISOLATED_TEST==='1'?105000:23000);
+      await page.goto(process.env.LIVE || url, {waitUntil:'domcontentloaded'});
       await page.waitForFunction(() => window.__FCC?.state === 'menu');
       return page;
     }

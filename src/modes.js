@@ -5,6 +5,7 @@ import { pieGeo } from './clowns.js';
 import { MODS } from './lines.js';
 import { HOOPS } from './ball.js';
 import { UI, $ } from './ui.js';
+import { carryAt } from './ballHandling.js';
 import { clean } from './net.js';
 const V3 = THREE.Vector3, arr = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)], vec = (a) => new V3(+a?.[0] || 0, +a?.[1] || 0, +a?.[2] || 0);
 const STUN = { 'DUNKED ON': 1.6, 'ANKLE BREAKER': 1.3, 'HEAD BONK': 1, 'BELLY FLOP': 1.1 };
@@ -39,6 +40,7 @@ export const Modes = {
   ballClient(dt) {
     const b = this.ball, p = this.player; b.noPick -= dt; b.free += dt; b.halo.visible = b.state === 'free' && !this.holding; b.halo.position.set(b.pos.x, 0.03, b.pos.z); b.mesh.scale.setScalar(damp(b.mesh.scale.x, this.mod === 'beach' ? 3 : 1, 5, dt));
     if (this.holding) { const k = this.charge >= 0 ? clamp(this.charge) : 0; b.pos.copy(this.cam.localToWorld(new V3(0, -0.31 + k * 0.28 + (this.dunk ? 0.3 : 0), -0.6))); b.mesh.quaternion.copy(this.cam.quaternion); return; }
+    if (b.state==='held') for(const m of this.net.mates.values()) if(m.hold && m.grip) { carryAt(m,b.pos,this.t);return; }
     if (b.localT > 0) { b.localT -= dt; b.step(dt, 9.8 * this.gk, { bounce() {}, rim() {}, score() {} }); return; }
     if (b.tp) { if (b.pos.distanceTo(b.tp) > 5) b.pos.copy(b.tp); else b.pos.lerp(b.tp, 1 - Math.exp(-18 * dt)); b.mesh.rotation.x += dt * 5; }
     if (b.state === 'free' && b.noPick <= 0 && p.hp > 0 && Math.hypot(b.pos.x - p.pos.x, b.pos.z - p.pos.z) < 1.1 && b.pos.y < p.pos.y + 2.2) this.pickup();

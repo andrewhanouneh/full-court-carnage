@@ -77,6 +77,13 @@ async function run() {
   await host.selectOption('#botFill', '8');
   await host.selectOption('#botLevel', '2');
   await host.check('#botSub');
+  await host.locator('#lbList button[data-seat="1"]').press('Enter');
+  await host.locator('#botDraft [data-bot="3"]').press('Enter');
+  assert.equal(await host.evaluate(() => __FCC.net.mates.get(1).bot), 3);
+  // Leave a second choice open as a real guest arrives. The stale picker
+  // must disappear, and the medic should move to another available slot.
+  await host.locator('#lbList button[data-seat="1"]').press('Enter');
+  await host.waitForSelector('#botDraft[open]');
   for (let i = 1; i < count; i++) {
     const p = pages[i];
     await p.evaluate(open);
@@ -87,6 +94,14 @@ async function run() {
   await wait((n) => __FCC.net.bench.active.length === 8 - n, count);
   assert.equal(await host.evaluate(() => __FCC.net.links.size), count - 1);
   assert.equal(await pages[1].evaluate(() => document.querySelector('#botDesk').hidden), true);
+  await host.waitForSelector('#botDraft[open]', { state: 'detached' });
+  if (count < 8) {
+    await wait(() => __FCC.net.bench.active.some((x) => x.bot === 3));
+    await host.locator('#lbList button.lbp.bot').first().press('Enter');
+    await host.locator('#botDraft [data-bot="3"]').press('Enter');
+    await wait((id) => __FCC.net.mates.get(id)?.bot === 3, count);
+  }
+  assert.equal(await pages[1].locator('#lbList button.lbp.bot').count(), 0);
   const roster = await all(() => __FCC.net.bench.active.map((m) => [m.id, m.bot, m.name]).sort());
   for (const r of roster) assert.deepEqual(r, roster[0]);
   console.log('Mixed lobby', count, 'people', 8 - count, 'bots', process.env.LIVE ? 'public' : 'local');
@@ -168,7 +183,15 @@ async function run() {
         await host.waitForFunction(() =>
           [...__FCC.mad.orbit.pilots.formation.values()].some((p) => p.job === 'wait'),
         );
-        await pages[1].evaluate(() => __FCC.net.bench.call());
+        const signals = await pages[1].evaluate(() => {
+          const bench = __FCC.net.bench;
+          return [bench.call(), !!bench.call()];
+        });
+        assert.deepEqual(
+          signals,
+          [true, false],
+          'First call in this match must reach the host. Repeated calls are throttled.',
+        );
         await host.waitForFunction(() =>
           [...__FCC.mad.orbit.pilots.formation.values()].some((p) => p.order === 'rally'),
         );

@@ -17,6 +17,8 @@ You have $50, a lawn mower and fifteen chapters to figure out why your neighborh
 
 Use the [field guide](https://whymania.com/field/index.html#crew) to choose an event, one to seven practice bots, skill and orders. Choose **Review lineup** before starting. For a mix of friends and bots choose **Host room**, then **Fill with bots**. The number includes you and your friends. Guests get seats first in the lobby. The host can allow a bot to fill a disconnected seat in play. All bots have a BOT label. A bot can guard, shoot or bring you back. Story choices and ballots stay with people.
 
+Select a bot’s name in your lineup to see their opening weapon and vehicle. Try Sprocket’s eight-seat dinosaur, or let Waffles take the duck into Zombies. Pick a different player or swap two teammates. A friend joining before the start always gets a seat if there’s a bot to replace.
+
 Press **T** to ask for help and **Y** as host to change tactics. Use Tools on a touch screen or controller in team events. Free-for-all rivals ignore your orders.
 
 ## Postage Due

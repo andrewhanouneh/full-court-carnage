@@ -484,6 +484,11 @@ export function moveBaller(m, dt) {
       hit: prev > m.hp,
       alive: true,
     });
+    if (m.grip && m.hold) {
+      // Fade the run cycle slightly as the player plants, preserving gait
+      // and foot contact. The entire overlay comes off before the next tick.
+      for (const k of KEYS) s.offset[k] = s.offset[k] * (1 - 0.46 * m.grip.weight) + m.grip[k];
+    }
     applyMotion(s.p, s.offset);
   } else s.motion = null;
   m.recoil = false;

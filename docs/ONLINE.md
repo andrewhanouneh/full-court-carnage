@@ -12,6 +12,10 @@ A small matchmaking server introduces players to each other. After that, game tr
 
 Only the host chooses skill, shuffles the bench and enables mid-match substitution. When a guest disconnects, an enabled substitute inherits their seat. Guests and hosts can call nearby teammates with T. In compatible team games, the host can cycle orders with Y. Solo bot practice creates no room code or network peer.
 
+Select any bot in the lineup to pick another or trade two seats. A friend gets priority when joining. If there is room, your chosen player moves to a different seat. Shuffle clears these choices.
+
+On the basketball court, look for a change of direction after a pump fake. Watch the hips on a crossover, stay close to a shooter stepping back and follow the receiver on a no-look pass. T calls for the ball when a teammate has it. In Zombies, Waffles favors rescues. If the only available rescuer is holding the ball, watch for the outlet pass.
+
 ## Postage Due
 
 In an Everything Disaster event either host can open a mailbox. The other enters the first host's room code in **Room vs. room**. Both must approve and ready up. The two hosts keep separate simulations, saves, rosters and room codes. They exchange event number, human and bot counts, readiness, heartbeat and scores on a separate WebRTC connection. Only share codes with trusted players. Network addresses can be visible to the other host, just as in normal direct play. The host who opens the mailbox orders the stamps. A disconnect ends the derby without ending the underlying match.

@@ -18,6 +18,7 @@ import { GUNS } from './weapons.js';
 import { Clown, TYPES, poseClown, pieGeo } from './clowns.js';
 import { makeBaller } from './cosmetics.js';
 import { HOOPS } from './ball.js';
+import {readMove} from './ballHandling.js';
 import { applyMotion, moveBaller } from './motion.js';
 import { receiveCourt, rivalReaction, courtEffect } from './courtNet.js';
 import { wrapVisual } from './court.js';
@@ -132,7 +133,7 @@ export class Net {
     for (const b of $('lbModes').children) { b.setAttribute('aria-pressed', b.dataset.m === this.mode); b.disabled = !this.host; } $('bGo').hidden = !this.host; const need = this.mode === 'versus' && all.length < 2; $('bGo').disabled = need; $('lbWait').textContent = !this.host ? 'Waiting for the host to start' : need ? 'Versus needs at least 2 players' : '';
     this.bench.panel();
   }
-  start() { if (!this.host || this.playing || (this.mode==='versus'&&!this.mates.size)||!this.post.permit()) return; this.bench.coach=null;this.bench.ping=null;this.bench.acceptAfter=0;this.bench.round++;this.playing = true; this.presence.kickoff(this.g.tourConfig?.league?.mode>=254); const m = { coop: 'match', zombies: 'zombies', versus: 'versus' }[this.mode]; this.g.newMatch(m,null,this.g.tourConfig); }
+  start() { if (!this.host || this.playing || (this.mode==='versus'&&!this.mates.size)||!this.post.permit()) return; this.bench.kickoff();this.playing = true; this.presence.kickoff(this.g.tourConfig?.league?.mode>=254); const m = { coop: 'match', zombies: 'zombies', versus: 'versus' }[this.mode]; this.g.newMatch(m,null,this.g.tourConfig); }
   // ---------- sending ----------
   send(m) { try { if (this.up?.open) this.up.send(m); } catch { /* closing */ } }
   cast(m, not) {
@@ -151,7 +152,7 @@ export class Net {
     if(this.host && this.bench.local)return;
     this.acc += dt; if (this.acc < HZ) return; this.acc %= HZ; const p = g.player, me = [0, r2(p.pos.x), r2(p.pos.y), r2(p.pos.z), r2(p.yaw), r2(p.pitch), Math.round(p.hp), g.gun, g.holding ? 1 : 0, g.pts || 0, g.stats.kills || 0, p.max];
     if (!this.host) { this.send({ t: 'p', a: me }); return; }
-    const b = g.ball, s = { t:'s',tour:g.mad?.sync(),P: [me, ...[...this.mates.values()].map((m) => [m.id, r2(m.tp.x), r2(m.tp.y), r2(m.tp.z), r2(m.ty), r2(m.pitch), Math.round(m.hp), m.gun, m.hold ? 1 : 0, m.pts, m.kills, m.max])], c: g.clowns.map((c) => [c.id, TK.indexOf(c.type), c.seed, r2(c.pos.x), r2(c.pos.y), r2(c.pos.z), r2(c.c.root.rotation.y), r2(c.atk), r2(Math.hypot(c.vel.x, c.vel.z)), Math.round(clamp(c.hp / c.max) * 100), (c.stun > 0 ? 1 : 0) | (c.wall > 0 ? 2 : 0) | (c.wrapped > 0 ? 4 : 0), r2(c.c.root.rotation.z),c.variant,c.hero?r2(c.c.scale):null]), b: [...arr(b.pos), BS.indexOf(b.state), b.carrier?.id || 0], sc: g.score, ck: r2(Math.min(g.clock, 9999)), m: g.mod || 0, z: g.z && g.mode === 'zombies' ? [g.z.round, g.z.left,g.z.wait] : 0 };
+    const b = g.ball, s = { t:'s',tour:g.mad?.sync(),P: [me, ...[...this.mates.values()].map((m) => [m.id, r2(m.tp.x), r2(m.tp.y), r2(m.tp.z), r2(m.ty), r2(m.pitch), Math.round(m.hp), m.gun, m.hold ? 1 : 0, m.pts, m.kills, m.max, ...(m.hold&&m.handleCode?[m.handleCode]:[])])], c: g.clowns.map((c) => [c.id, TK.indexOf(c.type), c.seed, r2(c.pos.x), r2(c.pos.y), r2(c.pos.z), r2(c.c.root.rotation.y), r2(c.atk), r2(Math.hypot(c.vel.x, c.vel.z)), Math.round(clamp(c.hp / c.max) * 100), (c.stun > 0 ? 1 : 0) | (c.wall > 0 ? 2 : 0) | (c.wrapped > 0 ? 4 : 0), r2(c.c.root.rotation.z),c.variant,c.hero?r2(c.c.scale):null]), b: [...arr(b.pos), BS.indexOf(b.state), b.carrier?.id || 0], sc: g.score, ck: r2(Math.min(g.clock, 9999)), m: g.mod || 0, z: g.z && g.mode === 'zombies' ? [g.z.round, g.z.left,g.z.wait] : 0 };
     const frame = g.mad?.orbit?.wire?.encode(s.tour);
     const shared = new Map();
     for (const m of this.mates.values()) {
@@ -213,7 +214,7 @@ export class Net {
       case 'ok': this.on = true; this.host = false; this.presence.start(); this.id = num(m.id, 1, 9); clearTimeout(this.joinT); this.status(''); this.lobby(); break;
       case 'no': { const w = clean(m.why, 90); this.close(); this.status(w, true); this.lobby(); break; }
       case 'ros': {g.tourConfig=settings(m.config); this.mode = ['coop', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'coop'; this.bench.receiveRoster(m);this.post.read(m.mail);this.lobby(); break; }
-      case 'start': this.playing = true; this.presence.kickoff(m.config?.league?.mode>=254); g.netDiff = clean(m.d, 10); g.newMatch(['match', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'match', clean(m.a, 12),settings(m.config)); break;
+      case 'start': this.bench.kickoff(); this.playing = true; this.presence.kickoff(m.config?.league?.mode>=254); g.netDiff = clean(m.d, 10); g.newMatch(['match', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'match', clean(m.a, 12),settings(m.config)); break;
       case 'q': g.startQuarter(num(m.q, 0, 99) | 0); break;
       case 'endq': if (g.state === 'play') g.endQuarter(); break;
       case 'over': if (Array.isArray(m.sc)) g.score = [num(m.sc[0]), num(m.sc[1])]; if (g.z && m.r) g.z.round = num(m.r); g.gameOver(!!m.done); break;
@@ -242,7 +243,7 @@ export class Net {
     }
   }
   snap(s) { if (!s || typeof s !== 'object') return; this.g.mad?.receive(s.tour);
-    const g = this.g; if (Array.isArray(s.P)) for (const a of s.P) { if (!Array.isArray(a)) continue; const id = num(a[0]); if (id === this.id) { g.pts = num(a[9]); continue; } const m = this.mates.get(id); if (m) { this.put(m, a); m.pts = num(a[9]); m.kills = num(a[10]); } }
+    const g = this.g; if (Array.isArray(s.P)) for (const a of s.P) { if (!Array.isArray(a)) continue; const id = num(a[0]); if (id === this.id) { g.pts = num(a[9]); continue; } const m = this.mates.get(id); if (m) { this.put(m, a); readMove(m,a[12]); m.pts = num(a[9]); m.kills = num(a[10]); } }
     const live = new Set(); if (Array.isArray(s.c)) for (const a of s.c) {
       if (!Array.isArray(a)) continue;
       const id = num(a[0], 0, 1e9); live.add(id); let c = g.clowns.find((c) => c.id === id); if (!c) { const type = TK[num(a[1], 0, TK.length - 1) | 0]; c = new Clown(g, type, new V3(num(a[3]), num(a[4]), num(a[5])), num(a[2], 0, 1e9) | 0); c.id = id; c.net = { p: new V3() }; c.max = 100; g.clowns.push(c); if (type === 'boss') g.boss = c; }

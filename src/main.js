@@ -29,6 +29,7 @@ import { Tokens } from './tokens.js';
 import { Hoops } from './hoops.js';
 import { Arcade, ARC } from './arcade.js';
 import { Weekly } from './weekly.js';
+import { carryAt } from './ballHandling.js';
 import { Net } from './net.js';
 import { Modes } from './modes.js';
 import { Progress } from './progress.js';
@@ -385,7 +386,7 @@ class Game {
   updateBall(dt) {
     if (this.isClient()) return this.ballClient(dt); const b = this.ball, p = this.player, G = 9.8 * this.gk * (this.mod === 'lowgrav' ? 0.45 : 1); b.noPick -= dt; b.free += dt; const sz = damp(b.mesh.scale.x, this.mod === 'beach' ? 3 : 1, 5, dt); b.mesh.scale.setScalar(sz); b.halo.visible = b.state === 'free'; b.halo.position.set(b.pos.x, 0.03, b.pos.z); b.halo.scale.setScalar(1 + Math.sin(this.t * 6) * 0.15); b.mesh.material.emissiveIntensity = this.fire > 0 ? 2.2 : 0.12 + this.heat * 0.09;
     if ((this.fire > 0 || b.state === 'bean') && b.state !== 'held') this.fx.burst(b.pos, 2, { speed: 0.8, up: 1.4, life: 0.5, size: 1, glow: 3, grav: -1, colors: [PARTY[4], PARTY[1]] });
-    if (b.state === 'held' && b.holder) { const m = b.holder; b.pos.set(m.pos.x - Math.sin(m.yaw) * 0.55, m.pos.y + 0.15 + Math.abs(Math.cos(this.t * 6)) * 1.05, m.pos.z - Math.cos(m.yaw) * 0.55); return; }
+    if (b.state === 'held' && b.holder) { carryAt(b.holder,b.pos,this.t); return; }
     if (b.state === 'held') { this.heldBall(dt); return; }
     if (b.carrier) { const c = b.carrier, y = Math.abs(Math.sin(this.t * 7)); b.pos.set(c.pos.x + Math.cos(c.c.root.rotation.y) * 0.55, 0.2 + y * 0.8, c.pos.z - Math.sin(c.c.root.rotation.y) * 0.55); if (y < 0.12 && !b.bk) { b.bk = 1; this.sfxAt('bounce', b.pos, 0.6); } if (y > 0.5) b.bk = 0; return; }
     if (b.state === 'bean') {
