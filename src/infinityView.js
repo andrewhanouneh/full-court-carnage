@@ -1,4 +1,8 @@
 import { shortName } from './botKit.js';
+import { spanish } from './disasterGuide.js';
+import { arenaNames } from './arenaNames.js';
+import { windUp } from './bossRopes.js';
+import { ropeCall, ropeView } from './bossRopeView.js';
 import { arc, airtime } from './friendship.js';
 import { cart, component, arch } from './scrapArt.js';
 import { parts } from './scrap.js';
@@ -137,11 +141,13 @@ export class InfinityView {
     sun.position.set(-8, 16, 6);
     this.scene.add(sun);
     this.actors = new Map();
+    this.es = spanish();
     this.hud = document.createElement('div');
     this.hud.innerHTML =
       '<style>.whyShow #hud{visibility:hidden}#whyLive{position:fixed;inset:10px 12px auto;z-index:6;pointer-events:none;display:flex;align-items:start;justify-content:space-between;gap:10px;font:700 clamp(11px,1.02vw,16px)/1.38 system-ui;color:white}#whyLive section{padding:8px 13px;border-radius:9px;background:#101028eb;border-top:3px solid #6effce;white-space:pre-line;max-width:33%}#whyLive section:nth-child(2){text-align:center;border-color:#ffcc32}#whyLive section:last-child{text-align:right;border-color:#ff4370}#whyLive section:first-line{color:#ffdb52;font-size:115%}#whyTicker{pointer-events:none;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#141332ed;color:white;font:bold 14px system-ui;padding:8px 16px;border-left:6px solid #ff4370;z-index:5}@media(max-width:720px){#whyLive{inset:4px 3px auto;gap:2px;font-size:10px}#whyLive section{padding:5px 4px;max-width:35%}#whyTicker{bottom:25%;font-size:10px;width:56%}}</style><div id="whyLive"><section></section><section></section><section></section></div><div id="whyTicker"></div>';
     document.body.append(this.hud);
     this.labels = this.hud.querySelectorAll('section');
+    this.names = arenaNames(this.hud, this.es);
     this.still = matchMedia('(prefers-reduced-motion:reduce)').matches;
     this.goal = group(this.scene);
     torus(this.goal, gold, 0, 0.2, 0, 5.4);
@@ -163,6 +169,7 @@ export class InfinityView {
     if (!this.hud.isConnected) return;
     this.hud.remove();
     document.body.classList.remove('whyShow');
+    this.bands?.dispose();
     this.tiles.dispose();
     this.geo.dispose();
     this.mat.dispose();
@@ -397,13 +404,33 @@ export class InfinityView {
       a.root.scale.setScalar(0.28 + q.pet.level * 0.09);
       a.tick(now, 0.6);
     }
+    if (q.ropes) {
+      this.bands ??= ropeView(this.scene);
+      const shield = actor('shield', 0, () => {
+        const root = group(this.scene);
+        for (let i = 0; i < 4; i++) {
+          const rim = torus(root, i % 2 ? gold : pink, 0, 2.5, 0, 6);
+          rim.geometry = this.bands.hoop;
+          rim.scale.setScalar(1);
+          rim.rotation.set(0, (Math.PI / 4) * i, 0);
+        }
+        return { root };
+      });
+      place(shield.root, q.ropes);
+      shield.root.rotation.y = now * 0.9;
+    }
+    this.bands?.draw(q, t);
     const x = q.boss;
     if (x.hp > 0) {
       const model = actor('boss', x.id, () => titan(this.scene, x.id));
       place(model.root, x);
       model.root.rotation.y = Math.atan2(b.x - x.x, b.z - x.z);
-      model.root.scale.setScalar(x.small > t ? 0.68 : 1.25);
+      model.root.scale.setScalar(x.small > t && !q.ropes ? 0.68 : 1.25);
       model.tick(now, x.phase * 0.5);
+      if (q.ropes && !this.still) {
+        const lead = q.ropes.lanes.find((v) => v.launch >= t)?.launch - t;
+        if (lead > 0) model.root.position.y += 2.4 * Math.sin(Math.PI * Math.min(1, lead / windUp));
+      }
     }
     if (q.rock) {
       const orbit = actor('planet', 1, () => objectiveArt(this.scene, 4));
@@ -486,7 +513,7 @@ export class InfinityView {
     });
     const cam = this.cam,
       ratio = g.canvas.width / g.canvas.height,
-      zoom = ratio < 1 ? 1.32 : 1;
+      zoom = (ratio < 1 ? 1.32 : 1) * (q.j === 5 ? 1.17 : 1);
     cam.aspect = ratio;
     cam.updateProjectionMatrix();
     cam.position.set(b.x * 0.81, height(b) * 0.48 + 17 * zoom, b.z * 0.81 + 18 * zoom);
@@ -494,23 +521,27 @@ export class InfinityView {
     g.r.setRenderTarget(null);
     g.r.clear();
     g.r.render(this.scene, cam);
+    this.names(q, b, t, cam, paint);
     const dx = target.x - b.x,
       dz = target.z - b.z,
       d = Math.hypot(dx, dz);
-    const nav = q.toss
-      ? q.toss.crossed
-        ? 'SWISH!'
-        : 'In flight'
-      : d < 3
-        ? q.j !== 12
-          ? 'L • in range'
-          : t < q.rim.ready
-            ? 'Charging ' + Math.ceil(q.rim.ready - t) + 's'
-            : 'L • launch'
-        : Math.ceil(d) +
-          ' m ' +
-          (Math.abs(dz) > 1 ? (dz < 0 ? 'N' : 'S') : '') +
-          (Math.abs(dx) > 1 ? (dx < 0 ? 'W' : 'E') : '');
+    const call = ropeCall(q, b, t, this.es);
+    const nav =
+      call ||
+      (q.toss
+        ? q.toss.crossed
+          ? 'SWISH!'
+          : 'In flight'
+        : d < 3
+          ? q.j !== 12
+            ? 'L • in range'
+            : t < q.rim.ready
+              ? 'Charging ' + Math.ceil(q.rim.ready - t) + 's'
+              : 'L • launch'
+          : Math.ceil(d) +
+            ' m ' +
+            (Math.abs(dz) > 1 ? (dz < 0 ? 'N' : 'S') : '') +
+            (Math.abs(dx) > 1 ? (dx < 0 ? 'W' : 'E') : ''));
     this.labels[0].textContent = [
       maps[map],
       b.ghost
@@ -533,7 +564,11 @@ export class InfinityView {
     ].join('\n');
     this.labels[1].textContent = [
       sports[q.j],
-      Math.ceil(q.deadline - t) + 's • ' + (q.race ? b.gates : q.done) + '/' + q.goal + ' • ' + nav,
+      q.j === 5
+        ? Math.ceil(q.deadline - t) +
+          's • ' +
+          (call || (this.es ? 'Ronda ' : 'Round ') + (x.phase + 1) + '/3')
+        : Math.ceil(q.deadline - t) + 's • ' + (q.race ? b.gates : q.done) + '/' + q.goal + ' • ' + nav,
       q.job < 0
         ? 'Round ' +
           q.round +
@@ -548,31 +583,53 @@ export class InfinityView {
             .map((u) => shortName(u) + ' · ' + u.gates)
             .join(' / ')
         : q.j === 5
-          ? 'Hold H to fight'
+          ? call
+            ? q.ropes.lanes.length === 1
+              ? this.es
+                ? 'Una cuerda'
+                : 'Single rope'
+              : this.es
+                ? 'Doble salto'
+                : 'Double Dutch'
+            : this.es
+              ? 'Mantén H para atacar'
+              : 'Hold H to fight'
           : b.load && [0, 15, 16].includes(q.j)
             ? 'Return to center'
             : tips[q.j],
     ].join('\n');
     this.labels[2].textContent = [
       giants[x.id],
-      Math.ceil(x.hp) + ' HP',
+      Math.ceil(x.hp) + ' HP' + (q.ropes ? (this.es ? ' • Escudo' : ' • Shield') : ''),
       q.warning ? disasters[q.disaster] + '!' : limits[q.limit],
       m.z ? strains[q.strain] + ' • Tech ' + q.nation.tech : laws[q.law],
       b.rig
         ? 'H fire • Space jump' +
           (b.rig.kit.includes(1) ? (b.rig.ready > t ? ' • Charging' : ' • Boost') : '')
-        : 'H fire • Space jump',
+        : this.es
+          ? 'H disparar • Espacio saltar'
+          : 'H fire • Space jump',
     ].join('\n');
     this.hud.lastChild.textContent =
       'WHY TV   /   ' +
-      (o.storageError
-        ? 'Save unavailable'
-        : q.until > t
-          ? q.news
-          : t % 18 > 14
-            ? ads[Math.floor(t / 18) % 4]
-            : Math.floor(t / 6) % 2
-              ? 'Barry • “Is that covered by insurance?”'
-              : 'Dennis • “Technically, it’s still a sport.”');
+      (call && !o.storageError
+        ? call +
+          '  /  ' +
+          (m.z
+            ? this.es
+              ? 'Salta la cuerda para golpear a la horda'
+              : 'Skip a rope to blast nearby zombies'
+            : this.es
+              ? 'Salta la cuerda para ganar puntos'
+              : 'Jump the rope for points')
+        : o.storageError
+          ? 'Save unavailable'
+          : q.until > t
+            ? q.news
+            : t % 18 > 14
+              ? ads[Math.floor(t / 18) % 4]
+              : Math.floor(t / 6) % 2
+                ? 'Barry • “Is that covered by insurance?”'
+                : 'Dennis • “Technically, it’s still a sport.”');
   }
 }

@@ -66,6 +66,30 @@ async function play(browser, width, link) {
   await snap(p, link + '-lobby');
   console.log('landing', link, width);
   if (link === 'online' || link === 'coop') {
+    const event = small ? 226 : 225;
+    const preset = new URL(
+      'play/index.html?series=' + event + '&bench=practice&team=7&level=0&order=mix',
+      site,
+    );
+    await p.goto(preset.href, { waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => window.__FCC?.net?.bench?.active?.length === 6);
+    assert.deepEqual(
+      await p.evaluate(() => {
+        const g = __FCC,
+          n = g.net;
+        return [
+          g.state,
+          g.tourConfig.league.mode,
+          n.mode,
+          n.bench.config.level,
+          n.bench.local,
+          !!n.peer,
+          n.links.size,
+        ];
+      }),
+      ['menu', event, small ? 'zombies' : 'coop', 0, true, false, 0],
+    );
+    console.log('PASS local Double Dutch preset', event);
     await p.close();
     return;
   }

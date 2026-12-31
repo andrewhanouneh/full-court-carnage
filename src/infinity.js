@@ -1,3 +1,4 @@
+import { crackPlate, sweepSeat } from './bossRopes.js';
 import { shortName } from './botKit.js';
 import { openLaunch, beginToss, fly } from './friendship.js';
 import { mount, absorb, valid, drive, blueprint, weld } from './scrap.js';
@@ -146,6 +147,10 @@ export class Show extends Orbit {
     if (boss < 0) boss = inf ? this.rand(10) : (j + q.round - 1) % 10;
     const size = layout(map);
     const bonus = inf && j !== 5 ? this.rand(4) : 0;
+    const seats = Object.keys(q.crew).length;
+    // Giant pilots carry rapid-fire weapons. Each extra seat can fire
+    // through three openings, unlike a normal one-hit contract.
+    const armor = j === 5 ? 720 + (seats - 1) * (inf ? 480 : 875) : 360 + 140 * seats;
     Object.assign(q, {
       map,
       j,
@@ -174,14 +179,15 @@ export class Show extends Orbit {
       npc: kinetic(0, 1),
       rim: null,
       toss: null,
+      ropes: null,
       nation: { tech: 0, tax: 0, policy: 0, at: t + 10, strike: 0 },
       wave: 1,
       boss: {
         ...kinetic(0, -size.z * 0.57),
         id: boss,
-        hp: 360 + 140 * Object.keys(q.crew).length,
-        max: 360 + 140 * Object.keys(q.crew).length,
-        next: t + 5,
+        hp: armor,
+        max: armor,
+        next: t + (j === 5 ? 2.7 : 5),
         phase: 0,
       },
       pad: pos(0, 0),
@@ -207,6 +213,11 @@ export class Show extends Orbit {
         ride: false,
         stun: 0,
       });
+      if (j === 5) {
+        const theta = ((b.id + 0.5) * Math.PI) / 4;
+        b.x = Math.sin(theta) * Math.min(8, size.x * 0.5);
+        b.z = 2 + Math.cos(theta) * Math.min(6.5, size.z * 0.43);
+      }
       b.gates = 0;
       b.rig = null;
       b.signed = b.id === this.m.id;
@@ -264,6 +275,11 @@ export class Show extends Orbit {
   hit(x, b, d) {
     const { q, t } = this;
     if (!x || x.hp <= 0) return;
+    if (x === q.boss && q.j === 5) {
+      d = crackPlate(q, t, d);
+      if (!d) return;
+      b.points += Math.round(d);
+    }
     x.hp = Math.max(0, x.hp - d);
     x.flash = t + 0.14;
     if (x.hp) return;
@@ -312,7 +328,8 @@ export class Show extends Orbit {
     const { q, t } = this;
     if (b.fire > t) return;
     const k = b.tool,
-      army = [...q.mobs, q.boss].filter((x) => x.hp > 0);
+      army = [...q.mobs, q.boss].filter((x) => x.hp > 0 && !(q.ropes && x === q.boss));
+    if (q.ropes && !army.length) return;
     const p = near(
         b,
         q.props.filter((p) => p.life),
@@ -677,6 +694,19 @@ export class Show extends Orbit {
     b.z += b.vz * dt;
     b.vx *= Math.exp(-dt * 4);
     b.vz *= Math.exp(-dt * 4);
+    if (q.ropes && b.power && !b.ghost) {
+      const dx = b.x - q.ropes.x,
+        dz = b.z - q.ropes.z,
+        d = Math.hypot(dx, dz);
+      if (d < 4.4) {
+        // A rising shield nudges pilots into view before the first cue.
+        // Resolve a player exactly on its axis in a stable seat direction.
+        const angle = d > 0.01 ? Math.atan2(dx, dz) : (b.id * Math.PI) / 4;
+        const shift = (4.4 - d) * Math.min(1, dt * 10);
+        b.x += Math.sin(angle) * shift;
+        b.z += Math.cos(angle) * shift;
+      }
+    }
     const round = [0, 3, 4, 8].includes(q.map);
     if (round && Math.hypot(b.x, b.z) > Math.min(q.size.x, q.size.z)) {
       const s = Math.min(q.size.x, q.size.z) / Math.hypot(b.x, b.z);
@@ -848,7 +878,9 @@ export class Show extends Orbit {
         continue;
       }
       const a = this.inputs[b.id];
+      const { x, z, h } = b;
       if (q.toss?.passenger !== b.id) this.pilot(b, a?.until >= t ? a : {}, dt);
+      if (q.ropes) sweepSeat(this, b, x, z, h, dt);
       if (a) a.buttons = 0;
     }
     const crew = Object.values(q.crew),
@@ -914,11 +946,20 @@ export class Show extends Orbit {
         n.policy === 3 ? 12 : 4,
       );
     }
+    if (q.ropes) {
+      const x = q.boss;
+      x.x = q.ropes.x;
+      x.z = q.ropes.z;
+      if (t >= q.ropes.end) {
+        q.ropes = null;
+        x.next = t + 0.38;
+      }
+    }
     if (team.length) {
       this.disaster(team);
       const x = q.boss;
-      if (x.hp > 0) {
-        x.phase = Math.floor((1 - x.hp / x.max) * 3);
+      if (x.hp > 0 && !q.ropes) {
+        if (q.j !== 5) x.phase = Math.floor((1 - x.hp / x.max) * 3);
         const a = near(x, team);
         if (!(x.snare > t || x.sleep > t || x.friend > t)) pull(x, a, dt * (1.1 + x.phase * 0.5));
         this.physics(x, dt);

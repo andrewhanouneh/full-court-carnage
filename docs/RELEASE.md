@@ -76,6 +76,7 @@ node tests/livewire-shift.cjs
 PLAYERS=2 FIT=1 ONLY=254,255 node tests/livewire-online.cjs
 PLAYERS=2 ONLY=$(seq -s, 0 253) node tests/livewire-online.cjs
 PLAYERS=2 FRIENDS=1 ONLY=239,240 node tests/livewire-online.cjs
+PLAYERS=2 ROPES=1 ONLY=225,226 node tests/livewire-online.cjs
 PLAYERS=4 STUNTS=1 ONLY=$(seq -s, 254 316) node tests/livewire-online.cjs
 PLAYERS=4 RESCUE=host ONLY=255 node tests/livewire-online.cjs
 PLAYERS=2 RESCUE=offline ONLY=254 node tests/livewire-online.cjs
@@ -95,6 +96,8 @@ PLAYERS=8 node tests/disaster-online.cjs dist/site/play/index.html
 ```
 
 The broad event sweeps advance the game clock and stage outcomes to inspect rules, replication and results. The shift test leaves the clock and gameplay untouched, has two clients watch six bots earn the opening checkpoint, gives only the guest a vote and checks the saved chapter and substitute. The linked-room test stages parcel pickups and checks both scoreboards. Keep an ordinary playthrough alongside the sweeps.
+
+The rope check steps two clients at 32 ms. The host stands still, the guest presses Jump just before each crossing and six bots attack. It checks both armor gates, the bilingual prompts and the same number of scored jumps on both clients.
 
 The scrimmage opens two clients, fills six seats on Regular and observes the first 11 seconds of play using Auto graphics. Neither client drives or shoots. Use `MODES=coop`, `MODES=versus` or `MODES=zombies` to isolate a route. Check the host’s actions and the guest’s view. Software rendering can take several minutes per court. The presence test covers a Versus start without guest packets, then suspends a guest’s movement for 22 seconds in each of the three modes. It resumes motion, disconnects and verifies the substitute.
 

@@ -9,6 +9,7 @@ import {
 } from '../../src/disasterData.js';
 import { brief, terrain, enMoves, esMoves } from '../../src/disasterGuide.js';
 import { tip } from '../../src/disasterTips.js';
+import { events as classic, first as start } from '../../src/infinityData.js';
 import { skills, callNames } from '../../src/botKit.js';
 import { acts } from '../../src/disasterBoss.js';
 import assert from 'node:assert/strict';
@@ -103,7 +104,10 @@ const maps = arenas.map((a, i) => [
   art('atlas/mode-' + (254 + i) + '.jpg'),
 ]);
 const draft = {
-  games: disasters.map((d, i) => [i + firstDisaster, d.title]),
+  games: disasters.flatMap((d, i) => {
+    const row = [i + firstDisaster, d.title];
+    return i === 1 ? [row, ...[225, 226, 239, 240].map((n) => [n, classic[n - start][0]])] : [row];
+  }),
   race: disasters.flatMap((d, i) =>
     d.type === 'party' && d.kind === 'match' && ![0, 3, 8, 11, 14].includes(d.index)
       ? [firstDisaster + i]

@@ -2,6 +2,7 @@ import { vec, bearing, gap, places } from './orbitWorld.js';
 import { angDiff, clamp } from './util.js';
 import { profiles } from './botKit.js';
 import { machinePlans } from './rigLinks.js';
+import { fightGiant } from './bossRopes.js';
 import { PilotMotor } from './pilotMotor.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -86,14 +87,37 @@ export function playPlanet(coach, s) {
       s.hop = t + 2.4;
     }
   }
-  const { x, y } = drive.move(t, b, {
-    x: target.x,
-    z: target.z,
-    reach: launcher ? 0.42 : 1.6,
-    brake: !q.race,
-  });
-  if (launcher ? !q.toss && t >= q.rim.ready + 2 && dist(q.pad, b) < 2.8 : dist(target, b) < 2.64) act();
-  if (t > (s.hop || 0) && !b.h && (q.map === 7 || q.map === 11 || s.random() < 0.04)) {
+  let avoid;
+  if (q.j === 5 && !b.ghost) {
+    // A close-up cluster of eight giants hides the wind-up. Give each
+    // pilot a shooting lane, and let them peel away from the front line.
+    const theta = (b.id * Math.PI) / 4 + 0.34 * Math.sin((t - q.start) * 0.61) + q.boss.phase * 0.6;
+    const range = 6.2 + (s.role % 3) * 1.5;
+    const teams = Object.values(q.crew).filter((p) => p !== b && !p.ghost);
+    target = {
+      x: q.boss.x * 0.62 + Math.sin(theta) * range,
+      z: q.boss.z * 0.62 + Math.cos(theta) * range,
+    };
+    avoid = [...teams, q.boss, ...q.mobs.filter((p) => p.hp > 0)];
+    if (q.warning) avoid.push({ ...q.warning, r: 5 });
+  }
+  const { x, y } = drive.move(
+    t,
+    b,
+    {
+      x: target.x,
+      z: target.z,
+      reach: launcher ? 0.42 : q.j === 5 ? 0.86 : 1.6,
+      brake: !q.race,
+    },
+    avoid,
+  );
+  const giant = q.j === 5 && !b.ghost && fightGiant(q, t, b, s, enemy);
+  if (giant) {
+    if (giant.jump) buttons |= 8;
+  } else if (launcher ? !q.toss && t >= q.rim.ready + 2 && dist(q.pad, b) < 2.8 : dist(target, b) < 2.64)
+    act();
+  if (!giant && t > (s.hop || 0) && !b.h && (q.map === 7 || q.map === 11 || s.random() < 0.04)) {
     buttons |= 8;
     s.hop = t + 2.4;
   }
@@ -103,7 +127,7 @@ export function playPlanet(coach, s) {
     x: x * rev,
     y: y * rev,
     buttons,
-    fire: b.ghost || !!enemy || q.boss?.hp > 0 || q.j === 5,
+    fire: giant ? giant.fire : b.ghost || !!enemy || q.boss?.hp > 0,
   });
 }
 

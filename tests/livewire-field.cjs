@@ -140,6 +140,12 @@ const root = process.env.SNAP,
       await action('#toggle');
       assert.equal(await p.getAttribute('html', 'lang'), 'es');
       await visible('#crew');
+      for (const game of ['225', '226', '239', '240']) {
+        await p.selectOption('#draftGame', game);
+        assert(await p.isDisabled('#draftOrder'));
+        assert.match(await p.innerText('#draftHint'), +game < 239 ? /cuerda/ : /doble/);
+        assert((await p.getAttribute('#startDraft', 'href')).includes('?series=' + game + '&bench=practice'));
+      }
       await p.selectOption('#draftGame', '258');
       assert(await p.isDisabled('#draftOrder'));
       await p.selectOption('#draftGame', '255');

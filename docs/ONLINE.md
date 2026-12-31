@@ -16,6 +16,10 @@ Select any bot in the lineup to pick another or trade two seats. A friend gets p
 
 On the basketball court, look for a change of direction after a pump fake. Watch the hips on a crossover, stay close to a shooter stepping back and follow the receiver on a no-look pass. T calls for the ball when a teammate has it. In Zombies, Waffles favors rescues. If the only available rescuer is holding the ball, watch for the outlet pass.
 
+## Everybody Is the Boss
+
+In [the arena](https://whymania.com/play/index.html?series=225) or [Zombies](https://whymania.com/play/index.html?series=226), break a third of the giant’s armor to start a jump-rope round. Watch the countdown for your position and press Jump just before the stripe reaches your feet. The second break sends two ropes. Each clean jump earns 75 points, five coins and up to eight health. In Zombies it also blasts the horde within six meters. The giant blocks shots while the ropes are out, so clear nearby mobs. Teammates fire in bursts, and rookie pilots can mistime a jump. Damage and jump points count toward the arena crown.
+
 ## Slow connections and graphics
 
 A guest who stops moving while a frame loads can keep their seat over the same connection. If their browser actually leaves, the host can replace them with a bot when substitutes are enabled. While the court loads, an open connection gets up to a minute for its first second of movement updates. After that a silent connection normally expires after 20 seconds. A host drawing several very slow frames can wait up to 36 seconds from the last packet.

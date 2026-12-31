@@ -283,18 +283,29 @@
     );
     const game = $('draftGame').value,
       bots = +$('draftN').value;
-    const free = presets.race.includes(+game);
+    const classic = +game < 254;
+    const free = classic || presets.race.includes(+game);
     $('draftOrder').disabled = free;
-    $('draftHint').textContent = free
-      ? bi('Rivals race independently in this game.', 'En esta partida cada rival corre por su cuenta.')
-      : bi(
-          'You + ' + bots + ' bot' + (bots === 1 ? '' : 's') + '. T calls them over. Y switches tactics.',
-          'Tú y ' +
-            bots +
-            ' bot' +
-            (bots === 1 ? '' : 's') +
-            '. Pulsa T para reunirlos y pulsa Y para cambiar de táctica.',
-        );
+    $('draftHint').textContent = classic
+      ? +game < 239
+        ? bi(
+            'Shoot until the armor cracks. Jump one rope, then two. A clean jump hits nearby zombies.',
+            'Dispara hasta romper la armadura. Salta una cuerda y luego dos. Un salto limpio golpea a los zombis cercanos.',
+          )
+        : bi(
+            'Press L on a lit pad to launch a bot or a stunt double. Jump first for 25 extra points.',
+            'Pulsa L en una plataforma encendida para lanzar un bot o un doble. Salta antes para ganar 25 puntos más.',
+          )
+      : free
+        ? bi('Rivals race independently in this game.', 'En esta partida cada rival corre por su cuenta.')
+        : bi(
+            'You + ' + bots + ' bot' + (bots === 1 ? '' : 's') + '. T calls them over. Y switches tactics.',
+            'Tú y ' +
+              bots +
+              ' bot' +
+              (bots === 1 ? '' : 's') +
+              '. Pulsa T para reunirlos y pulsa Y para cambiar de táctica.',
+          );
     const params = new URLSearchParams({
       series: game,
       bench: 'practice',

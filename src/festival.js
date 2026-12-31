@@ -164,7 +164,7 @@ export function setup(g) {
       }
       // A guide link can prefill a local practice lobby. Never open or start
       // an online room on behalf of a visitor, or write a stored loadout.
-      if (+key >= 254 && query.get('bench') === 'practice') {
+      if (query.get('bench') === 'practice') {
         const team = query.get('team'), level = query.get('level');
         tab.practice({
           fill: /^[2-8]$/.test(team) ? +team : 4,
