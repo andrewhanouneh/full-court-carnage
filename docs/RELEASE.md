@@ -60,6 +60,8 @@ See [ONLINE.md](ONLINE.md) for the hosted matchmaker and local testing. A Pages 
 
 ## Multiplayer and Zombies checks
 
+The rope checks move both non-bot players out of the opening crossfire. In the two knockout cases, the test host delivers a hit through the game’s damage routine at the second armor break. Check the surviving player’s jumps separately from the ghost’s four haunts. The browser must restore the controls on both revival and exit.
+
 Build the playable website with `npm run build` followed by `npm run site`. The game, guide and landing page ship together in `dist/site`. The standalone HTML is built separately from the same source. Peers need the same release, so reload each browser before joining a room.
 
 For browser checks use a disposable Linux container with no device or profile mounts, the game's normal test dependencies and a matching Playwright image and `playwright-core` (tested with 1.55.1). The commands below run inside that container. Leave `LIVE` unset for local verification. The tests create loopback signaling servers and use actual browser data channels.
@@ -76,7 +78,11 @@ node tests/livewire-shift.cjs
 PLAYERS=2 FIT=1 ONLY=254,255 node tests/livewire-online.cjs
 PLAYERS=2 ONLY=$(seq -s, 0 253) node tests/livewire-online.cjs
 PLAYERS=2 FRIENDS=1 ONLY=239,240 node tests/livewire-online.cjs
+node tests/ghost-hud.mjs
 PLAYERS=2 ROPES=1 ONLY=225,226 node tests/livewire-online.cjs
+PLAYERS=2 ROPES=1 GHOST=host ONLY=225,226 node tests/livewire-online.cjs
+PLAYERS=2 ROPES=1 GHOST=guest ONLY=225,226 node tests/livewire-online.cjs
+PLAYERS=2 ROPES=1 GHOST=guest GHOST_EXIT=1 ONLY=226 node tests/livewire-online.cjs
 PLAYERS=4 STUNTS=1 ONLY=$(seq -s, 254 316) node tests/livewire-online.cjs
 PLAYERS=4 RESCUE=host ONLY=255 node tests/livewire-online.cjs
 PLAYERS=2 RESCUE=offline ONLY=254 node tests/livewire-online.cjs

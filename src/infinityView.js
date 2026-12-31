@@ -2,6 +2,7 @@ import { shortName } from './botKit.js';
 import { spanish } from './disasterGuide.js';
 import { arenaNames } from './arenaNames.js';
 import { windUp } from './bossRopes.js';
+import { ghostHud, bindGhostControls } from './ghostHud.js';
 import { ropeCall, ropeView } from './bossRopeView.js';
 import { arc, airtime } from './friendship.js';
 import { cart, component, arch } from './scrapArt.js';
@@ -148,6 +149,7 @@ export class InfinityView {
     document.body.append(this.hud);
     this.labels = this.hud.querySelectorAll('section');
     this.names = arenaNames(this.hud, this.es);
+    this.ghostKeys = bindGhostControls(this.hud);
     this.still = matchMedia('(prefers-reduced-motion:reduce)').matches;
     this.goal = group(this.scene);
     torus(this.goal, gold, 0, 0.2, 0, 5.4);
@@ -166,6 +168,7 @@ export class InfinityView {
     );
   }
   dispose() {
+    this.ghostKeys(null);
     if (!this.hud.isConnected) return;
     this.hud.remove();
     document.body.classList.remove('whyShow');
@@ -522,6 +525,34 @@ export class InfinityView {
     g.r.clear();
     g.r.render(this.scene, cam);
     this.names(q, b, t, cam, paint);
+    const device = g.input.pad ? (g.input.ps ? 'ps' : 'pad') : g.input.touch ? 'touch' : 'keys';
+    const card = q.j === 5 ? ghostHud(b, t, this.es, device, q) : null;
+    this.ghostKeys(card);
+    if (card) {
+      this.labels[0].textContent = [card.role, card.swap, card.progress, b.points + ' pts'].join('\n');
+      this.labels[1].textContent = [
+        this.es ? 'Fantasma' : 'Ghost',
+        card.action,
+        card.timer,
+        q.ropes ? (this.es ? 'La cuerda no te daña' : 'Ropes pass through you') : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+      this.labels[2].textContent = [
+        giants[x.id],
+        Math.ceil(x.hp) + (this.es ? ' PV' : ' HP'),
+        q.ropes ? (this.es ? 'Escudo' : 'Shield') : '',
+        Math.ceil(q.deadline - t) + 's • ' + (this.es ? 'Ronda ' : 'Round ') + (x.phase + 1) + '/3',
+      ]
+        .filter(Boolean)
+        .join('\n');
+      this.hud.lastChild.textContent = o.storageError
+        ? this.es
+          ? 'No se pudo guardar'
+          : 'Save unavailable'
+        : card.tip;
+      return;
+    }
     const dx = target.x - b.x,
       dz = target.z - b.z,
       d = Math.hypot(dx, dz);
