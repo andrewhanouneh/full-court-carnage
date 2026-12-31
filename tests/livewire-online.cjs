@@ -10,6 +10,10 @@ const count = Number(process.env.PLAYERS || 2);
 const modes = (process.env.ONLY || '254,255,268,294').split(',').map(Number);
 const width = Number(process.env.WIDTH || 1104);
 const errors = [];
+const knockout = process.env.GHOST === 'guest' ? 1 : process.env.GHOST === 'host' ? 0 : -1;
+const jumper = knockout === 1 ? 0 : 1;
+if (process.env.GHOST_EXIT) assert(knockout === 1 && modes.length === 1);
+if (process.env.GHOST) assert(process.env.ROPES && knockout >= 0 && count === 2);
 let server, browser;
 async function run() {
   const { modes: catalog } = await import('../src/leagueData.js');
@@ -35,8 +39,8 @@ async function run() {
   for (let i = 0; i < count; i++) {
     const p = await browser.newPage({
       viewport: { width: i === 1 ? 390 : width, height: 810 },
-      hasTouch: !!process.env.FIT && i === 1,
-      isMobile: !!process.env.FIT && i === 1,
+      hasTouch: (!!process.env.FIT || knockout === 1) && i === 1,
+      isMobile: (!!process.env.FIT || knockout === 1) && i === 1,
       reducedMotion: i === 1 ? 'reduce' : 'no-preference',
     });
     p.setDefaultTimeout(85000);
@@ -58,35 +62,16 @@ async function run() {
     await require('./manual-client.cjs')(p);
     await p.goto(url, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => window.__FCC?.state === 'menu');
-    await p.evaluate((ropes) => {
-      const g = __FCC;
-      g.manual = true;
-      window.swings = {};
-      window.clock = setInterval(() => {
-        if (g.state !== 'play') return;
-        if (ropes && g.mad?.s.planet?.ropes) {
-          const m = g.mad,
-            q = m.s.planet,
-            r = q.ropes;
-          const run = (window.swings[m.apoc.mode] ??= { counts: [], attempts: [], cleared: 0 });
-          const b = q.crew[1];
-          if (!run.counts.includes(r.lanes.length)) run.counts.push(r.lanes.length);
-          run.cleared = Math.max(run.cleared, b.hops || 0);
-          // One scripted guest jump per incoming rope, sent via the ordinary
-          // input path. The host only observes; six pilots do all shooting.
-          if (m.id === 1)
-            for (const lane of r.lanes) {
-              const eta = lane.launch + (Math.hypot(b.x - r.x, b.z - r.z) * r.duration) / r.reach - m.t;
-              if (eta > 0 && eta < 0.41 && !(lane.touched & 2) && !run.attempts.includes(lane.launch)) {
-                run.attempts.push(lane.launch);
-                g.input.set('jump', true);
-                g.input.set('jump', false);
-              }
-            }
-        }
-        g.step(0.032);
-      }, 32);
-    }, !!process.env.ROPES);
+    if (process.env.ROPES) await p.evaluate(require('./ghost-crew.cjs').armRopes, knockout);
+    else
+      await p.evaluate(() => {
+        const g = __FCC;
+        g.manual = true;
+        window.clock = setInterval(() => {
+          if (g.state !== 'play') return;
+          g.step(0.032);
+        }, 32);
+      });
     pages.push(p);
   }
   const host = pages[0];
@@ -266,13 +251,17 @@ async function run() {
         return coach && [...coach.states.values()].some((s) => s.moves > 1);
       });
     if ((mode === 225 || mode === 226) && process.env.ROPES) {
-      await wait(() => __FCC.mad.s.planet.ropes?.lanes.length === 2);
+      await wait((id) => {
+        const q = __FCC.mad.s.planet;
+        return q.ropes?.lanes.length === 2 && (id < 0 || q.crew[id].ghost);
+      }, knockout);
       const ropes = await all(() => {
         const g = __FCC;
         g.render();
         const q = g.mad.s.planet,
           r = q.ropes;
         return [
+          q.crew[g.mad.id].ghost,
           q.boss.phase,
           q.boss.hp,
           Math.ceil(q.boss.max / 3),
@@ -282,9 +271,15 @@ async function run() {
           [...document.querySelectorAll('#whyNames span:not([hidden])')].map((e) => e.textContent),
         ];
       });
-      for (const [i, [phase, hp, threshold, waves, prompt, mine, badges]] of ropes.entries()) {
+      for (const [i, [out, phase, hp, threshold, waves, prompt, mine, badges]] of ropes.entries()) {
         assert.deepEqual([phase, hp, waves], [2, threshold, 2]);
-        assert.match(prompt, i === 1 ? /Doble salto/ : /Double Dutch/);
+        assert.equal(!!out, i === knockout, 'check the actual state of each player');
+        if (out) {
+          assert.match(prompt, i === 1 ? /Mantén ASUSTAR para volver/ : /Hold H to revive/);
+          assert.match(prompt, i === 1 ? /Vuelves en [0-9]+s/ : /Back in [0-9]+s/);
+          assert.match(prompt, i === 1 ? /La cuerda no te daña/ : /Ropes pass through you/);
+          assert.doesNotMatch(prompt, /H fire|H disparar|Double Dutch|Doble salto|Hold H to fight|K fuse/);
+        } else assert.match(prompt, i === 1 ? /Doble salto/ : /Double Dutch/);
         assert.equal(mine, i === 1 ? 'TÚ' : 'YOU');
         if (!i) assert(badges.some((text) => text.startsWith('BOT ')));
       }
@@ -294,23 +289,36 @@ async function run() {
             p.screenshot({ path: process.env.SNAP + '/rope-' + mode + '-' + i + '.jpg', quality: 94 }),
           ),
         );
+      if (process.env.GHOST_EXIT) {
+        await require('./ghost-crew.cjs').quitGhost(pages, mode);
+        assert.deepEqual(errors, []);
+        return;
+      }
+      if (knockout >= 0) await require('./ghost-crew.cjs').comeback(pages, all, wait, mode, knockout);
       await wait((mode) => window.swings[mode]?.cleared >= 1 && __FCC.state === 'over', mode);
       const reports = await all((mode) => window.swings[mode], mode);
       assert.deepEqual(reports[0].counts, [1, 2]);
       assert.deepEqual(reports[1].counts, [1, 2]);
-      assert.equal(reports[0].attempts.length, 0);
-      assert.equal(reports[1].attempts.length, 3);
+      assert.equal(reports[1 - jumper].attempts.length, 0);
+      assert.equal(reports[jumper].attempts.length, 3);
       assert.deepEqual(
         reports.map((r) => r.cleared),
         [reports[0].cleared, reports[0].cleared],
       );
-      const [win, elapsed, clears] = await host.evaluate(() => {
+      const [win, elapsed, clears] = await host.evaluate((id) => {
         const m = __FCC.mad,
           q = m.s.planet;
-        return [q.cleared, m.t - q.start, q.crew[1].hops];
-      });
+        return [q.cleared, m.t - q.start, q.crew[id].hops];
+      }, jumper);
       assert(win && elapsed >= 8 && elapsed < 100 && clears === reports[0].cleared);
-      console.log('PASS shared Double Dutch', mode, 'seconds', elapsed.toFixed(2), 'guest skips', clears);
+      console.log(
+        'PASS shared Double Dutch',
+        mode,
+        'seconds',
+        elapsed.toFixed(2),
+        jumper === 1 ? 'guest skips' : 'host skips',
+        clears,
+      );
     }
     if ((mode === 239 || mode === 240) && process.env.FRIENDS) {
       // Follow one unassisted delivery on the real guest snapshots.

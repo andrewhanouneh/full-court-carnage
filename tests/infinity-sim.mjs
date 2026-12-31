@@ -241,3 +241,49 @@ for (const mode of [225, 226]) {
 console.log(
   'Double Dutch swept contacts, one reward per jump and three armor phases in 15 arenas on both routes',
 );
+
+// A downed pilot cannot score off a rope. Check both real restart paths,
+// including a ghost who does nothing and a player holding the action.
+for (const mode of [225, 226]) {
+  for (let role = 0; role < 10; role++) {
+    for (const active of [false, true]) {
+      const o = court(9, mode);
+      const { q, m } = o;
+      const p = q.crew[1];
+      p.role = role;
+      o.g.god = false;
+      m.t = p.shield + 0.1;
+      o.hurt(p, 1000);
+      assert(p.ghost && p.hp === 0 && p.back === m.t + 16);
+      o.hit(q.boss, q.crew[2], 1e6);
+      const r = q.ropes;
+      const score = p.points;
+      m.t = r.first + 0.04;
+      sweepSeat(o, p, r.x, r.z, 2, 0.08);
+      assert.equal(p.points, score);
+      assert.equal(r.lanes[0].touched & 2, 0);
+      if (active) {
+        for (let i = 1; i <= 4; i++) {
+          o.pilot(p, { fire: true }, 0.032);
+          assert.equal(p.soul, i);
+          assert.equal(p.ghost, i < 4);
+          if (i < 4) {
+            o.pilot(p, { fire: true }, 0.032);
+            assert.equal(p.soul, i);
+          }
+          m.t += 0.96;
+        }
+        assert(m.t < p.back);
+      } else {
+        m.t = p.back - 0.001;
+        o.pilot(p, {}, 0.001);
+        assert(p.ghost);
+        m.t = p.back;
+        o.pilot(p, {}, 0.001);
+        assert.equal(p.soul, 0);
+      }
+      assert(!p.ghost && p.hp === 85 && p.revives === 1);
+    }
+  }
+}
+console.log('PASS ghost rope immunity, four haunts and timed revival for all roles on both routes');
