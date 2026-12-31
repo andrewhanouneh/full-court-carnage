@@ -1,10 +1,11 @@
-// Real PeerJS clients with local matchmaking. Run after npm run build using Chrome
-// and playwright-core. The server binds to loopback and stops with this test.
+// Real PeerJS clients with local matchmaking. Use the muted, disposable
+// Linux runner. The server binds to loopback and stops with this test.
 const { chromium } = require('playwright-core');
 const { PeerServer } = require('peer');
 const { pathToFileURL } = require('node:url');
 const assert = require('node:assert/strict');
 (async () => {
+  assert(process.platform === 'linux' && require('node:fs').existsSync('/.dockerenv') && process.env.FCC_ISOLATED_TEST === '1');
   let server, browser;
   try {
     const port = await new Promise((resolve, reject) => {
@@ -15,8 +16,11 @@ const assert = require('node:assert/strict');
       app.on('error', reject);
     });
     browser = await chromium.launch({
-      channel: 'chrome',
+      headless: true,
       args: [
+        '--mute-audio',
+        '--disable-audio-output',
+        '--disable-audio-input',
         '--disable-background-timer-throttling',
         '--disable-renderer-backgrounding',
         '--enable-unsafe-swiftshader',
@@ -396,20 +400,25 @@ const assert = require('node:assert/strict');
         console.log('Fleet', mode, clients.length);
       }
       if (mode === 17 || mode === 64) {
-        await guest.evaluate(() => {
-          const g = __FCC;
-          g.player.pos.set(7, 0, 9);
-          g.player.vel.set(0, 0, 0);
+        // Both towns use district 5. At x=7 the mower can deliver the
+        // shopper to vendor 29 while the host is interpolating their pose.
+        // Stand beyond its reach (|x| < 8), still in the same storefront.
+        const stagedAt = await guest.evaluate(() => {
+          __FCC.player.pos.set(9, 0, 9);
+          __FCC.player.vel.set(0, 0, 0);
+          return __FCC.mad.t;
         });
-        await host.waitForFunction(
-          () => __FCC.net.mates.get(1).pos.x > 6.3 && Math.abs(__FCC.net.mates.get(1).pos.z - 9) < 1,
-        );
+        await guest.waitForFunction((t) => __FCC.mad.t >= t + 0.1, stagedAt);
+        await host.waitForFunction(() => {
+          const { tp, pos } = __FCC.net.mates.get(1);
+          return [tp, pos].every((v) => Math.hypot(v.x - 9, v.z - 9) < 0.75);
+        });
         await guest.evaluate(() => __FCC.mad.apoc.send(8));
         await host.waitForFunction(() => __FCC.mad.s.players[1].actionAt > 0);
-        console.log(
-          await host.evaluate(() => [__FCC.mad.apoc.s.why.task, __FCC.net.mates.get(1).pos.toArray()]),
-        );
+        const vendor = await host.evaluate(() => __FCC.mad.apoc.s.why.task);
+        assert.equal(vendor, 28);
         await all((p) => p.waitForFunction(() => __FCC.mad.apoc.s.why.task === 28));
+        console.log('Guest storefront', mode, vendor, clients.length);
       }
       if (mode === 65 || mode === 66) {
         await host.evaluate(() => {
