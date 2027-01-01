@@ -180,12 +180,23 @@ async function play(mode, index) {
     await wait(() => __FCC.mad.s.planet.gym.seats === 7 && __FCC.mad.s.planet.score[0] === 51);
     await screen(mobile, 'bell');
   } else if (mode === 318) {
-    await host.keyboard.press('KeyK');
-    await wait(() => __FCC.mad.s.planet.gym?.offer?.runner === 0);
-    // The actual remote runner reads the panel, moves and slams the hoop.
+    // Get there before the call. The defender can plant as soon as it is made.
     await mobile.keyboard.down('KeyA');
     await mobile.waitForFunction(() => __FCC.mad.orbit.q.crew[1].x < -3.15);
     await mobile.keyboard.up('KeyA');
+    await wait(() => __FCC.mad.orbit.q.crew[1].x < -3.0);
+    await all(() => {
+      window.pace = 0;
+      __FCC.render();
+    });
+    assert.match(await host.textContent('#bdCue'), /Trick now/);
+    assert.match(await mobile.textContent('#bdCue'), /Espera la señal/);
+    await Promise.all([screen(host, 'lined-up'), screen(mobile, 'listo')]);
+    await host.keyboard.press('KeyK');
+    await all(() => {
+      window.pace = 1;
+    });
+    await wait(() => __FCC.mad.s.planet.gym?.offer?.runner === 0);
     await mobile.tap('#bdGame [data-key="act"]');
     await wait(() => __FCC.mad.s.planet.gym?.drop?.phase === 'choice');
     await all(() => {

@@ -36,6 +36,8 @@ On touch, use the stick and the labeled buttons. Open **How to play** before the
 
 In one room, the first two friends start on opposite floors and switch jobs at halftime. Hoops puts the host upstairs. Zombies puts the host downstairs. The upstairs teams play four 35-second quarters. The downstairs runners cooperate to fill three bus seats. You can also start at **Last shot 49–50** with 22 seconds left.
 
+For a two-player last shot, get the ball handler onto the number **before** the runner calls. When the runner sees **Trick now**, press **Trick** downstairs and **Play** upstairs. If a defender plants both feet first, they take the ball. If the hoop comes through, the runner can **Shoot** for the title or use **Play** to pull Lou out. A bank from the opening spot can win both games.
+
 To play across two rooms, one host picks [Hoops](https://whymania.com/play/index.html?series=317) and the other picks [Zombies](https://whymania.com/play/index.html?series=318). In the lobby, one chooses **Open my floor**. The other enters that code and chooses **Link floors**. The first host chooses **Accept link**. Both hosts ready up. The upstairs host runs the clock. The rooms exchange game signals for the hatch, lunch bell, bus seats and confirmed score. If the link breaks each room continues locally. Players in the two rooms stay on their respective floors while linked.
 
 In one room, press **M** or the left bumper, or tap **Peek** to see the other floor. The little coaching board tracks the ball, hatch and passengers. B marks bots. The two-room game shares signals only, so it has no live map of the other room.

@@ -1,10 +1,10 @@
 // A single set of court notes for the timeout, the title screen and the web guide.
 const tips = {
   gym: [
-    'Play outside the paint banks the ball. It rings the lunch bell. If the band and guard are aboard, Lou slips out too. Or take the ball to a raised number and use Play there to drop the hoop. Plant both feet on that number to deny the slam.',
-    'Usa Jugada lejos del aro para tirar al tablero. Si entra, suena el timbre. Con la banda y la guardia a bordo, Lou también escapa. O lleva el balón al número elevado y usa Jugada para hundir el aro. Pisa el número con los dos pies para impedirlo.',
-    'Use Play beside a passenger and walk to the bus. Pass calls a bot to help. Use Trick on a hatch to ask for the hoop once per team each quarter. If they slam, only the volunteer can decide. Shoot for two points or use Play to save Lou with the mop.',
-    'Usa Jugada junto a un pasajero y llévalo al autobús. Pase pide ayuda a un bot. Usa Truco en la trampilla para pedir el aro una vez por equipo y cuarto. Si lo hunden, tú decides. Tira por dos puntos o usa Jugada para salvar a Lou con el trapeador.',
+    'Play outside the paint banks the shot and rings the bell. If the band and guard are aboard, Lou escapes too. Or get to the number before your friend calls. When it rises, use Play to drop the hoop. Plant both feet there to deny a slam.',
+    'Usa Jugada fuera de la zona para tirar al tablero y tocar el timbre. Con la banda y la guardia a bordo, Lou también escapa. O llega al número antes de la señal. Cuando suba, usa Jugada para hundir el aro. Pisa con ambos pies para impedirlo.',
+    'Use Play beside a passenger and walk to the bus. Pass calls a bot to help. Use Trick at a hatch once per team each quarter. With a friend upstairs, let them get there first. Shoot for two or use Play to save Lou with the mop.',
+    'Usa Jugada junto a un pasajero y llévalo al autobús. Pase pide ayuda a un bot. Usa Truco en la trampilla una vez por equipo y cuarto. Si arriba juega un amigo, deja que llegue primero. Tira por dos o usa Jugada para salvar a Lou con el trapeador.',
   ],
   hand: [
     'Use Trick with the ball to toss a partner. Both the flier and a player by the hand marker use Trick to join. Pass declines. At gold, Shoot goes high and Play slips under the block. Even a rival can offer a hand. Both of you can ask for a replay after the horn.',

@@ -93,6 +93,44 @@ function quarter(q) {
   g.left = Math.max(0, time - (4 - g.quarter) * QUARTER);
 }
 
+function defender(q, team, at) {
+  return Object.values(q.crew).find(
+    (u) =>
+      active(u) &&
+      !u.down &&
+      u.team !== team &&
+      u.stun <= q.t &&
+      u.y < 0.02 &&
+      dist(u, at) < 1.55 &&
+      Math.hypot(u.vx, u.vz) < 3.2,
+  );
+}
+
+// Two friends can line up before spending their one call. Only a single
+// room knows where both players stand. Never guess across a linked floor.
+export function setupHatch(q, p) {
+  const g = q.gym;
+  if (!q.lastPlay || q.finished || g.link !== 'single' || !active(p) || p.bot || !canAsk(g, p.team)) return;
+  const shooter = q.crew[q.ball.owner];
+  if (!active(shooter) || shooter.bot || shooter.down || shooter.team !== p.team) return;
+  if (!p.down && p.id !== shooter.id) return;
+  let target,
+    best = Infinity;
+  for (const runner of Object.values(q.crew)) {
+    if (!active(runner) || runner.bot || !runner.down || runner.team !== p.team) continue;
+    const h = pad(g, runner);
+    if (dist(runner, h) >= 2.35) continue;
+    const gap = dist(shooter, h);
+    if (gap < best) {
+      best = gap;
+      target = h;
+    }
+  }
+  if (!target || (p.down && (pad(g, p) !== target || dist(p, target) >= 2.35))) return;
+  const covered = !!defender(q, p.team, target);
+  return { n: target.n, ready: best <= 2.2 && !covered, covered };
+}
+
 export function gymHint(q, p, es = false) {
   const g = q.gym,
     d = g.drop,
@@ -104,6 +142,21 @@ export function gymHint(q, p, es = false) {
       ? tr('Everyone caught the bus!', '¡Todos al autobús!')
       : tr('The bus left early.', 'El autobús salió antes.');
   if (p.ghost) return tr('Help is coming. Watch the lift.', 'Viene ayuda. Mira el ascensor.');
+  const setup = setupHatch(q, p);
+  if (setup) {
+    const n = setup.n;
+    if (setup.covered)
+      return p.down
+        ? tr('Hatch covered · Change sides', 'Trampilla cubierta · Cambia de lado')
+        : tr('They’re set · Bank or switch', 'Defensa plantada · Cambia de lado');
+    if (p.down)
+      return setup.ready
+        ? tr('Trick now · Ready at ', 'Truco ahora · Jugador en ') + n
+        : tr('Wait for your teammate at ', 'Espera a tu compañero en ') + n;
+    return setup.ready
+      ? tr('On ' + n + ' · Wait for the call', 'En ' + n + ' · Espera la señal')
+      : tr('Move to ' + n + ' or Play here to bank', 'Ve a ' + n + ' o usa Jugada al tablero');
+  }
   if (d) {
     if (d.runner === p.id && p.down) {
       if (d.phase === 'dust') return tr('Catch the falling ball!', '¡Atrapa el balón!');
@@ -157,6 +210,10 @@ export function gymHint(q, p, es = false) {
   }
   if (o && q.lastPlay && p.team === o.team && q.ball.owner === p.id && dist(p, hatch(g, o.n)) > 2.2)
     return tr('Play here for a bank, or at hatch ', 'Jugada aquí al tablero o en la trampilla ') + o.n;
+  if (o && p.team === o.team && q.ball.owner === p.id && dist(p, hatch(g, o.n)) <= 2.2)
+    return defender(q, p.team, hatch(g, o.n))
+      ? tr('Covered! Trick to fake', '¡Te cubren! Truco para amagar')
+      : tr('Play now · Slam at ', 'Jugada ahora · Clava en ') + o.n;
   if (o)
     return p.team === o.team
       ? tr('Play with ball at hatch ', 'Jugada con balón en la trampilla ') + o.n
@@ -485,18 +542,7 @@ export class Gym {
       return false;
     const at = hatch(g, o.n);
     if (dist(p, at) > 2.2) return false;
-    const blocker = sim
-      .players()
-      .find(
-        (u) =>
-          active(u) &&
-          !u.down &&
-          u.team !== p.team &&
-          u.stun <= q.t &&
-          u.y < 0.02 &&
-          dist(u, at) < 1.55 &&
-          Math.hypot(u.vx, u.vz) < 3.2,
-      );
+    const blocker = defender(q, p.team, at);
     if (blocker) {
       this.cancel();
       sim.give(blocker);

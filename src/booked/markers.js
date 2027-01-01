@@ -1,5 +1,6 @@
 import { colors, clamp, distance } from './floor.js';
 import { profiles } from '../botKit.js';
+import { setupHatch } from './bookedGym.js';
 
 const ink = '#20172f',
   paper = '#fff4cb',
@@ -140,9 +141,12 @@ export class Markers {
       if (ball.y > -0.6 && ball.owner !== me.id) tag(ball, t('Ball', 'Balón'), gold, 0.7, true, true);
     }
     if (g) {
+      const setup = setupHatch(q, me);
       for (const hatch of g.hatches) {
         const active = (g.drop || g.offer || g.pending)?.n === hatch.n;
-        if ((active || me.down) && distance(hatch, me) > 1.45)
+        if (setup?.n === hatch.n && distance(hatch, me) > 1.45)
+          tag(hatch, t('Hatch ', 'Trampilla ') + hatch.n, setup.covered ? '#ff907e' : paper, 0.64, true);
+        else if ((active || me.down) && distance(hatch, me) > 1.45)
           tag(hatch, '' + hatch.n, active ? gold : colors[hatch.team], active ? 1.16 : 0.36, active);
       }
       if (me.down) {

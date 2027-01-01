@@ -60,13 +60,21 @@ async function run(mode) {
     if (mode === 317) {
       await host.keyboard.press('KeyL');
     } else if (mode === 318) {
-      await host.keyboard.press('KeyK');
-      await guest.waitForFunction(() => __FCC.mad.orbit.q.gym.offer?.runner === 0);
+      // Follow the live hints. Calling first lets the defender claim the hatch
+      // while the other player is still moving over from the free throw line.
+      assert.match(await host.textContent('#bdCue'), /Wait for your teammate at 1/);
+      assert.match(await guest.textContent('#bdCue'), /Ve a 1/);
       await guest.keyboard.down('KeyA');
       await guest.waitForFunction(() => __FCC.mad.orbit.q.crew[1].x < -3.02);
       await guest.keyboard.up('KeyA');
+      await host.waitForFunction(() => document.querySelector('#bdCue')?.textContent.includes('Trick now'));
+      await guest.waitForFunction(() => document.querySelector('#bdCue')?.textContent.includes('Espera la señal'));
+      console.log('Both players lined up at hatch 1');
+      await host.keyboard.press('KeyK');
+      await guest.waitForFunction(() => __FCC.mad.orbit.q.gym.offer?.runner === 0);
       await guest.tap('#bdGame [data-key="act"]');
-      await host.waitForSelector('#bdCall button');
+      await host.waitForFunction(() => document.querySelector('#bdCall button') || __FCC.mad?.orbit?.q?.finished);
+      assert(await host.isVisible('#bdCall button:last-of-type'), 'The slam must beat the defender');
       await host.locator('#bdCall button').last().click();
     } else throw Error('Unexpected event');
     await watch(() => __FCC.mad?.s?.planet?.finished);
