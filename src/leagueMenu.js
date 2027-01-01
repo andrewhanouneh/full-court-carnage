@@ -1,4 +1,6 @@
 import { spanish } from './disasterGuide.js';
+import { bookMenu } from './booked/menu.js';
+import { isBooked } from './booked/program.js';
 import { disasterRoom, disasterFields } from './disasterMenu.js';
 import { instruments } from './disasterData.js';
 import { workshop } from './scrapMenu.js';
@@ -107,6 +109,7 @@ export function leagueMenu(g, dialog, host) {
     return settingsLeague({
       ...Object.fromEntries(Object.entries(selectors).map(([k, s]) => [k, +s.value])),
       ...editor.values(),
+      lastPlay:!!$('bdLast')?.checked,
     });
   }
   const shelf = document.createElement('details');
@@ -146,6 +149,10 @@ export function leagueMenu(g, dialog, host) {
   };
   const showGarage = workshop($('lpTop'), g);
   const epic = disasterRoom(panel, selectors, editor, refresh, mutations);
+  const book = bookMenu(dialog,panel,editor,host,g.input);
+  function storeLeague(c) {
+    if (!isBooked(c.mode)) epic.store(c);
+  }
   function refresh() {
     const c = values().league,
       [n, mode, hint] = modes[c.mode];
@@ -256,6 +263,7 @@ export function leagueMenu(g, dialog, host) {
         ? 'Create online room'
         : 'Play ' + n;
     epic.update(c);
+    book.update(c.mode);
     const level = Math.min(100, 1 + Math.floor(stats.xp / 100));
     for (const o of selectors.avatar.options) o.disabled = level < +o.value * 3;
     if (selectors.avatar.selectedOptions[0]?.disabled) selectors.avatar.value = 0;
@@ -312,7 +320,8 @@ export function leagueMenu(g, dialog, host) {
         for (const [k, s] of Object.entries(selectors))
           if (g.tourConfig.league[k] != null) s.value = g.tourConfig.league[k];
       refresh();
-    }
+      if(isBooked(g.tourConfig?.league?.mode))$('bdLast').checked=!!g.tourConfig.league.lastPlay;
+    }else book.update(null);
     dialog.scrollTop = 0;
   }
   const hostButton = document.createElement('button');
@@ -325,7 +334,7 @@ export function leagueMenu(g, dialog, host) {
   joinButton.textContent = 'Join by code';
   joinButton.onclick = () => {
     const cfg = values();
-    epic.store(cfg.league);
+    storeLeague(cfg.league);
     dialog.close();
     g.openLobby();
     $('lbIn2').focus();
@@ -336,7 +345,7 @@ export function leagueMenu(g, dialog, host) {
   practice.className = 'alt';
   function practiceRoom(preset) {
     const cfg=values(), kind=modes[cfg.league.mode][1];
-    if (!preset && cfg.league.mode >= 254) epic.store(cfg.league);
+    if (!preset && cfg.league.mode >= 254) storeLeague(cfg.league);
     dialog.close();
     g.openLobby();
     g.net.bench.practice(cfg,kind==='match'?'coop':kind);
@@ -349,7 +358,7 @@ export function leagueMenu(g, dialog, host) {
   hostButton.onclick = () => {
     const cfg = values(),
       kind = modes[cfg.league.mode][1];
-    if (cfg.league.mode >= 254) epic.store(cfg.league);
+    if (cfg.league.mode >= 254) storeLeague(cfg.league);
     dialog.close();
     g.openLobby();
     g.tourConfig = cfg;
@@ -364,7 +373,7 @@ export function leagueMenu(g, dialog, host) {
   $('lpPlay').onclick = () => {
     const cfg = values(),
       mode = modes[cfg.league.mode][1];
-    if (cfg.league.mode >= 254) epic.store(cfg.league);
+    if (cfg.league.mode >= 254) storeLeague(cfg.league);
     dialog.close();
     if (host()) {
       g.tourConfig = cfg;

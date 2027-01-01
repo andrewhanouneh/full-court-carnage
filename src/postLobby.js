@@ -1,3 +1,4 @@
+import { gymMode } from './booked/bookedBridge.js';
 import { disasterFor } from './disasterData.js';
 import { spanish } from './disasterGuide.js';
 const at = (id) => document.getElementById(id);
@@ -52,7 +53,10 @@ export function postLobby(n) {
       t = (a, b) => (es ? b : a);
     const phase = relay.phase,
       go = at('bGo');
+    const gym = gymMode(relay.mode);
+    const floor = (mode) => mode === 317 ? t('Finals upstairs', 'Final arriba') : t('Zombies downstairs', 'Zombis abajo');
     const labels = {
+      floor: t('Choose opposite floors of Double Booked.', 'Elijan pisos distintos de Doble reserva.'),
       left: t(
         'Other room disconnected. You can still play here.',
         'La otra sala se desconectó. Podéis seguir jugando aquí.',
@@ -62,17 +66,17 @@ export function postLobby(n) {
         'Cambió el evento. Vuelve a conectar las salas.',
       ),
       code: t('Enter the other room’s five letters.', 'Escribe las cinco letras de la otra sala.'),
-      failed: t(
+      failed: gym ? t('No link. Ask the other host to open their floor.', 'Sin conexión. Pide al otro anfitrión que abra su piso.') : t(
         'No link. Ask the other host to open their mailbox.',
         'Sin conexión. Pide al otro anfitrión que abra su buzón.',
       ),
       timeout: t('Link expired. You can try again.', 'El enlace caducó. Puedes volver a intentarlo.'),
     };
     const rival = n.host ? relay.remote : relay.opponent;
-    const title = t('Postage Due', 'Franqueo pendiente');
+    const title = gym ? t('Double Booked', 'Doble reserva') : t('Postage Due', 'Franqueo pendiente');
     const caption = rival
       ? [
-          disasterFor(rival.mode).title,
+          gymMode(rival.mode) ? floor(rival.mode) : disasterFor(rival.mode).title,
           rival.people +
             ' ' +
             t(rival.people === 1 ? 'person' : 'people', rival.people === 1 ? 'persona' : 'personas'),
@@ -87,8 +91,17 @@ export function postLobby(n) {
     if (panel.hidden) return;
     const paired = phase === 'paired';
     if (phase !== 'closed' || !n.host) panel.open = true;
-    panel.querySelector('summary').textContent = title + ' • ' + t('Room vs. room', 'Sala contra sala');
-    panel.querySelector('p').textContent = t(
+    panel.querySelector('summary').textContent = title + ' • ' + (gym ? floor(relay.mode) : t('Room vs. room', 'Sala contra sala'));
+    const clock=relay.mode===317?relay.lastPlay:rival?.lastPlay;
+    const duration=clock==null?t('Upstairs sets the clock.', 'Arriba eligen la duración.'):
+      clock?t('Last shot. 22 seconds left.','Último tiro. Quedan 22 segundos.'):
+      t('Four 35-second quarters.','Cuatro tiempos de 35 segundos.');
+    panel.querySelector('p').textContent = gym ? (
+      (relay.mode === 317
+        ? t('Link with Zombies downstairs. Drop the hoop so they can dunk or save Lou.', 'Conecta con los zombis de abajo. Suelta el aro para que la claven o salven a Lou.')
+        : t('Link with the finals upstairs. Request the hoop or escort the crew to the bus.', 'Conecta con la final de arriba. Pide el aro o lleva al personal al autobús.')) +
+        ' '+duration+t(' Both hosts must agree. Share codes only with friends.', ' Ambos anfitriones deben aceptar. Comparte códigos solo con amigos.')
+    ) : t(
       'Race another crew to deliver three parcels. Each side plays its own event. Both hosts must agree. Share codes only with friends.',
       'Compite con otra sala por entregar tres paquetes. Cada sala juega su propio evento. Los dos anfitriones deben aceptar. Comparte códigos solo con amigos.',
     );
@@ -97,15 +110,17 @@ export function postLobby(n) {
       'O escribe el código del otro anfitrión',
     );
     at('postRequest').hidden = !n.host || phase !== 'closed';
-    at('postOpen').textContent = t('Open my mailbox', 'Abrir mi buzón');
-    at('postCall').textContent = t('Challenge', 'Desafiar');
+    at('postOpen').textContent = gym ? t('Open my floor', 'Abrir mi piso') : t('Open my mailbox', 'Abrir mi buzón');
+    at('postCall').textContent = gym ? t('Link floors', 'Unir pisos') : t('Challenge', 'Desafiar');
     at('postAccept').hidden = phase !== 'offered';
-    at('postAccept').textContent = t('Accept challenge', 'Aceptar desafío');
+    at('postAccept').textContent = gym ? t('Accept link', 'Aceptar enlace') : t('Accept challenge', 'Aceptar desafío');
     at('postCancel').hidden = phase === 'closed';
     at('postCancel').textContent =
       phase === 'offered' ? t('Decline', 'Rechazar') : t('Cancel link', 'Cancelar enlace');
     let status = labels[relay.message] || '';
-    if (!n.host) status = t('Challengers', 'Rivales') + ' • ' + caption;
+    if (!n.host) status = (gym ? t('Other floor', 'Otro piso') : t('Challengers', 'Rivales')) + ' • ' + caption;
+    else if (phase === 'open' && gym)
+      status = t('Floor open. Give the other host this code ', 'Piso abierto. Dale este código al otro anfitrión ') + n.code + '.';
     else if (phase === 'open')
       status =
         t(
@@ -123,9 +138,9 @@ export function postLobby(n) {
         caption +
         ' • ' +
         (relay.theyReady
-          ? t('They’re ready', 'Rivales listos')
+          ? t('They’re ready', gym ? 'El otro piso está listo' : 'Rivales listos')
           : t('Waiting for their host', 'Esperando al otro anfitrión'));
-      go.textContent = relay.ready ? t('Ready', 'Listos') : t('Ready to race', 'Listos para competir');
+      go.textContent = relay.ready ? t('Ready', 'Listos') : gym ? t('Ready to play', 'Listos para jugar') : t('Ready to race', 'Listos para competir');
     }
     at('postNotice').textContent = status;
     if (n.host && phase !== 'closed') go.disabled = !paired || relay.ready;

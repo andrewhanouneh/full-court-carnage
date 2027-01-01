@@ -73,6 +73,49 @@ Apple and Google generally require their own billing for digital items sold insi
 
 See [ONLINE.md](ONLINE.md) for the hosted matchmaker and local testing. A Pages release updates the game and website. It leaves the matchmaking service unchanged.
 
+## Double Booked release checks
+
+The 16 courts occupy room numbers 317 through 348. Each odd number is Hoops and the next number is Zombies. Every participant needs room protocol 22. The new rooms use the existing signaling service. Publishing the site does not require a server change.
+
+Use Node 22 and the locked dependencies. After the full game build, `npm run site` produces the linked program, posters and playable site together. In a fresh checkout of the release commit, verify both tracked packages against the rebuild. The app wrapper in `dist/index.html` sets the server address. The offline edition in `dist/full-court-carnage.html` omits it. Both embed the audio packs.
+
+```sh
+npm ci
+npm run build
+npm run site
+cmp dist/web/index.html dist/site/play/index.html
+git diff --exit-code --quiet -- dist/index.html dist/full-court-carnage.html
+node --test --test-concurrency=1 tests/booked-*.mjs
+```
+
+The Node checks exercise the rules, timing, bot support, guest snapshots, stage and character poses, highlights and saved plays. They include an interrupted two-room final with eight occupied seats on each floor. The simulation uses synthetic seats for that case.
+
+Run the following commands separately inside the disposable Linux environment described below, from the root containing the built site. Use a private local PeerServer and loopback signaling. The clients need a network interface for WebRTC. Keep their external requests blocked. Set `SNAP` to an empty disposable directory when collecting screenshots.
+
+```sh
+export FCC_ISOLATED_TEST=1
+export NODE_OPTIONS=--require=./tests/isolated-browser.cjs
+node tests/booked-site.cjs
+node tests/booked-input.cjs
+ALL=1 node tests/booked-tour.cjs
+ALL=1 PLAYERS=2 node tests/booked-online.cjs
+PLAYERS=4 node tests/booked-online.cjs
+PLAYERS=8 node tests/booked-online.cjs
+CLOSE=horn PLAYERS=2 ONLY=317 node tests/booked-online.cjs
+CLOSE=replay PLAYERS=2 ONLY=317 node tests/booked-online.cjs
+PLAYERS=4 node tests/booked-link.cjs
+node tests/booked-clock.cjs
+node tests/booked-update.cjs previous dist/site/play
+```
+
+For the update check, place the previous public game's `index.html` and `sw.js` in `previous/` inside the test container. The test uses a fresh profile, checks an offline visit to that cached game, then loads the new edition. After deployment set `FCC_PUBLIC_CHECK=1` only for isolated live checks against Whymania and its existing signaling service. Use fresh private room codes and synthetic players. Keep the input check local.
+
+The tour checks both languages across desktop and phone sizes. It exercises the downloadable team picture, slow motion, camera, rematch and floor change. The input check uses a virtual controller and holds a press through a disappearing rescue button.
+
+The online sweep drives separate clients on a controlled clock. Longer events use a staged ending after real input and replication checks. The four-player run also requires two rivals to accept their own rematch. The link test stages player positions, tests opt-in on two hosts and checks that both rooms keep the confirmed score after the link closes. The clock test uses the normal renderer and game clock through two last-shot finals. It checks the lunch bell win and the rescue loss on both screens.
+
+After publication, verify the normal landing page, [program](https://whymania.com/double-booked/), [Spanish program](https://whymania.com/double-booked/?lang=es), [basement finale](https://whymania.com/play/index.html?series=318&last=1), [heart finale](https://whymania.com/play/index.html?series=340&last=1), demo and field guide against the release build. Include the service worker upgrade from the previous public version and the public game in the isolated checks. Browser clients on a single host cannot demonstrate connectivity across different home networks.
+
 ## Multiplayer and Zombies checks
 
 The rope checks move both non-bot players out of the opening crossfire. In the two knockout cases, the test host delivers a hit through the game’s damage routine at the second armor break. Check the surviving player’s jumps separately from the ghost’s four haunts. The browser must restore the controls on both revival and exit.

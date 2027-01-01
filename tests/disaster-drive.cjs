@@ -36,7 +36,7 @@ async function open(browser, width, small = false) {
   });
   await p.goto(url, { waitUntil: 'domcontentloaded' });
   assert.equal(await p.inputValue('#tourSelect'), '254');
-  assert.equal(await p.locator('#tourSelect option').count(), 300);
+  assert.equal(await p.locator('#tourSelect option').count(), 332);
   await p.evaluate(() => document.getElementById('whyworld').scrollIntoView());
   await p.waitForFunction(() => document.querySelector('img[src$="disaster.jpg"]')?.naturalWidth > 0);
   await snap(p, 'ticket' + width);

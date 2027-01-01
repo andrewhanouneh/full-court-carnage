@@ -6,9 +6,12 @@ if (process.platform !== 'linux' || !fs.existsSync('/.dockerenv') || process.env
   throw new Error('Run in the isolated Linux test container');
 }
 const { chromium } = require('playwright-core');
+const publicCheck = process.env.FCC_PUBLIC_CHECK === '1';
+// WebRTC peers on the same Docker bridge use ephemeral .local candidates.
+const allowed = ['localhost', '127.0.0.1', '*.local', '*.local.', ...(publicCheck ? ['whymania.com', 'play.whymania.com'] : [])];
 const start = chromium.launch.bind(chromium);
-chromium.launch = ({ channel, executablePath, ...opts } = {}) =>
-  start({
+chromium.launch = async ({ channel, executablePath, ...opts } = {}) => {
+  const browser = await start({
     ...opts,
     headless: true,
     args: [
@@ -23,6 +26,7 @@ chromium.launch = ({ channel, executablePath, ...opts } = {}) =>
         '--disable-audio-input',
         '--mute-audio',
         '--disable-background-networking',
+        '--host-resolver-rules=MAP * ~NOTFOUND, ' + allowed.map(host => 'EXCLUDE ' + host).join(', '),
         '--disable-features=MediaRouter',
         '--disable-background-timer-throttling',
         '--disable-renderer-backgrounding',
@@ -30,3 +34,14 @@ chromium.launch = ({ channel, executablePath, ...opts } = {}) =>
       ]),
     ],
   });
+  // A site build contains the public analytics endpoint. Exercise the
+  // original artifact without counting a test game as a real visitor.
+  const create = browser.newContext.bind(browser);
+  browser.newContext = async (options) => {
+    const context = await create(options);
+    await context.route('https://api.whymania.com/api/ping', (r) =>
+      r.fulfill({status:204, headers:{'access-control-allow-origin':'*'}}));
+    return context;
+  };
+  return browser;
+};

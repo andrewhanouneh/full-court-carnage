@@ -27,7 +27,7 @@ import { UI, $ } from './ui.js';
 import { clamp, damp, angDiff, raySphere } from './util.js';
 import {trade,shareDesign} from './exchange.js';
 import { getEdition } from './edition.js';
-const V3 = THREE.Vector3, VER = 21, PRE = 'fcc-v2-', MAX = 8, maxPlayers = () => getEdition().maxPlayers, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
+const V3 = THREE.Vector3, VER = 22, PRE = 'fcc-v2-', MAX = 8, maxPlayers = () => getEdition().maxPlayers, HZ = 1 / 20, TK = Object.keys(TYPES), BS = ['free', 'held', 'shot', 'bean', 'return', 'carried'];
 const r2 = (x) => Math.round(x * 100) / 100, num = (x, lo = -1e4, hi = 1e4) => clamp(Number.isFinite(+x) ? +x : 0, lo, hi), vec = (a) => new V3(num(a?.[0]), num(a?.[1]), num(a?.[2])), arr = (v) => [r2(v.x), r2(v.y), r2(v.z)];
 export const clean = (s, n = 14) => String(s ?? '').replace(/[^\p{L}\p{N} _.'!-]/gu, '').trim().slice(0, n) || 'Player';
 const card = (c) => ({ n: clean(c?.n), t: c?.t ? clean(c.t, 28) : '', l: num(c?.l, 1, 999) | 0, o: c?.o ? clean(c.o, 30) : '', h: c?.h ? clean(c.h, 30) : '', c: /^#[0-9a-f]{6}$/i.test(c?.c) ? c.c : '', b: c?.b ? clean(c.b, 30) : '', s: Number.isInteger(c?.s) ? clamp(c.s, 0, 99) : undefined });
@@ -111,14 +111,16 @@ export class Net {
   lost(P) {
     if (this.peer !== P || !this.on) return;
     const g = this.g, game = g.mad?.orbit;
+    const spanishRoom = game?.q?.booked && game.view?.es;
     let resume;
     if (!this.host && g.state === 'play' && game?.q?.edition) {
       try { game.save(); resume = guestCheckpoint(game); } catch { /* Still return to the lobby. */ }
     }
     this.close();
+    if(game?.keepFinal?.())return;
     if(keepResults(g))return;
     g.toMenu();
-    this.status('The host left, so that room is closed.', true);
+    this.status(spanishRoom ? 'El anfitrión salió y la sala se cerró.' : 'The host left, so that room is closed.', true);
     this.lobby();
     $('lbIn2').value='';
     secondChance(this, resume);
@@ -135,7 +137,7 @@ export class Net {
     for (const b of $('lbModes').children) { b.setAttribute('aria-pressed', b.dataset.m === this.mode); b.disabled = !this.host; } $('bGo').hidden = !this.host; const need = this.mode === 'versus' && all.length < 2; $('bGo').disabled = need; $('lbWait').textContent = !this.host ? 'Waiting for the host to start' : need ? 'Versus needs at least 2 players' : '';
     this.bench.panel();
   }
-  start() { if (!this.host || this.playing || (this.mode==='versus'&&!this.mates.size)||!this.post.permit()) return; this.bench.kickoff();this.playing = true; this.presence.kickoff(this.g.tourConfig?.league?.mode>=254); const m = { coop: 'match', zombies: 'zombies', versus: 'versus' }[this.mode]; this.g.newMatch(m,null,this.g.tourConfig); }
+  start() { if (!this.host || this.playing || (this.mode==='versus'&&!this.mates.size)||!this.post.permit()) return; this.bench.kickoff();this.playing = true; this.presence.launch(this.g.tourConfig?.league?.mode); const m = { coop: 'match', zombies: 'zombies', versus: 'versus' }[this.mode]; this.g.newMatch(m,null,this.g.tourConfig); }
   // ---------- sending ----------
   send(m) { try { if (this.up?.open) this.up.send(m); } catch { /* closing */ } }
   cast(m, not) {
@@ -224,7 +226,7 @@ export class Net {
       case 'ok': this.on = true; this.host = false; this.presence.start(); this.id = num(m.id, 1, 9); clearTimeout(this.joinT); this.status(''); this.lobby(); break;
       case 'no': { const w = clean(m.why, 90); this.close(); this.status(w, true); this.lobby(); break; }
       case 'ros': {g.tourConfig=settings(m.config); this.mode = ['coop', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'coop'; this.bench.receiveRoster(m);this.post.read(m.mail);this.lobby(); break; }
-      case 'start': this.bench.kickoff(); this.playing = true; this.presence.kickoff(m.config?.league?.mode>=254); g.netDiff = clean(m.d, 10); g.newMatch(['match', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'match', clean(m.a, 12),settings(m.config)); break;
+      case 'start': this.bench.kickoff(); this.playing = true; this.presence.launch(m.config?.league?.mode); g.netDiff = clean(m.d, 10); g.newMatch(['match', 'zombies', 'versus'].includes(m.mode) ? m.mode : 'match', clean(m.a, 12),settings(m.config)); break;
       case 'q': g.startQuarter(num(m.q, 0, 99) | 0); break;
       case 'endq': if (g.state === 'play') g.endQuarter(); break;
       case 'over': if (Array.isArray(m.sc)) g.score = [num(m.sc[0]), num(m.sc[1])]; if (g.z && m.r) g.z.round = num(m.r); g.gameOver(!!m.done); break;

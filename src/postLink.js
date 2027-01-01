@@ -1,3 +1,4 @@
+import { compatibleFloors, gymMode, GymWire } from './booked/bookedBridge.js';
 import { teamCount } from './botKit.js';
 
 // Two distinct host-to-host channels never share a roster or game state. Each
@@ -5,7 +6,7 @@ import { teamCount } from './botKit.js';
 // the challenge orders the two streams of postage stamps.
 export const postLabel = 'whymania-post-1';
 const room = /^[A-HJ-NP-Z]{5}$/;
-const event = (n) => Number.isInteger(n) && n >= 254 && n <= 316;
+const event = (n) => Number.isInteger(n) && ((n >= 254 && n <= 316) || gymMode(n));
 function validCard(m) {
   if (
     !m ||
@@ -17,7 +18,9 @@ function validCard(m) {
     m.bots + m.people > 8
   )
     return null;
-  return { mode: m.mode, people: m.people, bots: m.bots };
+  const card={ mode: m.mode, people: m.people, bots: m.bots };
+  if(m.mode===317)card.lastPlay=m.lastPlay===true;
+  return card;
 }
 export class PostLink {
   constructor(net, prefix) {
@@ -29,11 +32,19 @@ export class PostLink {
   get mode() {
     return this.net.g.tourConfig?.league?.mode;
   }
+  get lastPlay() {
+    return this.mode===317 && this.net.g.tourConfig.league.lastPlay===true;
+  }
+  get changed(){
+    return this.fixed!==this.mode || this.lastPlay!==this.fixedClock;
+  }
   get eligible() {
     return this.net.host && this.net.on && !this.net.bench.local && !!this.net.peer && event(this.mode);
   }
   card() {
-    return { mode: this.mode, ...teamCount(this.net) };
+    const counts=teamCount(this.net);
+    if(gymMode(this.mode))counts.bots=Math.max(counts.bots,4-counts.people);
+    return { mode: this.mode, ...counts, ...(this.mode===317 ? {lastPlay:this.lastPlay}:{}) };
   }
   ticket() {
     return this.phase === 'paired' ? this.remote : null;
@@ -44,13 +55,13 @@ export class PostLink {
   }
   read(card) {
     if (!this.net.host) {
-      this.opponent = validCard(card);
+      this.opponent = compatibleFloors(this.mode, card?.mode) ? validCard(card) : null;
       this.paint?.();
     }
   }
   change() {
     if (!this.net.host || this.phase === 'closed' || this.phase === 'play') return;
-    if (!this.eligible || this.fixed !== this.mode) return this.close('change');
+    if (!this.eligible || this.changed) return this.close('change');
     if (this.phase === 'paired') this.send('card', this.card());
   }
   close(message = '', quiet = false) {
@@ -85,6 +96,7 @@ export class PostLink {
   open() {
     if (!this.eligible || this.net.playing || this.phase !== 'closed') return;
     this.fixed = this.mode;
+    this.fixedClock=this.lastPlay;
     this.hosting = true;
     this.phase = 'open';
     this.message = '';
@@ -99,6 +111,7 @@ export class PostLink {
       return this.notify();
     }
     this.fixed = this.mode;
+    this.fixedClock=this.lastPlay;
     this.hosting = false;
     this.phase = 'calling';
     this.code = code;
@@ -163,6 +176,7 @@ export class PostLink {
   }
   agree() {
     if (this.phase !== 'offered' || !this.remote || !this.eligible || this.net.playing) return;
+    if(this.changed)return this.close('change');
     if (this.send('accept', this.card())) this.pair();
   }
   pair() {
@@ -179,7 +193,7 @@ export class PostLink {
       return true;
     }
     if (this.phase !== 'paired' || this.ready) return false;
-    if (this.fixed !== this.mode || !this.eligible) {
+    if (this.changed || !this.eligible) {
       this.close('change');
       return false;
     }
@@ -194,7 +208,7 @@ export class PostLink {
     if (this.hosting && this.ready && this.theyReady && this.send('go')) this.launch();
   }
   launch() {
-    if (!this.eligible || this.net.playing || this.fixed !== this.mode) return this.close('change');
+    if (!this.eligible || this.net.playing || this.changed) return this.close('change');
     clearTimeout(this.timeout);
     this.phase = 'launch';
     this.contest = {
@@ -210,23 +224,27 @@ export class PostLink {
       seen: performance.now(),
       next: 0,
     };
+    if (gymMode(this.mode)) this.contest.gym = new GymWire(this.mode);
     this.net.start();
     if (this.phase !== 'play') this.close('failed');
   }
   receive(m) {
     if (m.op === 'exit') return this.close('left');
     if (this.phase === 'play') return this.playMessage(m);
-    if (!this.eligible || this.net.playing || this.fixed !== this.mode) return this.close('change');
+    if (!this.eligible || this.net.playing || this.changed) return this.close('change');
     if (this.phase === 'open' && this.hosting && m.op === 'request') {
       if (!(this.remote = validCard(m))) return this.close('failed');
+      if (!compatibleFloors(this.mode, m.mode)) return this.close('floor');
       this.phase = 'offered';
       this.wait(55000);
       this.notify();
     } else if (this.phase === 'calling' && !this.hosting && m.op === 'accept') {
       if (!(this.remote = validCard(m))) return this.close('failed');
+      if (!compatibleFloors(this.mode, m.mode)) return this.close('floor');
       this.pair();
     } else if (this.phase === 'paired') {
       if (m.op === 'card' && m.mode === this.remote.mode && validCard(m)) {
+        if(m.mode===317 && (m.lastPlay===true)!==this.remote.lastPlay)return this.close('change');
         this.remote = validCard(m);
         this.notify();
       } else if (m.op === 'ready' && !this.theyReady) {
@@ -248,7 +266,7 @@ export class PostLink {
   }
   point() {
     const c = this.contest;
-    if (!c || !c.arrived || !c.away || c.result || c.waiting) return false;
+    if (!c || c.gym || !c.arrived || !c.away || c.result || c.waiting) return false;
     if (this.hosting) {
       c.ours++;
       this.publish();
@@ -260,6 +278,7 @@ export class PostLink {
   }
   publish(end = false) {
     const c = this.contest;
+    if (!c || c.gym) return;
     const done = end || Math.max(c.ours, c.theirs) >= 3;
     if (done) c.result = outcome(c);
     this.send('tally', { home: c.ours, away: c.theirs, done });
@@ -273,6 +292,7 @@ export class PostLink {
       return;
     }
     if (!c.arrived || !c.away) return;
+    if (c.gym) return c.gym.read(m);
     if (this.hosting) {
       if (m.op === 'stamp' && m.n === c.theirs + 1) {
         c.theirs++;
@@ -299,7 +319,7 @@ export class PostLink {
     }
   }
   done(c) {
-    if (!c || c !== this.contest || c.result || c.closing) return;
+    if (!c || c.gym || c !== this.contest || c.result || c.closing) return;
     if (!c.arrived || !c.away) return this.close('left');
     c.closing = true;
     if (this.hosting) this.publish(true);

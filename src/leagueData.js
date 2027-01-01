@@ -1,5 +1,6 @@
 import { series, rogues, isTown, rideFor, recipe } from './whyData.js';
 import { extension,routeFor } from './unnecessaryData.js';
+import { scheduled, isBooked } from './booked/program.js';
 import { events, heads } from './wrongData.js';
 const list = (s) => s.split('|');
 export const modes = [
@@ -37,7 +38,7 @@ export const modes = [
     'A branching route. Spend cash on rescues and mutations to change your ending.',
   ],
 ];
-modes.push(...series, ...events,...extension);
+modes.push(...series, ...events,...extension,...scheduled);
 export const places = list(
   'Flying Shopping Mall|Inside a Giant Body|Endless Supermarket|Cruise Ship from Hell|World’s Largest Toilet|Suburban Apocalypse|Angry Volcano|Infinite Staircase|Interdimensional Airport|The Backyard|Basketball Moon|Moving Train|Retirement Home|Impossible Hotel|Meat Dimension',
 );
@@ -144,7 +145,11 @@ export function leagueCfg(v) {
       : [];
     c.recipe = ownIndex(v, 'recipe', 12) ?? 0;
   }
-  if (c.mode >= 85) {
+  if (isBooked(c.mode)) {
+    c.place=0;
+    c.boss=0;
+    if([317,318,339,340].includes(c.mode))c.lastPlay=Object.hasOwn(v,'lastPlay')&&v.lastPlay===true;
+  } else if (c.mode >= 85) {
     c.place = routeFor(c.mode).place;
     c.boss = 24 + (routeFor(c.mode).boss % 6);
   } else if (c.mode >= 65) {

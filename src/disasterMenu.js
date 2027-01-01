@@ -211,7 +211,7 @@ export function disasterRoom(panel, selectors, editor, refresh, oldMutations) {
     prior,
     loaded = false;
   function update(c) {
-    const active = c.mode >= 254;
+    const active = c.mode >= 254 && c.mode <= 316;
     const changing = active !== current;
     h.classList.toggle('edMenu', active);
     for (const k of Object.keys(disasterFields)) selectors[k].parentElement.hidden = !active;

@@ -1,5 +1,6 @@
 import {affectRival, courtFoes, ownsBot} from './rival.js';
 import {modalPad} from './disasterPad.js';
+import {isBooked} from './booked/program.js';
 import {roomConfig} from './disasterData.js';
 import {cinema} from './orbitFiles.js'
 import {setup,begin,settings} from './festival.js';
@@ -273,7 +274,7 @@ class Game {
     if ($('ovPaper')) $('ovPaper').innerHTML = renderTabloidHtml(this.lastTabloid);
     if (win && this.mode === 'match') { this.spectacle?.launchFireworks(5); this.spectacle?.spawnDeedTrophy(); }
     this.audio.sfx('stamp', { gain: 0.7 });
-    $('ovStats').replaceChildren(...L.map(([v, n]) => { const e = document.createElement('span'), q = document.createElement('b'); q.textContent = v; e.append(q, String(n)); return e; })); $('ovXp').innerHTML = this.prog?.summary() || ''; this.mad?.finish(win); $('bOT').style.display = win && this.mode === 'match' && !this.net.on ? '' : 'none'; $('bAgain').textContent = this.mode === 'school' ? 'Play Quarter 1' : this.net.on ? 'Back to the room' : 'Run it back'; UI.show('over');
+    $('ovStats').replaceChildren(...L.map(([v, n]) => { const e = document.createElement('span'), q = document.createElement('b'); q.textContent = v; e.append(q, String(n)); return e; })); $('ovXp').innerHTML = this.prog?.summary() || ''; this.mad?.finish(win); if(this.mad?.orbit?.q?.booked){UI.show('over');return;} $('bOT').style.display = win && this.mode === 'match' && !this.net.on ? '' : 'none'; $('bAgain').textContent = this.mode === 'school' ? 'Play Quarter 1' : this.net.on ? 'Back to the room' : 'Run it back'; UI.show('over');
   }
   clearClowns() { for (const c of this.clowns) c.remove(); this.clowns.length = 0; }
   clearAll() { this.mad?.destroy();this.mad=null; this.tv.reset(); this.contacts(null); this.juice?.clear(); this.spectacle?.clear(); this.followLine = null; UI.wheel(false); UI.clutch(false); UI.style(null); this.wheelOn = false; this.wheelSlow = false; for(const h of this.hoops) { h.repair(); h.swish=0; h.flexed=true; } this.clearClowns(); this.dropProps(); this.tokClear(); this.puClear(); this.clearGore(); for (const s of this.shots) this.scene.remove(s.m); this.shots.length = 0; for (const o of this.streakObjs) this.scene.remove(o.m); this.streakObjs.length = 0; for (const d of this.ducks) this.scene.remove(d.m); this.ducks.length = 0; this.fx.clear(); this.mod = null; this.slow = 0; UI.boss(null); }
@@ -660,9 +661,11 @@ class Game {
         this.frameBudget.apply(this);
         surfaceDetail(this.frameBudget.reduced);
       }
-      this.adapt(raw);
+      if(this.state!=='over'||!this.mad?.orbit?.q?.booked)this.adapt(raw);
     }
-    this.step(Math.min(raw, 0.05));
+    // Double Booked subdivides elapsed time into fixed 60 Hz steps.
+    // A missed frame can catch up without lengthening the shot clock.
+    this.step(this.mad?.orbit?.q?.booked ? raw : Math.min(raw, 0.05));
     if(covered&&this.coveredAt===this.canvas.width+'x'+this.canvas.height)return;
     this.render();
     this.coveredAt=covered?this.canvas.width+'x'+this.canvas.height:null;
@@ -714,7 +717,12 @@ class Game {
   placeCam(dt) {
     const p = this.player, c = this.cam; this.shk = Math.max(0, this.shk - dt * 1.9); const s = this.shk * this.shk, t = this.t * 38, b = this.save.calm ? 0.3 : 1; c.position.set(p.pos.x, p.pos.y + p.eye*(this.mad?.bigPlayer?1.6:this.mad?.rule===6?.65:1) - Math.abs(Math.sin(p.bob)) * 0.045 * (p.moving || 0) * b - (p.dip || 0), p.pos.z); c.rotation.set(p.pitch + Math.sin(t) * 0.035 * s, p.yaw + Math.sin(t * 1.3) * 0.035 * s, Math.sin(t * 0.9) * 0.045 * s + (p.hp <= 0 ? 0.7 : p.slide > 0 ? 0.06 : 0) + (p.roll || 0) * 0.3 * b); const f = (this.mad?.zoom||0)+lerp(this.save.fov, GUNS[this.gun].zoom || this.save.fov * 0.68, p.ads) + p.sprint * 6 + (this.dunk ? 12 : 0); if (Math.abs(c.fov - f) > 0.05) { c.fov = f; c.updateProjectionMatrix(); } c.updateMatrixWorld();
   }
-  render() { if(this.state==='play'&&this.mad?.orbit){this.mad.orbit.draw();return} const u = this.grade.uniforms, cut = this.state === 'cut' && this.egg; this.hurtV = Math.max(0, this.hurtV - 0.02); u.time.value = this.t % 100; u.real.value = this.save.look === 'cartoon' ? 0 : 1; const low = this.state === 'play' && this.player.hp < this.player.max * 0.35 ? 0.4 + Math.sin(this.t * 6) * 0.12 : 0; u.hurt.value = cut ? 0 : Math.max(this.hurtV, low); u.slow.value = cut ? 0 : clamp(1 - this.ts); u.fire.value = cut || this.state !== 'play' || this.save.calm ? 0 : clamp(this.fire); u.gold.value = cut || this.state !== 'play' ? 0 : (this.goldV || 0) * 0.8; u.clutch.value = cut || this.state !== 'play' ? 0 : (this.clutch ? 1 : 0); this.rushV = lerp(this.rushV || 0, this.dunk ? 1 : this.player.evade > 0 && this.player.move > 0 ? 0.6 : this.player.slam ? 0.9 : this.pw.speed > 0 ? 0.45 : 0, 0.15); u.rush.value = cut || this.state !== 'play' || this.save.calm ? 0 : this.rushV; u.ab.value = cut || this.save.calm ? 0 : this.shk; this.comp.render();this.tv.frame(this);if(this.state==='play')this.mad?.film();if(this.state==='over')this.mad?.danceTick(); }
+  render() {
+    // Loading and the results card cover the entire canvas. Avoid compiling
+    // a second, unrelated arena behind the card while peers are finishing.
+    if(this.state==='load'&&isBooked(this.tourConfig?.league?.mode))return;
+    if(this.state==='over'&&this.mad?.orbit?.q?.booked){this.mad.orbit.replay?.draw();return}
+    if(this.mad?.orbit&&(this.state==='play'||this.state==='pause'&&this.mad.orbit.q?.booked)){this.mad.orbit.draw();return} const u = this.grade.uniforms, cut = this.state === 'cut' && this.egg; this.hurtV = Math.max(0, this.hurtV - 0.02); u.time.value = this.t % 100; u.real.value = this.save.look === 'cartoon' ? 0 : 1; const low = this.state === 'play' && this.player.hp < this.player.max * 0.35 ? 0.4 + Math.sin(this.t * 6) * 0.12 : 0; u.hurt.value = cut ? 0 : Math.max(this.hurtV, low); u.slow.value = cut ? 0 : clamp(1 - this.ts); u.fire.value = cut || this.state !== 'play' || this.save.calm ? 0 : clamp(this.fire); u.gold.value = cut || this.state !== 'play' ? 0 : (this.goldV || 0) * 0.8; u.clutch.value = cut || this.state !== 'play' ? 0 : (this.clutch ? 1 : 0); this.rushV = lerp(this.rushV || 0, this.dunk ? 1 : this.player.evade > 0 && this.player.move > 0 ? 0.6 : this.player.slam ? 0.9 : this.pw.speed > 0 ? 0.45 : 0, 0.15); u.rush.value = cut || this.state !== 'play' || this.save.calm ? 0 : this.rushV; u.ab.value = cut || this.save.calm ? 0 : this.shk; this.comp.render();this.tv.frame(this);if(this.state==='play')this.mad?.film();if(this.state==='over')this.mad?.danceTick(); }
 }
 
 Object.assign(Game.prototype, Zombies, Modes, Arcade, Hoops, Tokens, Weekly);

@@ -150,8 +150,9 @@ export class Bench {
   get teamPlay() {
     const g = this.net.g,
       q = g.mad?.orbit?.q;
-    if (!this.net.on || g.mode === 'versus' || (g.mad?.orbit && !g.mad.orbit.q?.edition)) return false;
+    if (!this.net.on || g.mode === 'versus' || (g.mad?.orbit && !q?.edition && !q?.booked)) return false;
     if (q?.race && !q.teamGame) return false;
+    if (q?.booked) return Object.values(q.crew).some(x=>x.bot&&!x.left&&x.team===q.crew[this.net.id]?.team);
     return this.active.some((x) => !q?.teamGame || q.crew[x.id]?.side === q.crew[this.net.id]?.side);
   }
   title(es = this.es) {
@@ -188,7 +189,9 @@ export class Bench {
     if ((o && !o.pilots) || (!o && t < this.acceptAfter)) return;
     if ((q?.race && !q.teamGame) || q?.intermission) return;
     const b = q?.crew?.[id] || (id === 0 ? g.player : n.mates.get(id));
-    if (!b || isBot(b) || b.left || !this.active.some((x) => !q?.teamGame || q.crew[x.id]?.side === b.side))
+    if (!b || isBot(b) || b.left || !(q?.booked
+      ? Object.values(q.crew).some(v=>v.bot&&!v.left&&v.team===b.team)
+      : this.active.some((x) => !q?.teamGame || q.crew[x.id]?.side === b.side)))
       return;
     this.ping = { id, until: t + 5.6 };
     if (o?.sim) {

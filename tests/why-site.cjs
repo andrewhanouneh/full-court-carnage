@@ -18,10 +18,29 @@ const { chromium } = require('playwright-core'),
       await p.goto(url, { waitUntil: 'domcontentloaded' });
       await p.locator('a[href="#whyworld"]').last().click();
       await p.locator('#whyworld').scrollIntoViewIfNeeded();
-      assert.equal(await p.locator('#tourSelect option').count(), 300);
-      for (let i = 17; i <= 316; i++) {
-        await p.selectOption('#tourSelect', String(i));
-        assert.match(await p.getAttribute('#enter', 'href'), new RegExp('series=' + i + '$'));
+      assert.equal(await p.locator('#tourSelect option').count(), 332);
+      // Exercise all routes in-page, including grouped options, then use
+      // the native selector and keyboard for each actual trip into the game.
+      const entries = await p.evaluate(() => {
+        const list = document.getElementById('tourSelect');
+        return Array.from(list.options, (option) => {
+          list.value = option.value;
+          list.dispatchEvent(new Event('input', { bubbles: true }));
+          list.dispatchEvent(new Event('change', { bubbles: true }));
+          return [
+            Number(option.value),
+            new URL(document.getElementById('enter').href).searchParams.get('series'),
+            document.getElementById('assignment').textContent.trim(),
+          ];
+        });
+      });
+      assert.deepEqual(
+        entries.map(([id]) => id).sort((a, b) => a - b),
+        Array.from({ length: 332 }, (_, i) => 17 + i),
+      );
+      for (const [id, route, task] of entries) {
+        assert.equal(route, String(id));
+        assert(task && !task.includes('undefined'), 'Missing instructions for event ' + id);
       }
       await p.selectOption('#tourSelect', width === 390 ? '64' : '17');
       await p.evaluate(() => document.getElementById('whyworld').scrollIntoView());
