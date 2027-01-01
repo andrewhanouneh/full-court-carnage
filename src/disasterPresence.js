@@ -7,6 +7,7 @@ export const isDisasterRoom = (net) =>
 const leave = { t: 'depart' };
 const awake = { t: 'present' };
 const timeout = 12000;
+const down = (state) => state === 'disconnected' || state === 'failed' || state === 'closed';
 export class Presence {
   constructor(net) {
     this.net = net;
@@ -35,6 +36,7 @@ export class Presence {
     // An initial shader compile can block one end before its first image.
     // End that allowance when that specific peer confirms its renderer.
     this.frameAt = this.last = this.tickAt = now;
+    this.disconnectedAt = null;
     this.motionAt = now;
     this.slowFrame = false;
     this.courtGrace = 0;
@@ -47,6 +49,7 @@ export class Presence {
       for (const x of this.net.mates.values()) {
         if (Number.isInteger(x.bot)) continue;
         x.last = now;
+        x.disconnectedAt = null;
         x.pendingUntil = this.pendingUntil;
         x.drainedFor = null;
         x.openingUntil = 0;
@@ -94,17 +97,24 @@ export class Presence {
     else this.net.send(message);
   }
   stale(x, now, limit = timeout) {
+    const g = this.net.g,
+      q = g.mad?.orbit?.q,
+      conn = x === this ? this.net.up : x.conn;
+    if (q?.booked) {
+      // PeerJS can still say "open" after a browser disappears. A slow
+      // first draw or replay needs its full grace period on a healthy link.
+      // Give a dropped link four seconds to recover AND require a full
+      // heartbeat timeout before returning a seat to the bench.
+      const pc = conn?.peerConnection;
+      if (down(pc?.connectionState) || down(pc?.iceConnectionState)) {
+        x.disconnectedAt ??= now;
+        if (now - x.disconnectedAt >= 4000 && now - x.last >= timeout) return true;
+      } else x.disconnectedAt = null;
+    }
     // A confirmed horn can switch to a group photo or a 3D replay while
     // another peer is still on the court. Keep that seat for one bounded
     // render stall. Departures and closed channels still take effect at once.
-    const g = this.net.g,
-      q = g.mad?.orbit?.q;
-    if (
-      q?.booked &&
-      q.finished &&
-      (g.state === 'play' || g.state === 'over') &&
-      (x === this ? this.net.up : x.conn)?.open
-    )
+    if (q?.booked && q.finished && (g.state === 'play' || g.state === 'over') && conn?.open)
       limit = Math.max(limit, 36000);
     return !(now < x.pendingUntil) && now - x.last >= limit;
   }

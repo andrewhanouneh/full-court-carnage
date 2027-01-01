@@ -128,6 +128,49 @@ test('both floors can finish their initial GPU work, with an absolute limit and 
     assert(p.stale(seat, 35100));
   }
 });
+test('an open data channel cannot hide a lost guest or host during warmup or the recap', () => {
+  for (const host of [true, false]) {
+    for (const finished of [true, false]) {
+      for (const key of ['connectionState', 'iceConnectionState']) {
+        const { p, seat, conn, net } = opening(host, 318);
+        if (finished) {
+          seat.pendingUntil = 0;
+          net.g.mad.orbit.q.finished = true;
+          net.g.state = 'over';
+        }
+        conn.peerConnection = { [key]: 'disconnected' };
+        assert(!p.stale(seat, 6100));
+        assert(!p.stale(seat, 12099));
+        conn.peerConnection[key] = 'failed';
+        assert(p.stale(seat, 12100));
+        if (host) assert(p.seatExpired(seat, 12100));
+      }
+    }
+  }
+});
+test('a recovering connection keeps its seat and cannot inherit a previous dropout', () => {
+  for (const host of [true, false]) {
+    const { p, seat, conn } = opening(host, 317);
+    const pc = (conn.peerConnection = { iceConnectionState: 'disconnected' });
+    assert(!p.stale(seat, 15000));
+    assert(!p.stale(seat, 18999));
+    pc.iceConnectionState = 'connected';
+    assert(!p.stale(seat, 20000));
+    pc.iceConnectionState = 'disconnected';
+    assert(!p.stale(seat, 25000));
+    seat.last = 26500;
+    assert(!p.stale(seat, 38499));
+    assert(p.stale(seat, 38500));
+    p.launch(318, 40000);
+    assert(!p.stale(seat, 53000));
+    assert(p.stale(seat, 57000));
+    const old = opening(host, 316);
+    old.conn.peerConnection = { connectionState: 'closed' };
+    assert(!old.p.stale(old.seat, 6000));
+    assert(!old.p.stale(old.seat, 35099));
+    assert(old.p.stale(old.seat, 35100));
+  }
+});
 test('only a confirmed horn with an open channel permits a bounded replay stall', () => {
   for (const host of [true, false]) {
     const { p, seat, net, conn } = opening(host, 318);

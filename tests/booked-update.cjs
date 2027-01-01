@@ -6,6 +6,9 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const http = require('node:http');
 assert(process.platform === 'linux' && fs.existsSync('/.dockerenv') && process.env.FCC_ISOLATED_TEST === '1');
+// Put the worker itself offline too. Otherwise a cached game can appear
+// to update while the player tab alone is disconnected.
+process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
 const { chromium } = require('playwright-core');
 const previous = process.argv[2] || 'previous';
 const current = process.argv[3] || 'dist/site/play';
