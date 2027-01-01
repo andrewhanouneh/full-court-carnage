@@ -156,6 +156,61 @@ async function choose(mode, index) {
   }
   return rows[0];
 }
+
+// Eight renderers can keep the key held through a complete crossing.
+// Walk back with normal input, and confirm every client sees the stop.
+async function parkAtHatch(mobile) {
+  const move = async (direction, stop) => {
+    const key = direction < 0 ? 'KeyA' : 'KeyD';
+    await mobile.keyboard.down(key);
+    try {
+      await mobile.waitForFunction(
+        ([dir, gap]) => {
+          const q = __FCC.mad.orbit.q;
+          return (q.gym.hatches[0].x - q.crew[1].x) * dir <= gap;
+        },
+        [direction, stop],
+        { polling: 25 },
+      );
+    } finally {
+      await mobile.keyboard.up(key);
+    }
+    const released = await mobile.evaluate(() => __FCC.mad.orbit.q.t);
+    await mobile.waitForFunction(
+      (t) => {
+        const q = __FCC.mad.orbit.q;
+        return q.t >= t + 0.25 && Math.abs(q.crew[1].vx) < 0.25;
+      },
+      released,
+      { polling: 30 },
+    );
+  };
+  const atRest = (inside) =>
+    wait((inRange) => {
+      const q = __FCC.mad.orbit.q,
+        p = q.crew[1],
+        h = q.gym.hatches[0];
+      const reached = inRange ? Math.hypot(p.x - h.x, p.z - h.z) <= 2.2 : p.x < h.x - 2.2;
+      return reached && Math.abs(p.vx) < 0.25;
+    }, inside);
+  if (count === 8) {
+    await move(-1, -2.75);
+    await atRest(false);
+    await pages[0].evaluate(() => __FCC.render());
+    assert.match(await pages[0].textContent('#bdCue'), /Wait for your teammate at 1/);
+    console.log('PASS ran past hatch 1 without giving a false signal');
+  }
+  for (let i = 0; i < 3; i++) {
+    const gap = await mobile.evaluate(() => {
+      const q = __FCC.mad.orbit.q;
+      return q.gym.hatches[0].x - q.crew[1].x;
+    });
+    if (Math.abs(gap) <= 1.8) break;
+    await move(Math.sign(gap), 1.2);
+  }
+  await atRest(true);
+}
+
 async function play(mode, index) {
   const [host, mobile] = pages;
   const row = await choose(mode, index);
@@ -181,10 +236,7 @@ async function play(mode, index) {
     await screen(mobile, 'bell');
   } else if (mode === 318) {
     // Get there before the call. The defender can plant as soon as it is made.
-    await mobile.keyboard.down('KeyA');
-    await mobile.waitForFunction(() => __FCC.mad.orbit.q.crew[1].x < -3.15);
-    await mobile.keyboard.up('KeyA');
-    await wait(() => __FCC.mad.orbit.q.crew[1].x < -3.0);
+    await parkAtHatch(mobile);
     await all(() => {
       window.pace = 0;
       __FCC.render();
@@ -373,9 +425,11 @@ async function confirmedResult(when) {
     // Substitution in a running round keeps the departing seat a visible bot.
     await choose(325, 1);
     const guest = pages.pop();
+    const leftAt = Date.now();
     await guest.close();
     await wait((i) => __FCC.mad.orbit.q.crew[i].bot, count - 1);
     assert.equal(await host.evaluate(() => __FCC.net.links.size), count - 2);
+    console.log('PASS player replaced by a BOT', count, 'clients', Date.now() - leftAt, 'ms');
     if (pages.length > 1) {
       pages.shift();
       await host.close();
@@ -410,6 +464,8 @@ async function confirmedResult(when) {
                 q?.gym?.offer?.n,
                 q?.gym?.drop?.phase,
                 q?.gym?.seats,
+                q?.crew?.[1]?.x,
+                document.getElementById('bdCue')?.textContent?.slice(0, 65),
                 document.getElementById('lbMsg')?.textContent?.slice(0, 80),
               ];
             })
