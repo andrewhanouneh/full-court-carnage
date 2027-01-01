@@ -5,6 +5,16 @@ A [Whymania Productions](site/index.html) game.
 A 3D first-person shooter that is also a basketball game that is also full of killer clowns.
 [Play Whymania](https://whymania.com/play/index.html) in a modern browser. The [illustrated field guide](https://whymania.com/field/index.html) covers the Disaster events, Zombies campaigns and vehicle workshop in English and Spanish. The standalone HTML build includes the assets needed for offline play.
 
+### Double Booked
+
+The league rented the gym for the finals. So did the undead.
+
+[Take the last shot](https://whymania.com/play/index.html?series=318&last=1) from the basement. Press **Trick** on the numbered panel to ask for the hoop. If it comes through the ceiling, **Shoot** wins the title 51–50. **Play** gives Lou the mop. Stick around for the team photo.
+
+Or [start upstairs](https://whymania.com/play/index.html?series=317&last=1). Bank it from the opening spot with **Play** to ring the lunch bell. Lou gets out the side door if the band and guard are already on the bus.
+
+[Browse all 16 games](https://whymania.com/double-booked/). Each has a Hoops and a Zombies event for one to eight players per room. The [Spanish guide](https://whymania.com/double-booked/?lang=es) includes controls and tactics. You can also choose **Double Booked** from the title screen in the standalone game.
+
 ![Killer clowns on the canyon court](docs/img/canyon.jpg)
 
 | Morty takes centre court | Santa's off-season |
@@ -76,7 +86,7 @@ The clowns got back up. Survive round after round of shamblers, sprinters, crawl
 
 ### Play online
 
-Up to eight people and bots per room. One person opens a room and shares a five-letter code or an invite link. Reload the game together for room version 20.
+Up to eight people and bots per room. One person opens a room and shares a five-letter code or an invite link. Reload the game together for room version 22.
 
 Start with [bot practice](https://whymania.com/play/index.html?bench=coop) or [practice Zombies](https://whymania.com/play/index.html?bench=zombies). In [Online](https://whymania.com/play/index.html?bench=online), choose **Fill with bots** for open seats. Each bot has a visible BOT label. A friend joining the lobby takes priority. In team play, **T** calls for help and the host can press **Y** to rotate tactics.
 

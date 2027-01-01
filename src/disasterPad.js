@@ -1,10 +1,10 @@
 // The modal owns directional input. Leave the underlying title/score
 // screen alone and dispatch the same changes as a keyboard selection.
 export function modalPad(action) {
-  const modal = document.querySelector('#botDraft[open],#reel20[open],#festival.edMenu[open]');
+  const modal = document.querySelector('#botDraft[open],#reel20[open],#festival.edMenu[open],#festival.bdMenu[open],#bdFilm[open]');
   if (!modal) return false;
   if (action === 'back') {
-    const back = modal.querySelector('figure:not([hidden]) button');
+    const back = modal.querySelector('figure:not([hidden]) button, #bdFilmExit');
     if (back) back.click();
     else modal.close();
     return true;
@@ -32,7 +32,8 @@ export function modalPad(action) {
       break;
     }
   } else if (horizontal && a.type === 'range') {
-    step > 0 ? a.stepUp() : a.stepDown();
+    const stride = modal.id === 'bdFilm' ? 10 : 1;
+    step > 0 ? a.stepUp(stride) : a.stepDown(stride);
     a.dispatchEvent(new Event('input', { bubbles: true }));
   } else if (action === 'ok') a.click();
   else if (action !== 'start') choices[(i + step + choices.length) % choices.length].focus();

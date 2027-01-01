@@ -1,4 +1,5 @@
-import { spanish } from './disasterGuide.js';
+import { spanish, guideLanguage } from './disasterGuide.js';
+import { card, isBooked, FIRST } from './booked/program.js';
 import {weapons} from './unnecessaryData.js';
 import { booth } from './snapshot.js'
 import { leagueMenu,settingsLeague } from './leagueMenu.js'
@@ -151,6 +152,7 @@ export function setup(g) {
   const launch = (r) => { if (getEdition().isDemo && !isSeriesAllowed(r)) return showUpgradeModal('This WhyWorld Event'); open(false); tab(true); tab.select(r); }; g.browseSeries = launch;
   $('worldOpen').onclick = () => launch(getEdition().isDemo ? getEdition().spotlight[0] : 17);
   $('edOpen').onclick = () => (getEdition().isDemo ? showUpgradeModal('Infinity War') : launch(254));
+  $('bookOpen').onclick=()=>launch(FIRST);
   const query = new URLSearchParams(location.search);
   const key = query.get('series');
   if (key && /^\d+$/.test(key) && modes[+key] && !query.get('room')) {
@@ -158,7 +160,9 @@ export function setup(g) {
       if (g.net.on || g.state === 'play') return;
       if (g.state !== 'menu') return setTimeout(ready, 150);
       if (getEdition().isDemo && !isSeriesAllowed(+key)) return showUpgradeModal('This WhyWorld Event');
+      if(isBooked(+key)&&['es','en'].includes(query.get('lang'))) guideLanguage(query.get('lang')==='es');
       launch(+key);
+      if(isBooked(+key)&&query.get('last')==='1')$('bdLast').checked=true;
       const design = query.get('design');
       if (+key === 62 && design) {
         $('blueprintCode').value = design.slice(0, 50);
@@ -217,6 +221,13 @@ export function lobby(g) {
     const m = pick(modes, l.mode, null);
     if (!m) {
       $('mdRoomLabel').textContent = '';
+      return;
+    }
+    if(isBooked(l.mode)){
+      const es=spanish(),event=card(l.mode,es);
+      $('mdRoomLabel').textContent=event.title+' • '+event.label+
+        (l.lastPlay?(es?' • Último tiro':' • Last shot'):'')+
+        (es?' • Los BOT completan cuatro plazas':' • BOT players fill to four');
       return;
     }
     if (l.mode >= 254) {

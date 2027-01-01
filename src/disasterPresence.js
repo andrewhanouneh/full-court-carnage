@@ -1,3 +1,5 @@
+import { isBooked } from './booked/program.js';
+
 // Presence survives the results screen, where the simulation no longer
 // ticks. Browsers can disappear without WebRTC delivering a close event.
 export const isDisasterRoom = (net) =>
@@ -25,16 +27,22 @@ export class Presence {
   heard() {
     this.last = performance.now();
   }
-  kickoff(disaster, now = performance.now()) {
+  launch(mode, now = performance.now()) {
+    this.kickoff(mode >= 254, now, isBooked(mode));
+  }
+  kickoff(disaster, now = performance.now(), booked = false) {
     // Waiting for a friend or choosing a rig in a lobby isn't a missed packet.
     // An initial shader compile can block one end before its first image.
-    // End that allowance as soon as that specific peer reports a frame.
+    // End that allowance when that specific peer confirms its renderer.
     this.frameAt = this.last = this.tickAt = now;
     this.motionAt = now;
     this.slowFrame = false;
     this.courtGrace = 0;
     this.firstFrame = !!disaster;
-    this.pendingUntil = disaster ? now + 35000 : 0;
+    // In Double Booked the GPU may still be compiling the other floor
+    // after render() returns. Watch a few real draws, with a fixed limit.
+    this.warmup = booked ? 4 : 1;
+    this.pendingUntil = disaster ? now + (booked ? 60000 : 35000) : 0;
     if (this.net.host)
       for (const x of this.net.mates.values()) {
         if (Number.isInteger(x.bot)) continue;
@@ -79,13 +87,25 @@ export class Presence {
     }
   }
   painted() {
-    if (!this.firstFrame || !this.net.on) return;
+    if (!this.firstFrame || !this.net.on || --this.warmup > 0) return;
     this.firstFrame = false;
     const message = { t: 'present', painted: true };
     if (this.net.host) this.net.cast(message);
     else this.net.send(message);
   }
   stale(x, now, limit = timeout) {
+    // A confirmed horn can switch to a group photo or a 3D replay while
+    // another peer is still on the court. Keep that seat for one bounded
+    // render stall. Departures and closed channels still take effect at once.
+    const g = this.net.g,
+      q = g.mad?.orbit?.q;
+    if (
+      q?.booked &&
+      q.finished &&
+      (g.state === 'play' || g.state === 'over') &&
+      (x === this ? this.net.up : x.conn)?.open
+    )
+      limit = Math.max(limit, 36000);
     return !(now < x.pendingUntil) && now - x.last >= limit;
   }
   seatExpired(peer, now) {

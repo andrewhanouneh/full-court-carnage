@@ -1,6 +1,8 @@
 import {Disaster} from './disasterGame.js'
 import {Show,resetShow} from './infinity.js'
 import {Orbit,resetOrbit} from './orbit.js'
+import { BookGame } from './booked/game.js'
+import { isBooked } from './booked/program.js'
 import { League } from './league.js'
 import {buildBreakaway} from './breakaway.js'
 import { Overtime } from './overtime.js';
@@ -81,7 +83,8 @@ export class Madness {
     this.buffs = [];
     if(this.league)this.apoc=new League(this);
     if(this.apoc?.mode>=254)this.apoc.built=this.s.lg.place;else this.setupMap();
-    if(this.apoc?.mode>=254){this.orbit=new Disaster(this)}else if(this.apoc?.mode>=213){resetShow(this);this.orbit=new Show(this)}else if(this.apoc?.mode>=205){resetOrbit(this);this.orbit=new Orbit(this)}
+    if(isBooked(this.apoc?.mode))this.orbit=new BookGame(this);
+    else if(this.apoc?.mode>=254){this.orbit=new Disaster(this)}else if(this.apoc?.mode>=213){resetShow(this);this.orbit=new Show(this)}else if(this.apoc?.mode>=205){resetOrbit(this);this.orbit=new Orbit(this)}
     if (this.rule === 18) {
       this.lamp = new T.SpotLight(0xfff1c9, 95, 35, 0.56, 0.42);
       g.cam.add(this.lamp);

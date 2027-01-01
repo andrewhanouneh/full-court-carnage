@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#25132a">
+<title>Double Booked | Whymania</title>
+<link rel="canonical" href="https://whymania.com/double-booked/">
+<meta name="description" content="The league rented the gym for the finals. So did the undead. Choose a court, learn a move and play Double Booked with up to eight players per room.">
+<link rel="icon" type="image/svg+xml" href="../brand/whymania-icon.svg">
+<style>@style@</style>
+</head>
+<body>
+<a class="skip" href="#doors" data-es="Ir a la cartelera">Skip to games</a>
+<header>
+  <div class="wrap nav">
+    <a href="../index.html"><img width="164" height="32" alt="Whymania" src="../brand/whymania-wordmark-cream.svg"></a>
+    <a href="#friends" data-es="Jugar con amigos">Play with friends</a>
+    <button id="lang" type="button">Español</button>
+  </div>
+</header>
+<main>
+  <section class="cover" aria-labelledby="title">
+    <div class="wrap front">
+      <div class="copy">
+        <span class="tag" data-es="Full Court Carnage / 1 a 8 por sala">Full Court Carnage / 1–8 per room</span>
+        <h1 id="title"><span data-es="Doble">Double</span> <em data-es="reserva">Booked</em></h1>
+        <p data-es="La liga reservó el gimnasio para la final. Los muertos también.">The league rented the gym for the finals. So did the undead.</p>
+      </div>
+      <div class="pass" id="doors">
+        <div class="print">
+          <img id="art" width="320" height="225" src="prints/gym.svg" alt="">
+          <div id="lou">@art@</div>
+          <p id="number">01 / 16</p>
+        </div>
+        <div class="stub">
+          <div class="modes" role="group" aria-label="Mode">
+            <button type="button" id="duel" aria-pressed="true" data-es="Duelo">Hoops</button>
+            <button type="button" id="night" aria-pressed="false" data-es="Zombis">Zombies</button>
+          </div>
+          <div class="leaf" aria-live="polite">
+            <h2 id="name">Please Stop Dribbling</h2>
+            <p id="short">One basket wins the championship. A bank off the glass can also get Lou onto the last bus.</p>
+          </div>
+          <div class="launch">
+            <a id="go" class="start" href="../play/index.html?series=317">Play Hoops</a>
+            <a id="drill" href="../play/index.html?series=317&amp;last=1">Last shot 49–50</a>
+          </div>
+        </div>
+      </div>
+      <div class="lesson">
+        <h2 data-es="Ensaya esta jugada">Try this play</h2>
+        <p id="tip" aria-live="polite"></p>
+        <details id="keys">
+          <summary data-es="Controles">Controls</summary>
+          <p data-es="En el teléfono, mueve el pulgar izquierdo y toca los botones de la derecha. En el teclado usa WASD o las flechas y la barra espaciadora para saltar. Pulsa V para ver toda la cancha.">On a phone, move with your left thumb and tap with your right. On a keyboard, use WASD or the arrows to move, Space to jump and V to see the full court.</p>
+          <ul>
+            <li><kbd>H</kbd> <span data-es="Tirar o tapar">Shoot or block</span></li>
+            <li><kbd>J</kbd> <span data-es="Pasar o pedir el balón">Pass or call</span></li>
+            <li><kbd>K</kbd> <span data-es="Truco">Trick</span></li>
+            <li><kbd>L</kbd> <span data-es="Jugada">Play</span></li>
+          </ul>
+        </details>
+      </div>
+    </div>
+  </section>
+  <section id="games" class="wrap" aria-labelledby="program">
+    <h2 id="program" data-es="Cartelera">Tonight’s games</h2>
+    <p data-es="Elige una ilustración para ver la jugada y los dos modos.">Choose a cover to see the play and both modes.</p>
+    <div class="covers"></div>
+    <noscript><a href="../play/index.html?series=317">Open the game to choose an event.</a></noscript>
+  </section>
+  <section id="friends">
+    <div class="wrap help">
+      <h2 data-es="Jugar con amigos">Play with friends</h2>
+      <div>
+        <h3 data-es="Una sala">One room</h3>
+        <p data-es="Abre el juego y elige Crear sala. Pasa el código de cinco letras a tus amigos. Ellos eligen Usar código. Mantén la pestaña abierta. Si faltan jugadores, los BOT completan cuatro plazas. Para practicar sin conexión con otras personas, elige Jugar.">Open a game and choose Host room. Send friends the five letters. They choose Join by code. Keep the host tab open. BOT players fill any gaps up to four. Choose Play now for a game on your own device.</p>
+      </div>
+      <div>
+        <h3 data-es="Dos pisos">Two floors</h3>
+        <p data-es="En ¡Deja de botar!, dos amigos empiezan en pisos distintos y cambian al descanso. Para unir dos salas, un anfitrión elige Duelo y el otro Zombis. Usen el enlace de pisos de la sala. Ambos aceptan antes de empezar. Si se corta el enlace, cada sala continúa con el último marcador confirmado.">In Please Stop Dribbling, two friends start on different floors and swap at halftime. To link two rooms, one host picks Hoops and the other picks Zombies. Use the floor link in the lobby. Both hosts agree before tipoff. If the link drops, each room keeps its last confirmed score.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap nav">
+  <a href="#doors" data-es="Volver a la entrada">Back to your ticket</a>
+  <a href="../field/index.html" data-es="Guía de Everything Disaster">Everything Disaster guide</a>
+</footer>
+<script>const games=@games@;</script>
+<script>@client@</script>
+</body>
+</html>

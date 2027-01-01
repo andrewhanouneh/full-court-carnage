@@ -21,10 +21,10 @@ const root = process.env.SNAP,
         hasTouch: w < 600,
         reducedMotion: 'reduce',
       });
-      const err = [];
+      const err = [], outbound = [], intercepted = new Set();
       p.on('pageerror', (e) => err.push(e.message));
       p.on('request', (r) => {
-        if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== new URL(url).origin) err.push('external');
+        if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== new URL(url).origin) outbound.push(r);
       });
       p.setDefaultTimeout(45000);
       await p.goto(url);
@@ -159,6 +159,14 @@ const root = process.env.SNAP,
       await check('lineup');
       await snap('draft');
       if (w === 390) {
+        // The guide stays self-contained. Only after following the link
+        // into a site build can the game issue a play ping. Fulfil that
+        // request here, without counting a test visit or sending it out.
+        await p.route('https://api.whymania.com/api/ping', (route, r) => {
+          if (r.method() === 'POST' && new URL(r.frame().url()).pathname.endsWith('/play/index.html'))
+            intercepted.add(r);
+          return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
+        });
         await action('#startDraft');
         await p.waitForFunction(() => window.__FCC?.net?.on && __FCC.net.bench?.active?.length === 7);
         const chosen = await p.evaluate(() => {
@@ -192,6 +200,7 @@ const root = process.env.SNAP,
           8,
         );
       }
+      assert.deepEqual(outbound.filter((r) => !intercepted.has(r)).map((r) => new URL(r.url()).origin), []);
       assert.deepEqual(err, []);
       console.log(
         'Guide',

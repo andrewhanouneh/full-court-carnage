@@ -130,3 +130,7 @@ footer .wrap{padding:29px 0;justify-content:space-between;gap:25px;flex-wrap:wra
 .draftSheet .button{background:var(--ink);color:white;justify-self:start}
 @media(max-width:940px){.draft{grid-template-columns:1fr}.draftSheet{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.draft{padding-block:33px}.draftSheet{grid-template-columns:1fr 1.15fr}.draftSheet label:last-of-type{grid-column:1/-1}.draftSheet select{padding-inline:5px}.draftSheet .button{width:100%}}
+
+.bookLink{background:#ffdb63;color:#301626;font:800 clamp(14px,2vw,17px)/1.3 system-ui;text-align:center}
+.bookLink a{display:inline-block;padding:13px 16px;color:inherit;text-decoration:underline;text-underline-offset:4px}
+.bookLink a:focus-visible{outline-color:#301626;outline-offset:-4px}

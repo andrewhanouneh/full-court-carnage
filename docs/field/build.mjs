@@ -13,6 +13,7 @@ import { events as classic, first as start } from '../../src/infinityData.js';
 import { skills, callNames } from '../../src/botKit.js';
 import { acts } from '../../src/disasterBoss.js';
 import assert from 'node:assert/strict';
+import { program } from './booked.mjs';
 const folder = 'docs/field/';
 const url = '../';
 const toFile = 'dist/site/field/index.html';
@@ -127,6 +128,7 @@ const output = read(folder + 'field.html')
   .replace('@data@', () => JSON.stringify(material).replaceAll('<', '\\u003c'))
   .replaceAll('@url@', url);
 writeFileSync(toFile, output);
+program();
 console.log(
   'Built bilingual guide',
   events.length,
