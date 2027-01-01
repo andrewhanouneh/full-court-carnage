@@ -12,7 +12,9 @@ const { chromium } = require('playwright-core'),
       console.error(e.stack?.slice(0, 500));
       errors.push(e.message);
     });
-    p.setDefaultTimeout(16000);
+    const isolated = process.env.FCC_ISOLATED_TEST === '1';
+    p.setDefaultTimeout(isolated ? 85000 : 16000);
+    if (isolated) await require('./manual-client.cjs')(p);
     const root = process.env.LIVE || pathToFileURL('dist/site/play/index.html').href;
     for (const r of [65, 66, 79, 80]) {
       await p.goto(root + '?series=' + r);
@@ -21,6 +23,15 @@ const { chromium } = require('playwright-core'),
         r,
       );
       await p.click('#lpPlay');
+      await p.waitForFunction((r) => __FCC.state === 'play' && __FCC.mad?.apoc?.mode === r, r);
+      // Advance the original simulation for 200 ms in a software-rendered
+      // test. Each scene below is still drawn and checked on the real WebGL
+      // context. Keep the normal browser clock outside the test container.
+      if (isolated)
+        await p.evaluate(() => {
+          for (let step = 0; step < 12; step++) __FCC.step(1 / 60);
+          __FCC.render();
+        });
       await p.waitForFunction(() => window.__FCC?.mad?.t > 0.15);
       const images = await p.evaluate((r) => {
         const g = __FCC,
